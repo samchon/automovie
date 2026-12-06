@@ -14,6 +14,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
 import { LARIAT_BANDS } from "./LARIAT_BANDS";
 import { LARIAT_COIL } from "./LARIAT_COIL";
+import { LARIAT_COIL_SLACK } from "./LARIAT_COIL_SLACK";
 import { LARIAT_HONDO } from "./LARIAT_HONDO";
 import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
 import { LARIAT_UNITS } from "./LARIAT_UNITS";
@@ -98,12 +99,10 @@ export function createLariatArchetype(
     1,
     Math.round((d.length - used) / (2 * Math.PI * LARIAT_COIL)),
   );
-  // The coil hangs 0.3 m of rope past the hand: an authored allowance,
-  // unsourced, not a measured figure.
   const coilCentre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     r,
-    hand + 0.3 + LARIAT_COIL,
+    hand + LARIAT_COIL_SLACK + LARIAT_COIL,
   );
   for (let t: number = 0; t < turns; ++t)
   ring(

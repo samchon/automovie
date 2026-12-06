@@ -1,5 +1,10 @@
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 
+import { UMBRELLA_RUNNER_OPEN } from "../internal/handheld-accessories/UMBRELLA_RUNNER_OPEN";
+import { UMBRELLA_RUNNER_RIBS } from "../internal/handheld-accessories/UMBRELLA_RUNNER_RIBS";
+import { UMBRELLA_RUNNER_STEP } from "../internal/handheld-accessories/UMBRELLA_RUNNER_STEP";
+import { UMBRELLA_RUNNER_STRETCHER } from "../internal/handheld-accessories/UMBRELLA_RUNNER_STRETCHER";
+import { UMBRELLA_RUNNER_STRETCHER_AT } from "../internal/handheld-accessories/UMBRELLA_RUNNER_STRETCHER_AT";
 import { furlUmbrellaRunnerArchetype } from "../internal/handheld-accessories/furlUmbrellaRunnerArchetype";
 
 /**
@@ -19,25 +24,25 @@ import { furlUmbrellaRunnerArchetype } from "../internal/handheld-accessories/fu
  */
 export namespace AutoMovieArchetypeUmbrellaRunner {
   /** The ribs, as stick umbrellas commonly have eight: a construction estimate. */
-  export const RIBS: number = 8;
+  export const RIBS: number = UMBRELLA_RUNNER_RIBS;
 
   /**
    * The open ribs' angle from hanging, degrees: a construction estimate for a
    * canopy whose ribs droop a little below level.
    */
-  export const OPEN: number = 75;
+  export const OPEN: number = UMBRELLA_RUNNER_OPEN;
 
   /**
    * Where the stretcher joins the rib, as a share of its length down from the
    * notch: a construction estimate.
    */
-  export const STRETCHER_AT: number = 0.3;
+  export const STRETCHER_AT: number = UMBRELLA_RUNNER_STRETCHER_AT;
 
   /** The stretcher's length, as a share of the rib's: a construction estimate. */
-  export const STRETCHER: number = 0.35;
+  export const STRETCHER: number = UMBRELLA_RUNNER_STRETCHER;
 
   /** The opening table's step, degrees. */
-  export const STEP: number = 15;
+  export const STEP: number = UMBRELLA_RUNNER_STEP;
 
   /**
    * A rib's hinge id, `rib0` to `rib7`, rib `i` at `i` eighths of a turn from

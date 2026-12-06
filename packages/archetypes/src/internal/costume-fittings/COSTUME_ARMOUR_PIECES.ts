@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import type { AssembleCostumeArmourSlot } from "./AssembleCostumeArmourSlot";
+import { COSTUME_HELMET_KINDS } from "./COSTUME_HELMET_KINDS";
 
 /**
  * The piece names each existing wearer socket can carry.
@@ -7,7 +8,7 @@ import type { AssembleCostumeArmourSlot } from "./AssembleCostumeArmourSlot";
 export const COSTUME_ARMOUR_PIECES: Readonly<
   Record<AssembleCostumeArmourSlot, readonly AutoMovieArchetypeArmour.Kind[]>
 > = {
-  head: ["openHelmet", "closedHelmet", "brimmedHelmet"],
+  head: COSTUME_HELMET_KINDS,
   chest: ["cuirass", "mail"],
   leftHand: ["gauntlet"],
   rightHand: ["gauntlet"],

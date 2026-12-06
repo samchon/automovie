@@ -3,7 +3,7 @@ import type { IAutoMovieMotionProp } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
-import { FIELD_GUN } from "../firearm-geometry/FIELD_GUN";
+import { FIELD_GUN_SERVICE } from "../firearm-geometry/FIELD_GUN_SERVICE";
 
 /**
  * A field gun's recoil after a shot as a prop track a prop law plays
@@ -15,10 +15,11 @@ import { FIELD_GUN } from "../firearm-geometry/FIELD_GUN";
  * read mass times its muzzle velocity over the gun's mass, the powder's gases
  * neglected; on Douglas's 32-pounder the same balance gives the 7 ft/s he
  * observed (A Treatise on Naval Gunnery, p. 110).
- * Parameter gun: A field gun.
- * Parameter start: The film second of the shot.
- * Returns: The recoil's track.
- * For a gun without a recoil slider.
+ *
+ * @param gun A field gun.
+ * @param start The film second of the shot.
+ * @returns The recoil's track.
+ * @throws {AutoMovieArchetypeRefusal} For a gun without a recoil slider.
  */
 export function cannonRecoil(
   gun: AutoMovieArchetype<
@@ -45,7 +46,7 @@ export function cannonRecoil(
       to: gun.dimensions.recoil!,
       start,
       rate:
-        (FIELD_GUN.SERVICE.shotMass * gun.dimensions.muzzleVelocity!) /
+        (FIELD_GUN_SERVICE.shotMass * gun.dimensions.muzzleVelocity!) /
         gun.dimensions.mass!,
     },
   };

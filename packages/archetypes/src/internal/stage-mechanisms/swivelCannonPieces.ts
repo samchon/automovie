@@ -4,6 +4,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { CannonPiecesBuilder } from "./CannonPiecesBuilder";
 import type { CannonPiecesDrawn } from "./CannonPiecesDrawn";
 import { CANNON_PIECES_ESTIMATES } from "./CANNON_PIECES_ESTIMATES";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * Lay a swivel gun: its pin standing in a socket at the origin, the Y-shaped
@@ -11,12 +12,13 @@ import { CANNON_PIECES_ESTIMATES } from "./CANNON_PIECES_ESTIMATES";
  * The `traverse` hinge turns the pin about the vertical, and the `elevation`
  * hinge, riding it, tilts the tube on the arms: a hinge riding a hinge, so
  * the gun pans and tilts.
- * Parameter builder: The cannon under construction.
- * Parameter d: The cannon's dimensions.
+ *
+ * @param builder The cannon under construction.
+ * @param d The cannon's dimensions.
  */
 export function swivelCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesDrawn): void {
   const e: typeof CANNON_PIECES_ESTIMATES.swivel = CANNON_PIECES_ESTIMATES.swivel;
-  const iron: ISwivelIron = { color: "#3f4246" };
+  const iron: IArchetypeBuilderTypesOptions = { color: "#3f4246" };
   const length: number = d.length!;
   const outer: number = (d.bore! / 2) * CANNON_PIECES_ESTIMATES.tube;
   const axis: number = e.pin + e.arm;
@@ -122,8 +124,4 @@ export function swivelCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
     length: e.tiller,
     rides: "elevation",
   });
-}
-
-interface ISwivelIron {
-  color: string;
 }

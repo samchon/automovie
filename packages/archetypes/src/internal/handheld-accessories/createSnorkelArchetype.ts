@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeSnorkel } from "../../props/AutoMovieArchetypeSnorkel";
+import type { AutoMovieArchetypeSnorkel } from "../../props/AutoMovieArchetypeSnorkel";
+import { SNORKEL_BANDS } from "./SNORKEL_BANDS";
+import { SNORKEL_UNITS } from "./SNORKEL_UNITS";
 
 /** Build a snorkel with a mouthpiece and a vertical tube beside the head. */
 export function createSnorkelArchetype(
@@ -21,12 +23,12 @@ export function createSnorkelArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSnorkel.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "snorkel",
-      AutoMovieArchetypeSnorkel.UNITS,
+      SNORKEL_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeSnorkel.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeSnorkel.BANDS);
+    draw.dimensions(SNORKEL_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSnorkel.Affordance,
     AutoMovieArchetypeSnorkel.Dimension

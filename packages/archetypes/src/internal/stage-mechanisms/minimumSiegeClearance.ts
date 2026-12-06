@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import { upSiegeClearance } from "./upSiegeClearance";
 
 import { downSiegeClearance } from "./downSiegeClearance";
 
@@ -27,7 +27,7 @@ export function minimumSiegeClearance(
     b - a >= turn ||
     Math.ceil((a - stationary) / turn) <= Math.floor((b - stationary) / turn)
   )
-    low = Math.min(low, downSiegeClearance(height - up(Math.hypot(cosine, sine))));
+    low = Math.min(low, downSiegeClearance(height - upSiegeClearance(Math.hypot(cosine, sine))));
   return low;
 
   /**
@@ -40,12 +40,4 @@ export function minimumSiegeClearance(
         downSiegeClearance(sine * Math.sin(angle)),
     );
   }
-}
-
-/**
- * Move an amplitude toward the upper representable bound, preserving exact
- * zero.
- */
-function up(value: number): number {
-  return value === 0 ? 0 : AutoMovieEngineMath.adjacentFloat64(value, true);
 }

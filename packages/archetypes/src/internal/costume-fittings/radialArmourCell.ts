@@ -6,14 +6,16 @@ import { distanceArmourCell } from "./distanceArmourCell";
 
 /**
  * A radial wall between one planar outer face and a parallel inner face.
- * Parameter cavity: A fitted spherical/circular cavity's exact minimum plane
- * distance; absent for an inward plate offset.
- * Parameter course: Radial faces may scale all coordinates; axial faces preserve
- * Y endpoints. A lattice is already placed at cavity+wall and shares one
- * global inner ratio.
- * Parameter minimum: The entire unfitted course's least positive face support;
- * its shared homothety makes wall a minimum authored normal gauge, not a
- * uniform specimen measurement.
+ *
+ * @param cavity A fitted spherical/circular cavity's exact minimum plane
+ *   distance; absent for an inward plate offset.
+ * @param course Radial faces may scale all coordinates; axial faces preserve
+ *   Y endpoints. A lattice is already placed at cavity+wall and shares one
+ *   global inner ratio.
+ * @param minimum The entire unfitted course's least positive face support;
+ *   its shared homothety makes wall a minimum authored normal gauge, not a
+ *   uniform specimen measurement.
+ * @throws {RangeError} If the cavity cannot stay inside a positive wall.
  */
 export function radialArmourCell(
   id: string,

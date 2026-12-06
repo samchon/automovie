@@ -1,6 +1,7 @@
 import type { IAutoMovieBodyMeasure, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 
+import { COSTUME_ARMOUR_PIECES } from "./COSTUME_ARMOUR_PIECES";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { armourMailWall } from "./armourMailWall";
 import { refuseArmourProfile } from "./refuseArmourProfile";
@@ -27,7 +28,7 @@ export function createArmourProfile(
   const fitted: boolean = measure !== undefined;
   let outer: IAutoMovieVector3 = { ...record };
   if (measure !== undefined) {
-    if (kind.endsWith("Helmet")) {
+    if (COSTUME_ARMOUR_PIECES.head.includes(kind)) {
       const radius: number = measure.headRadius! + pad + plate;
       outer = { x: 2 * radius, y: 2 * radius, z: 2 * radius };
     } else if (kind === "cuirass" || kind === "mail")

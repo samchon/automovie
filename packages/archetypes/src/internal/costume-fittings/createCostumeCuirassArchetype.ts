@@ -4,7 +4,7 @@ import { torsoArmourCells } from "./torsoArmourCells";
 
 import { buildCostumeConstruction } from "./buildCostumeConstruction";
 
-import { AutoMovieArchetypeCostumeCuirass } from "../../weapons/AutoMovieArchetypeCostumeCuirass";
+import type { AutoMovieArchetypeCostumeCuirass } from "../../weapons/AutoMovieArchetypeCostumeCuirass";
 
 /** Worn cuirass costume. */
 export function createCostumeCuirassArchetype(

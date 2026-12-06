@@ -6,17 +6,18 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import type { AutoMovieArchetypeRoundaboutRide } from "../../architecture/AutoMovieArchetypeRoundaboutRide";
 import { ROUNDABOUT_RATE } from "./ROUNDABOUT_RATE";
 import { UNIT_SCALE } from "./UNIT_SCALE";
-import { Y_AXIS } from "./Y_AXIS";
+import { UP } from "../world-axes/UP";
 
 /**
  * A roundabout turned by a pusher on the ride's clock: the disc model
  * (`AutoMovieArchetypeRoundabout.disc`) turns about the spindle by the angle the pusher
  * drives until `release`, then coasts at the angular speed it had at release.
  * Bearing friction over a take's few seconds is neglected (provisional).
- * Parameter placement: The installed roundabout's world placement.
- * Parameter ride: The driven angle and the release second.
- * Returns: The disc's angle and frame on the ride's clock.
- * For a release before the ride starts.
+ *
+ * @param placement The installed roundabout's world placement.
+ * @param ride The driven angle and the release second.
+ * @returns The disc's angle and frame on the ride's clock.
+ * @throws {AutoMovieArchetypeRefusal} For a release before the ride starts.
  */
 export function rideRoundabout(
   placement: IAutoMovieTransform,
@@ -35,7 +36,7 @@ export function rideRoundabout(
   const released: number = ride.driven(ride.release);
   const speed: number = (released - ride.driven(ride.release - ROUNDABOUT_RATE)) / ROUNDABOUT_RATE;
   const spin: (angleDeg: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle(Y_AXIS);
+    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
   function angle(t: number): number {
     return t <= ride.release
       ? ride.driven(Math.max(0, t))

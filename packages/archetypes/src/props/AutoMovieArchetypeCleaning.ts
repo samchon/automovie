@@ -1,11 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { CLEANING_CLOTH_SOURCE } from "../internal/handheld-accessories/CLEANING_CLOTH_SOURCE";
-import { CLEANING_SPONGE_SOURCE } from "../internal/handheld-accessories/CLEANING_SPONGE_SOURCE";
+import { CLEANING_BANDS } from "../internal/handheld-accessories/CLEANING_BANDS";
+import { CLEANING_UNITS } from "../internal/handheld-accessories/CLEANING_UNITS";
 import { createCleaningArchetype } from "../internal/handheld-accessories/createCleaningArchetype";
 
 /** Constructs the cleaning archetype from its recipe. */
@@ -62,12 +60,7 @@ export namespace AutoMovieArchetypeCleaning {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    length: "m",
-    thickness: "m",
-    mass: "kg",
-  };
+  > = CLEANING_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -84,53 +77,5 @@ export namespace AutoMovieArchetypeCleaning {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    cloth: {
-      width: AutoMovieArchetypeBand.metres(
-        0.15875,
-        0.16,
-        `${CLEANING_CLOTH_SOURCE}: folded in four`,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        0.15875,
-        0.16,
-        `${CLEANING_CLOTH_SOURCE}: folded in four`,
-      ),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.012,
-        0.012,
-        `${CLEANING_CLOTH_SOURCE}: four layers`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.019,
-        0.019,
-        CLEANING_CLOTH_SOURCE,
-      ),
-    },
-    sponge: {
-      width: AutoMovieArchetypeBand.metres(
-        2.6 * AutoMovieArchetypeUnits.INCH,
-        2.6 * AutoMovieArchetypeUnits.INCH,
-        CLEANING_SPONGE_SOURCE,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        4.4 * AutoMovieArchetypeUnits.INCH,
-        4.4 * AutoMovieArchetypeUnits.INCH,
-        CLEANING_SPONGE_SOURCE,
-      ),
-      thickness: AutoMovieArchetypeBand.metres(
-        0.6 * AutoMovieArchetypeUnits.INCH,
-        0.7 * AutoMovieArchetypeUnits.INCH,
-        CLEANING_SPONGE_SOURCE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.005,
-        0.02,
-        "the sponge's weight: the listings read do not give it",
-        true,
-      ),
-    },
-  };
+  > = CLEANING_BANDS;
 }

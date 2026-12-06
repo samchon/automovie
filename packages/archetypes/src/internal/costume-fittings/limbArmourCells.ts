@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { UP } from "../world-axes/UP";
+import { ZERO } from "../world-axes/ZERO";
 import { boxArmourCell } from "./boxArmourCell";
 import { minimumDistanceArmourCell } from "./minimumDistanceArmourCell";
 import { radialArmourCell } from "./radialArmourCell";
@@ -35,7 +37,7 @@ export function limbArmourCells(
   const count: number = 16;
   const end: number = profile.kind === "gauntlet" ? -half / 3 : half;
   const prefix: string = profile.kind === "gauntlet" ? "cuff" : "guard";
-  const centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const centre: IAutoMovieVector3 = ZERO;
   const lattice: (readonly IAutoMovieVector3[])[] = [];
   for (
     let canonical: number = 0;
@@ -57,9 +59,7 @@ export function limbArmourCells(
   for (let index: number = 0; index < count; index++) {
     const canonical: number = profile.fitted ? 0 : index % (count / 2);
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(
-        { x: 0, y: 1, z: 0 },
-)(
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
         (-360 * (index - canonical)) / count,
       );
     if (prepared[canonical] === undefined) {

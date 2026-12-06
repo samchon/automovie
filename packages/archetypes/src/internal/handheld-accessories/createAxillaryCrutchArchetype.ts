@@ -1,14 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { AutoMovieArchetypeAxillaryCrutch } from "../../props/AutoMovieArchetypeAxillaryCrutch";
+import type { AutoMovieArchetypeAxillaryCrutch } from "../../props/AutoMovieArchetypeAxillaryCrutch";
+import { AXILLARY_CRUTCH_BANDS } from "./AXILLARY_CRUTCH_BANDS";
+import { AXILLARY_CRUTCH_GRIP } from "./AXILLARY_CRUTCH_GRIP";
+import { AXILLARY_CRUTCH_GRIP_LENGTH } from "./AXILLARY_CRUTCH_GRIP_LENGTH";
+import { AXILLARY_CRUTCH_PAD_DEPTH } from "./AXILLARY_CRUTCH_PAD_DEPTH";
+import { AXILLARY_CRUTCH_PAD_HEIGHT } from "./AXILLARY_CRUTCH_PAD_HEIGHT";
+import { AXILLARY_CRUTCH_PAD_WIDTH } from "./AXILLARY_CRUTCH_PAD_WIDTH";
+import { AXILLARY_CRUTCH_UNITS } from "./AXILLARY_CRUTCH_UNITS";
 
 /**
  * An axillary (underarm) crutch: a shaft from its rubber tip to its underarm
@@ -24,15 +27,15 @@ export function createAxillaryCrutchArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeAxillaryCrutch.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeAxillaryCrutch.Dimension>(
       "axillaryCrutch",
-      AutoMovieArchetypeAxillaryCrutch.UNITS,
+      AXILLARY_CRUTCH_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeAxillaryCrutch.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeAxillaryCrutch.BANDS);
+    draw.dimensions(AXILLARY_CRUTCH_BANDS);
   const length: number = d.length;
   const r: number = d.diameter / 2;
-  const grip: number = AutoMovieArchetypeAxillaryCrutch.GRIP * length;
+  const grip: number = AXILLARY_CRUTCH_GRIP * length;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeAxillaryCrutch.Affordance,
     AutoMovieArchetypeAxillaryCrutch.Dimension
@@ -49,7 +52,7 @@ export function createAxillaryCrutchArchetype(
     AutoMovieEngineVector3.create(0, 0, 0),
     AutoMovieEngineVector3.create(
       0,
-      length - AutoMovieArchetypeAxillaryCrutch.PAD_HEIGHT,
+      length - AXILLARY_CRUTCH_PAD_HEIGHT,
       0,
     ),
     { color: "#b8bcc2" },
@@ -60,25 +63,25 @@ export function createAxillaryCrutchArchetype(
     AutoMovieEngineVector3.create(
       0,
       grip,
-      -AutoMovieArchetypeAxillaryCrutch.GRIP_LENGTH / 2,
+      -AXILLARY_CRUTCH_GRIP_LENGTH / 2,
     ),
     AutoMovieEngineVector3.create(
       0,
       grip,
-      AutoMovieArchetypeAxillaryCrutch.GRIP_LENGTH / 2,
+      AXILLARY_CRUTCH_GRIP_LENGTH / 2,
     ),
     { color: "#2c2f33" },
   );
   builder.box(
     "pad",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeAxillaryCrutch.PAD_DEPTH,
-      AutoMovieArchetypeAxillaryCrutch.PAD_HEIGHT,
-      AutoMovieArchetypeAxillaryCrutch.PAD_WIDTH,
+      AXILLARY_CRUTCH_PAD_DEPTH,
+      AXILLARY_CRUTCH_PAD_HEIGHT,
+      AXILLARY_CRUTCH_PAD_WIDTH,
     ),
     AutoMovieEngineVector3.create(
       0,
-      length - AutoMovieArchetypeAxillaryCrutch.PAD_HEIGHT / 2,
+      length - AXILLARY_CRUTCH_PAD_HEIGHT / 2,
       0,
     ),
     { color: "#3a3d42" },
@@ -95,7 +98,7 @@ export function createAxillaryCrutchArchetype(
     extent: null,
     grip: "power",
     aperture: 2 * r,
-    length: AutoMovieArchetypeAxillaryCrutch.GRIP_LENGTH,
+    length: AXILLARY_CRUTCH_GRIP_LENGTH,
   });
   builder.affordance({
     id: "tip",
@@ -114,8 +117,8 @@ export function createAxillaryCrutchArchetype(
       AutoMovieEngineVector3.create(0, length, 0),
     ),
     extent: null,
-    width: AutoMovieArchetypeAxillaryCrutch.PAD_DEPTH,
-    depth: AutoMovieArchetypeAxillaryCrutch.PAD_WIDTH,
+    width: AXILLARY_CRUTCH_PAD_DEPTH,
+    depth: AXILLARY_CRUTCH_PAD_WIDTH,
   });
   return builder.build(d.mass);
 }

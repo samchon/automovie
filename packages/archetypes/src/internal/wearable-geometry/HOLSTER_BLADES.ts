@@ -1,5 +1,4 @@
-import "../../core";
-import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
+import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
 import type { IHolsterBlades } from "./IHolsterBlades";
 import { fitHolsterToSword } from "./fitHolsterToSword";
 import { fitHolsterToBladeKind } from "./fitHolsterToBladeKind";
@@ -13,19 +12,19 @@ export const HOLSTER_BLADES: Readonly<IHolsterBlades> = {
   scabbard: {
     crecy: fitHolsterToSword(
       "Crecy",
-      AutoMovieArchetypeSword.MODELS.longsword!.crecy!,
+      SWORD_MODELS.longsword!.crecy!,
     ),
     regent: fitHolsterToSword(
       "Regent",
-      AutoMovieArchetypeSword.MODELS.longsword!.regent!,
+      SWORD_MODELS.longsword!.regent!,
     ),
     knight: fitHolsterToSword(
       "Knight",
-      AutoMovieArchetypeSword.MODELS.armingSword!.knight!,
+      SWORD_MODELS.armingSword!.knight!,
     ),
     poitiers: fitHolsterToSword(
       "Poitiers",
-      AutoMovieArchetypeSword.MODELS.armingSword!.poitiers!,
+      SWORD_MODELS.armingSword!.poitiers!,
     ),
     sabre: fitHolsterToBladeKind("sabre"),
     katana: fitHolsterToBladeKind("katana"),

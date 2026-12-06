@@ -1,9 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { TABLEWARE_SAUCER_SOURCE } from "../internal/tableware-geometry/TABLEWARE_SAUCER_SOURCE";
+import { TABLEWARE_BANDS } from "../internal/tableware-geometry/TABLEWARE_BANDS";
+import { TABLEWARE_MODELS } from "../internal/tableware-geometry/TABLEWARE_MODELS";
+import { TABLEWARE_OUTLINE } from "../internal/tableware-geometry/TABLEWARE_OUTLINE";
+import { TABLEWARE_UNITS } from "../internal/tableware-geometry/TABLEWARE_UNITS";
 import { createTablewareArchetype } from "../internal/tableware-geometry/createTablewareArchetype";
 
 /**
@@ -52,7 +54,7 @@ export namespace AutoMovieArchetypeTableware {
   export const KINDS: readonly Kind[] = ["plate", "platter", "saucer"];
 
   /** Vertex count of the inscribed stacking outline for round forms. */
-  export const OUTLINE: number = 16;
+  export const OUTLINE: number = TABLEWARE_OUTLINE;
 
   /**
    * The affordance ids. The piece rests on its underside at the origin:
@@ -77,13 +79,7 @@ export namespace AutoMovieArchetypeTableware {
   /** Unit table shared by plate catalogue figures and the saucer bands. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    length: "m",
-    width: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = TABLEWARE_UNITS;
 
   /**
    * Shape and optional scene ID, model and applicable finite fixed
@@ -146,19 +142,7 @@ export namespace AutoMovieArchetypeTableware {
    */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = {
-    plate: {
-      sidePlate: { diameter: 0.2, height: 0.02, mass: 0.41 },
-      dinnerPlate: { diameter: 0.27, height: 0.03, mass: 0.77 },
-      joyn27: { diameter: 0.27, height: 0.025, mass: 0.71 },
-      sunnyDay27: { diameter: 0.27, height: 0.028, mass: 0.59 },
-    },
-    platter: {
-      serving27: { length: 0.27, width: 0.15, height: 0.03, mass: 0.52 },
-      loft34: { length: 0.338, width: 0.24, height: 0.031, mass: 0.965 },
-      midas33: { length: 0.332, width: 0.212, height: 0.038, mass: 0.78 },
-    },
-  };
+  }> = TABLEWARE_MODELS;
 
   /**
    * The saucer's 0.12 metre diameter, 0.014 metre height and 0.106 kilogram
@@ -166,26 +150,5 @@ export namespace AutoMovieArchetypeTableware {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    plate: {},
-    platter: {},
-    saucer: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.12,
-        0.12,
-        TABLEWARE_SAUCER_SOURCE,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.014,
-        0.014,
-        TABLEWARE_SAUCER_SOURCE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.106,
-        0.106,
-        TABLEWARE_SAUCER_SOURCE,
-      ),
-    },
-  };
+  > = TABLEWARE_BANDS;
 }

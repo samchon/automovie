@@ -10,15 +10,17 @@ import { contactsHandgunActions } from "./contactsHandgunActions";
 import { hammerHandgunActions as hammer } from "./hammerHandgunActions";
 import { HANDGUN_ACTIONS_HAMMER } from "./HANDGUN_ACTIONS_HAMMER";
 import { HANDGUN_ACTIONS_CHAMBERS } from "./HANDGUN_ACTIONS_CHAMBERS";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * Lay a revolver: a frame and grip, the barrel, the cylinder with its
  * chambers, the hammer and the loading gate, and the contacts.
- * Parameter builder: The handgun under construction.
- * Parameter d: The handgun's dimensions.
+ *
+ * @param builder The handgun under construction.
+ * @param d The handgun's dimensions.
  */
 export function revolverHandgunActions(builder: HandgunActionsBuilder, d: HandgunActionsDrawn): void {
-  const steel: IRevolverSteel = { color: "#2c2f33" };
+  const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const top: number = d.height!;
   const bore: number = top - HANDGUN_ACTIONS_ESTIMATES.bore;
   const muzzle: number = d.length! - HANDGUN_ACTIONS_ESTIMATES.tip;
@@ -147,8 +149,4 @@ export function revolverHandgunActions(builder: HandgunActionsBuilder, d: Handgu
       rides: "cylinder",
     });
   }
-}
-
-interface IRevolverSteel {
-  color: string;
 }

@@ -4,7 +4,7 @@ import { helmetArmourCells } from "./helmetArmourCells";
 
 import { buildCostumeConstruction } from "./buildCostumeConstruction";
 
-import { AutoMovieArchetypeCostumeHelmet } from "../../weapons/AutoMovieArchetypeCostumeHelmet";
+import type { AutoMovieArchetypeCostumeHelmet } from "../../weapons/AutoMovieArchetypeCostumeHelmet";
 
 /** Worn helmet costume. */
 export function createCostumeHelmetArchetype(

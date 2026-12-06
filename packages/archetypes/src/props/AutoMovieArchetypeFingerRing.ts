@@ -1,11 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { FINGER_RING_MASS_SOURCE } from "../internal/wearable-geometry/FINGER_RING_MASS_SOURCE";
-import { FINGER_RING_SIZE_SOURCE } from "../internal/wearable-geometry/FINGER_RING_SIZE_SOURCE";
-import { FINGER_RING_WIRE_SOURCE } from "../internal/wearable-geometry/FINGER_RING_WIRE_SOURCE";
+import { FINGER_RING_BANDS } from "../internal/wearable-geometry/FINGER_RING_BANDS";
+import { FINGER_RING_UNITS } from "../internal/wearable-geometry/FINGER_RING_UNITS";
 import { createFingerRingArchetype } from "../internal/wearable-geometry/createFingerRingArchetype";
 
 /** Constructs a plain finger ring with an axial socket and top pinch. */
@@ -45,11 +43,7 @@ export namespace AutoMovieArchetypeFingerRing {
   /** Units for the circumference, wire diameter and whole ring mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    circumference: "m",
-    wire: "m",
-    mass: "kg",
-  };
+  > = FINGER_RING_UNITS;
 
   /**
    * Optional scene ID and finite nominal inner circumference, wire diameter and
@@ -61,22 +55,6 @@ export namespace AutoMovieArchetypeFingerRing {
   }
 
   /** The source bands for inner circumference, wire diameter and gold-band mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    circumference: AutoMovieArchetypeBand.metres(
-      0.049,
-      0.072,
-      FINGER_RING_SIZE_SOURCE,
-    ),
-    wire: AutoMovieArchetypeBand.metres(
-      0.0015,
-      0.0025,
-      FINGER_RING_WIRE_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.002,
-      0.008,
-      FINGER_RING_MASS_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    FINGER_RING_BANDS;
 }

@@ -16,8 +16,8 @@ import { BOW_WARBOW_SOURCE } from "./BOW_WARBOW_SOURCE";
 /**
  * The band of each free dimension of createBow a kind's model and draw
  * weight leave, by kind, with the sources they are read at: kept apart from the
- * producer so each file stays within its size. Read only as `createBow.BANDS`;
- * a recurve's brace is its model's (`createBow.BRACES`), and every band names
+ * producer so each file stays within its size. Read only as `AutoMovieArchetypeBow.BANDS`;
+ * a recurve's brace is its model's (`AutoMovieArchetypeBow.BRACES`), and every band names
  * its source, one not read at its primary source provisional.
  */
 export const BOW_BANDS: Readonly<

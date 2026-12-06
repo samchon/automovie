@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeScenicStandard } from "../../props/AutoMovieArchetypeScenicStandard";
+import type { AutoMovieArchetypeScenicStandard } from "../../props/AutoMovieArchetypeScenicStandard";
+import { SCENIC_STANDARD_BANDS } from "./SCENIC_STANDARD_BANDS";
+import { SCENIC_STANDARD_UNITS } from "./SCENIC_STANDARD_UNITS";
 
 /** Build the selected scenic standard with seeded dimensions and grip sites. */
 export function createScenicStandardArchetype(
@@ -21,7 +23,7 @@ export function createScenicStandardArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeScenicStandard.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "scenicStandard",
-      AutoMovieArchetypeScenicStandard.UNITS,
+      SCENIC_STANDARD_UNITS,
       seed,
       params,
     );
@@ -29,7 +31,7 @@ export function createScenicStandardArchetype(
   const dimensions: Record<
     AutoMovieArchetypeScenicStandard.Dimension,
     number
-  > = draw.dimensions(AutoMovieArchetypeScenicStandard.BANDS);
+  > = draw.dimensions(SCENIC_STANDARD_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeScenicStandard.Affordance,
     AutoMovieArchetypeScenicStandard.Dimension

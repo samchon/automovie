@@ -4,7 +4,7 @@ import { limbArmourCells } from "./limbArmourCells";
 
 import { buildCostumeConstruction } from "./buildCostumeConstruction";
 
-import { AutoMovieArchetypeCostumeGreave } from "../../weapons/AutoMovieArchetypeCostumeGreave";
+import type { AutoMovieArchetypeCostumeGreave } from "../../weapons/AutoMovieArchetypeCostumeGreave";
 
 /** Worn lower-leg costume. */
 export function createCostumeGreaveArchetype(

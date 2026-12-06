@@ -4,8 +4,12 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeTableware } from "../../props/AutoMovieArchetypeTableware";
+import type { AutoMovieArchetypeTableware } from "../../props/AutoMovieArchetypeTableware";
 import type { ITablewareModel } from "./ITablewareModel";
+import { TABLEWARE_BANDS } from "./TABLEWARE_BANDS";
+import { TABLEWARE_MODELS } from "./TABLEWARE_MODELS";
+import { TABLEWARE_OUTLINE } from "./TABLEWARE_OUTLINE";
+import { TABLEWARE_UNITS } from "./TABLEWARE_UNITS";
 
 /** Build a level ceramic plate, platter or saucer with its base at model Y zero. */
 export function createTablewareArchetype(
@@ -18,7 +22,7 @@ export function createTablewareArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTableware.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTableware.Dimension>(
       "tableware",
-      AutoMovieArchetypeTableware.UNITS,
+      TABLEWARE_UNITS,
       seed,
       params,
     );
@@ -26,14 +30,14 @@ export function createTablewareArchetype(
   const drawn: Partial<
     Record<AutoMovieArchetypeTableware.Dimension, number>
   > = draw.dimensions(
-    AutoMovieArchetypeTableware.BANDS[kind],
-    AutoMovieArchetypeTableware.BANDS,
+    TABLEWARE_BANDS[kind],
+    TABLEWARE_BANDS,
   );
   // A round plate or a platter is one of the read models whole: IKEA's, Rosenthal's or Thomas's.
   const model: ITablewareModel = draw.model<AutoMovieArchetypeTableware.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeTableware.MODELS[kind],
+    TABLEWARE_MODELS[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeTableware.Dimension, number>> = {
     ...drawn,
@@ -74,10 +78,10 @@ export function createTablewareArchetype(
   // The face: the plate's own outline, a regular polygon on a round plate's circle.
   const outline: IAutoMovieVector3[] = round
     ? Array.from(
-        { length: AutoMovieArchetypeTableware.OUTLINE },
+        { length: TABLEWARE_OUTLINE },
         (_: unknown, k: number): IAutoMovieVector3 => {
           const angle: number =
-            (2 * Math.PI * k) / AutoMovieArchetypeTableware.OUTLINE;
+            (2 * Math.PI * k) / TABLEWARE_OUTLINE;
           return AutoMovieEngineVector3.create(
             (length / 2) * Math.cos(angle),
             0,

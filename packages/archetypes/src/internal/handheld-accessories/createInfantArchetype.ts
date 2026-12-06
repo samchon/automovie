@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeInfant } from "../../props/AutoMovieArchetypeInfant";
+import type { AutoMovieArchetypeInfant } from "../../props/AutoMovieArchetypeInfant";
+import { INFANT_BANDS } from "./INFANT_BANDS";
+import { INFANT_UNITS } from "./INFANT_UNITS";
 
 /** A swaddled infant: a coarse bundle with a head, carried as a prop. */
 export function createInfantArchetype(
@@ -21,12 +23,12 @@ export function createInfantArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeInfant.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "infant",
-      AutoMovieArchetypeInfant.UNITS,
+      INFANT_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeInfant.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeInfant.BANDS);
+    draw.dimensions(INFANT_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeInfant.Affordance,
     AutoMovieArchetypeInfant.Dimension

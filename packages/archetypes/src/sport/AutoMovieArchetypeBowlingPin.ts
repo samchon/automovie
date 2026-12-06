@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import { createBowlingPinArchetype } from "../internal/ball-equipment/createBowlingPinArchetype";
+import { createBowlingPin } from "../internal/ball-equipment/createBowlingPin";
 
 /** Public ten-pin bowling-pin producer. */
 export namespace AutoMovieArchetypeBowlingPin {
@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeBowlingPin {
     params: ICreateParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<"base" | "belly", "mass"> {
-    return createBowlingPinArchetype(params, seed);
+    return createBowlingPin(params, seed);
   }
 
   /** The `params` argument of `create`. */

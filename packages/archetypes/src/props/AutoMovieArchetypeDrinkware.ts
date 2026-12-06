@@ -5,6 +5,7 @@ import { DRINKWARE_BANDS } from "../internal/tableware-geometry/DRINKWARE_BANDS"
 
 import { DRINKWARE_BREAKING } from "../internal/tableware-geometry/DRINKWARE_BREAKING";
 import { DRINKWARE_KINDS } from "../internal/tableware-geometry/DRINKWARE_KINDS";
+import { DRINKWARE_LOOP } from "../internal/tableware-geometry/DRINKWARE_LOOP";
 import { DRINKWARE_MODELS } from "../internal/tableware-geometry/DRINKWARE_MODELS";
 import { DRINKWARE_UNITS } from "../internal/tableware-geometry/DRINKWARE_UNITS";
 import { createDrinkwareArchetype } from "../internal/tableware-geometry/createDrinkwareArchetype";
@@ -152,19 +153,15 @@ export namespace AutoMovieArchetypeDrinkware {
 
   /**
    * A mug's and a cup's handle bands: the loop admitting the women's to the
-   * men's two fingers, and the industrial-handle analogue bar, as
-   * `DRINKWARE_BANDS` holds them.
+   * men's two fingers, and the industrial-handle analogue bar, as `BANDS`
+   * holds them for both kinds.
    */
   export const LOOP: Readonly<
     Record<
       "handleDiameter" | "handleOpening" | "handleLoop",
       IAutoMovieArchetypeBand
     >
-  > = {
-    handleDiameter: DRINKWARE_BANDS.cup.handleDiameter!,
-    handleOpening: DRINKWARE_BANDS.cup.handleOpening!,
-    handleLoop: DRINKWARE_BANDS.cup.handleLoop!,
-  };
+  > = DRINKWARE_LOOP;
 
   /** A model's read figures, by dimension. */
   export type Figures = Readonly<Partial<Record<Dimension, number>>>;

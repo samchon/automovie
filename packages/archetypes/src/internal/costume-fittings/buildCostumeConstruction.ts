@@ -22,14 +22,16 @@ import { createArmourProfile } from "./createArmourProfile";
  *
  * Each type builds its hollow form. The pre-fit record determines its saved
  * dimensions and the wear frame stays at the model origin.
- * Parameter kind: The selected costume form.
- * Parameter cellsOf: Builds the hollow costume shell cells.
- * Parameter params: An optional body measure along with the corresponding costume
- * record and dimensions.
- * Parameter seed: Uses the original named draw session to resolve omitted settings.
- * Returns: The digital model and its authored contact frames.
- * For inputs the selected catalogue profile
- * cannot use.
+ *
+ * @param kind The selected costume form.
+ * @param params An optional body measure along with the corresponding costume
+ *   record and dimensions.
+ * @param seed Uses the original named draw session to resolve omitted
+ *   settings.
+ * @param cellsOf Builds the hollow costume shell cells.
+ * @returns The digital model and its authored contact frames.
+ * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
+ *   cannot use.
  */
 export function buildCostumeConstruction(
   kind: AutoMovieArchetypeArmour.Kind,

@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
+import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { AutoMovieArchetypeStageBayonet } from "../../weapons/AutoMovieArchetypeStageBayonet";
 import { STAGE_BAYONET_ESTIMATES } from "./STAGE_BAYONET_ESTIMATES";
 import { STAGE_BAYONET_MASS } from "./STAGE_BAYONET_MASS";
@@ -21,7 +21,7 @@ export function createStageBayonetArchetype(
     params;
   if (
     gun.archetype !== "longGun" ||
-    gun.name !== AutoMovieArchetypeLongGun.NAMES.musket ||
+    gun.name !== LONG_GUN_NAMES.musket ||
     id === gun.id
   )
     throw refuseStageBayonet(gun.id);

@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { walkerMobilityAidConstruction } from "./walkerMobilityAidConstruction";
 
-import { AutoMovieArchetypeWalker } from "../../props/AutoMovieArchetypeWalker";
+import type { AutoMovieArchetypeWalker } from "../../props/AutoMovieArchetypeWalker";
 
 /**
  * A four-legged walking frame with a paired hand-grip and a central floor

@@ -3,7 +3,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeWeaponRack } from "../../weapons/AutoMovieArchetypeWeaponRack";
+import type { AutoMovieArchetypeWeaponRack } from "../../weapons/AutoMovieArchetypeWeaponRack";
 import type { IWeaponRackModel } from "./IWeaponRackModel";
 import { WEAPON_RACK_BANDS } from "./WEAPON_RACK_BANDS";
 import { WEAPON_RACK_BASE } from "./WEAPON_RACK_BASE";

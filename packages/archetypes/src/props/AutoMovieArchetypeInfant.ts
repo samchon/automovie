@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { INFANT_STAGED_SOURCE } from "../internal/handheld-accessories/INFANT_STAGED_SOURCE";
+import { INFANT_BANDS } from "../internal/handheld-accessories/INFANT_BANDS";
+import { INFANT_UNITS } from "../internal/handheld-accessories/INFANT_UNITS";
 import { createInfantArchetype } from "../internal/handheld-accessories/createInfantArchetype";
 
 /** Constructs the infant archetype from its recipe. */
@@ -61,32 +61,9 @@ export namespace AutoMovieArchetypeInfant {
   /** Units of each dimension. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    head: "m",
-    mass: "kg",
-  };
+  > = INFANT_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      0.42,
-      0.5,
-      INFANT_STAGED_SOURCE,
-      true,
-    ),
-    head: AutoMovieArchetypeBand.metres(
-      0.11,
-      0.13,
-      INFANT_STAGED_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      3,
-      5,
-      INFANT_STAGED_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    INFANT_BANDS;
 }

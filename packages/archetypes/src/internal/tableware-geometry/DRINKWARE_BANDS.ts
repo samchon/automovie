@@ -14,12 +14,11 @@ import { DRINKWARE_MUG_SOURCE } from "./DRINKWARE_MUG_SOURCE";
 import { DRINKWARE_PET_SOURCE } from "./DRINKWARE_PET_SOURCE";
 
 /**
- * The band of each free dimension of createDrinkware, by kind, with the
- * sources they are read at: kept apart from the producer so each file stays
- * within its size. One cited band per dimension per kind, in metres and
- * kilograms, read as `createDrinkware.BANDS`, a mug's and a cup's handle bands
- * also as `createDrinkware.LOOP`; every band names its source, and one not read
- * at its primary source is provisional.
+ * The band of each free dimension of a drinking vessel, by kind, with the
+ * sources they are read at. One cited band per dimension per kind, in metres
+ * and kilograms, published as `AutoMovieArchetypeDrinkware.BANDS`; a mug's and
+ * a cup's handle bands are `DRINKWARE_LOOP`. Every band names its source, and
+ * one not read at its primary source is provisional.
  */
 export const DRINKWARE_BANDS: Readonly<
   Record<

@@ -1,10 +1,10 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { BOX_CARTON_SOURCE } from "../internal/container-geometry/BOX_CARTON_SOURCE";
+import { BOX_BANDS } from "../internal/container-geometry/BOX_BANDS";
+import { BOX_LOAD } from "../internal/container-geometry/BOX_LOAD";
+import { BOX_UNITS } from "../internal/container-geometry/BOX_UNITS";
 import { createBoxArchetype } from "../internal/container-geometry/createBoxArchetype";
 
 /** Constructs the box archetype from its recipe. */
@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeBox {
    * the body between knuckle and elbow height
    * (https://www.hse.gov.uk/pubns/indg143.pdf).
    */
-  export const LOAD: number = 25;
+  export const LOAD: number = BOX_LOAD;
 
   /**
    * The affordance ids:
@@ -61,12 +61,7 @@ export namespace AutoMovieArchetypeBox {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  > = BOX_UNITS;
 
   /** Box dimensions, load and the optional supported side handles. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -85,34 +80,6 @@ export namespace AutoMovieArchetypeBox {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.of(
-      "m",
-      (16 + 3 / 8) * AutoMovieArchetypeUnits.INCH,
-      18 * AutoMovieArchetypeUnits.INCH,
-      BOX_CARTON_SOURCE,
-      true,
-    ),
-    height: AutoMovieArchetypeBand.of(
-      "m",
-      (12 + 5 / 8) * AutoMovieArchetypeUnits.INCH,
-      24 * AutoMovieArchetypeUnits.INCH,
-      BOX_CARTON_SOURCE,
-      true,
-    ),
-    depth: AutoMovieArchetypeBand.of(
-      "m",
-      (12 + 5 / 8) * AutoMovieArchetypeUnits.INCH,
-      18 * AutoMovieArchetypeUnits.INCH,
-      BOX_CARTON_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.4,
-      0.9,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    BOX_BANDS;
 }

@@ -6,7 +6,7 @@ import { STILT_BANDS } from "../internal/balance-apparatus/STILT_BANDS";
 import { STILT_PLATFORM } from "../internal/balance-apparatus/STILT_PLATFORM";
 import { STILT_POLE } from "../internal/balance-apparatus/STILT_POLE";
 import { STILT_UNITS } from "../internal/balance-apparatus/STILT_UNITS";
-import { createStiltArchetype } from "../internal/balance-apparatus/createStiltArchetype";
+import { createStilt } from "../internal/balance-apparatus/createStilt";
 
 /** Public operations for Auto Movie Archetype Stilt. */
 export namespace AutoMovieArchetypeStilt {
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeStilt {
     AutoMovieArchetypeStilt.Affordance,
     AutoMovieArchetypeStilt.Dimension
   > {
-    return createStiltArchetype(params, seed);
+    return createStilt(params, seed);
   }
 
   /** The pole's radius, metres. An estimate, not read at a source. */

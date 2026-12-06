@@ -5,16 +5,18 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { LongGunLockBuilder } from "./LongGunLockBuilder";
 import type { LongGunLockDrawn } from "./LongGunLockDrawn";
 import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * A lever action's lever and hammer: the `lever` loop under the grip swings
  * down and forward about the cross axis, and the `hammer` at the breech
  * follows it back to full cock (`follows`).
- * Parameter builder: The gun under construction.
- * Parameter d: The gun's dimensions.
+ *
+ * @param builder The gun under construction.
+ * @param d The gun's dimensions.
  */
 export function leverLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn): void {
-  const steel: ILeverSteel = { color: "#2c2f33" };
+  const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const pull: number = d.lengthOfPull!;
   const breech: number = d.length! - d.barrel!;
   const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
@@ -78,8 +80,4 @@ export function leverLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDraw
       ratio: LONG_GUN_LOCK_ESTIMATES.lever.hammer / LONG_GUN_LOCK_ESTIMATES.lever.swing,
     },
   });
-}
-
-interface ILeverSteel {
-  color: string;
 }

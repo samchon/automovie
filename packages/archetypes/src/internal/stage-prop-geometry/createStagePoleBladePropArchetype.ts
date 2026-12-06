@@ -57,7 +57,7 @@ export function createStagePoleBladePropArchetype(
       );
       if (kind === "sideBlade") {
         addOutlineStagePoleBladeProp(builder, "sideBlade", STAGE_POLE_BLADE_PROP_SIDE_BLADE, height);
-        addEdgeStagePoleBladeProp(builder, "side-edge", STAGE_POLE_BLADE_PROP_SIDE_BLADE[0]!, STAGE_POLE_BLADE_PROP_SIDE_BLADE[1]!, height);
+        addEdgeStagePoleBladeProp(builder, "side-edge", STAGE_POLE_BLADE_PROP_SIDE_BLADE[0], STAGE_POLE_BLADE_PROP_SIDE_BLADE[1], height);
       }
       builder.affordance({
         id: "shaft",

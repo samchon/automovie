@@ -14,7 +14,7 @@ import type { ICyclingHelmetScaleSection } from "./ICyclingHelmetScaleSection";
 import { WORN_PROP_DRAW_SHELL } from "./WORN_PROP_DRAW_SHELL";
 import { cyclingHelmetRing } from "./cyclingHelmetRing";
 import { prepareWornPropDraw } from "./prepareWornPropDraw";
-import { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
+import type { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
 
 /** Build a cycling helmet with its rim at model Y zero and front along `+Z`. */
 export function createCyclingHelmetArchetype(

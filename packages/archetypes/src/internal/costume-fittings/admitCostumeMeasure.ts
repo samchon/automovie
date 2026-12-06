@@ -2,6 +2,7 @@ import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { ARMOUR_MEASURE_FIELDS } from "./ARMOUR_MEASURE_FIELDS";
 
 /**
  * Admit only the body's dimensions this kind uses, without inventing
@@ -11,22 +12,7 @@ export function admitCostumeMeasure(
   kind: AutoMovieArchetypeArmour.Kind,
   measure: Partial<IAutoMovieBodyMeasure>,
 ): void {
-  const required: Readonly<
-    Record<
-      AutoMovieArchetypeArmour.Kind,
-      readonly (keyof IAutoMovieBodyMeasure)[]
-    >
-  > = {
-    openHelmet: ["headRadius"],
-    closedHelmet: ["headRadius"],
-    brimmedHelmet: ["headRadius"],
-    cuirass: ["chestBreadth", "chestDepth", "shoulderHeight", "waistHeight"],
-    mail: ["chestBreadth", "chestDepth"],
-    gauntlet: ["forearmRadius", "hand"],
-    vambrace: ["forearmRadius", "forearm"],
-    greave: ["shankRadius", "shank"],
-  };
-  for (const field of required[kind]) {
+  for (const field of ARMOUR_MEASURE_FIELDS[kind]) {
     const value: number | undefined = measure[field];
     if (value === undefined || value <= 0)
       throw new AutoMovieArchetypeRefusal({
@@ -39,12 +25,19 @@ export function admitCostumeMeasure(
         fix: `supply the body's measured ${field} above zero`,
       });
   }
-  if (kind === "cuirass" && measure.shoulderHeight! <= measure.waistHeight!)
+  const shoulder: number | undefined = measure.shoulderHeight;
+  const waist: number | undefined = measure.waistHeight;
+  if (
+    kind === "cuirass" &&
+    shoulder !== undefined &&
+    waist !== undefined &&
+    shoulder <= waist
+  )
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "armour",
       axis: "measure.shoulderHeight",
-      value: measure.shoulderHeight,
+      value: shoulder,
       feasible: null,
       reason:
         "a cuirass needs the shoulders above the waist to have a positive height",

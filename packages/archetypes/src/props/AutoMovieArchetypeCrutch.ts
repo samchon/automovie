@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { CRUTCH_BANDS } from "../internal/handheld-accessories/CRUTCH_BANDS";
 import { createCrutchArchetype } from "../internal/handheld-accessories/createCrutchArchetype";
-import { CRUTCH_SOURCE } from "../internal/mobility-aid-geometry/CRUTCH_SOURCE";
 
 /** Constructs the crutch archetype from its recipe. */
 export namespace AutoMovieArchetypeCrutch {
@@ -57,11 +55,6 @@ export namespace AutoMovieArchetypeCrutch {
   }
 
   /** The measured adjustment envelope of the selected object. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      29.8 * AutoMovieArchetypeUnits.INCH,
-      38 * AutoMovieArchetypeUnits.INCH,
-      CRUTCH_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    CRUTCH_BANDS;
 }

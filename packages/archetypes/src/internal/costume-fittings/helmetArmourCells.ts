@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import { UP } from "../world-axes/UP";
 import { minimumDistanceArmourCell } from "./minimumDistanceArmourCell";
 import { radialArmourCell } from "./radialArmourCell";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
@@ -83,9 +84,7 @@ export function helmetArmourCells(
       const canonical: number = profile.fitted ? 0 : index % (count / 2);
       const sourceAngle: number = canonical * step;
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareAxisAngle(
-          { x: 0, y: 1, z: 0 },
-)(
+        AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
           ((angle - sourceAngle) * 180) / Math.PI,
         );
       const front: number = Math.cos(angle + step / 2);
@@ -123,9 +122,7 @@ export function helmetArmourCells(
       const a: number = canonical * step;
       const b: number = (canonical + 1) * step;
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareAxisAngle(
-          { x: 0, y: 1, z: 0 },
-)(
+        AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
           ((index - canonical) * step * 180) / Math.PI,
         );
       const key: string = `brim-${canonical}`;

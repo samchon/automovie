@@ -1,15 +1,17 @@
-import { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
-import { AutoMovieArchetypeHat } from "../../props/AutoMovieArchetypeHat";
-import { AutoMovieArchetypeSpectacles } from "../../props/AutoMovieArchetypeSpectacles";
-import { AutoMovieArchetypeWatch } from "../../props/AutoMovieArchetypeWatch";
-import type { AutoMovieArchetypeWearable } from "../../props/AutoMovieArchetypeWearable";
+import { createCyclingHelmetArchetype } from "./createCyclingHelmetArchetype";
+import { createHatArchetype } from "./createHatArchetype";
+import { createSpectaclesArchetype } from "./createSpectaclesArchetype";
+import { createWatchArchetype } from "./createWatchArchetype";
 
-/** Maps each saved selector to its narrow named authoring factory. */
-export const WEARABLE_PRODUCERS = {
-  watch: AutoMovieArchetypeWatch.create,
-  hat: AutoMovieArchetypeHat.create,
-  spectacles: AutoMovieArchetypeSpectacles.create,
-  helmet: AutoMovieArchetypeCyclingHelmet.create,
-} as const satisfies Readonly<
-  Record<AutoMovieArchetypeWearable.Kind, unknown>
->;
+/** Maps each saved selector to its narrow named producer. */
+export const WEARABLE_PRODUCERS: Readonly<{
+  watch: typeof createWatchArchetype;
+  hat: typeof createHatArchetype;
+  spectacles: typeof createSpectaclesArchetype;
+  helmet: typeof createCyclingHelmetArchetype;
+}> = {
+  watch: createWatchArchetype,
+  hat: createHatArchetype,
+  spectacles: createSpectaclesArchetype,
+  helmet: createCyclingHelmetArchetype,
+};

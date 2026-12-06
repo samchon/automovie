@@ -4,16 +4,18 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { CannonPiecesBuilder } from "./CannonPiecesBuilder";
 import type { CannonPiecesDrawn } from "./CannonPiecesDrawn";
 import { CANNON_PIECES_ESTIMATES } from "./CANNON_PIECES_ESTIMATES";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * Lay a naval gun on its four-truck carriage.
- * Parameter builder: The cannon under construction.
- * Parameter d: The cannon's dimensions.
+ *
+ * @param builder The cannon under construction.
+ * @param d The cannon's dimensions.
  */
 export function navalCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesDrawn): void {
   const c: typeof CANNON_PIECES_ESTIMATES.carriage = CANNON_PIECES_ESTIMATES.carriage;
-  const iron: INavalIron = { color: "#3f4246" };
-  const wood: INavalWood = { color: "#6b5a3e" };
+  const iron: IArchetypeBuilderTypesOptions = { color: "#3f4246" };
+  const wood: IArchetypeBuilderTypesOptions = { color: "#6b5a3e" };
   const fore: number = d.frontWheelDiameter! / 2;
   const hind: number = d.wheelDiameter! / 2;
   const deck: number = Math.max(fore, hind);
@@ -112,12 +114,4 @@ export function navalCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesD
     extent: null,
     rides: "elevation",
   });
-}
-
-interface INavalIron {
-  color: string;
-}
-
-interface INavalWood {
-  color: string;
 }

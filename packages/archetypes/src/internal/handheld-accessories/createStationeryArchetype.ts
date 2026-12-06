@@ -1,11 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
-
-
-import { AutoMovieArchetypeStationery } from "../../props/AutoMovieArchetypeStationery";
+import type { AutoMovieArchetypeStationery } from "../../props/AutoMovieArchetypeStationery";
 import { STATIONERY_PRODUCERS } from "./STATIONERY_PRODUCERS";
 import { STATIONERY_PRODUCER_VARIANTS } from "./STATIONERY_PRODUCER_VARIANTS";
+import { createPaperArchetype } from "./createPaperArchetype";
 
 /** Build a saved book, sheet, pen, clipboard or folded map. */
 export function createStationeryArchetype(
@@ -17,7 +14,7 @@ export function createStationeryArchetype(
 > {
   const kind: AutoMovieArchetypeStationery.Kind = params.kind;
   if (kind === "paper" || kind === "map")
-    return AutoMovieArchetypePaper.create(
+    return createPaperArchetype(
       { ...params, format: STATIONERY_PRODUCER_VARIANTS[kind] },
       seed,
     );

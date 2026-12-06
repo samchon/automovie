@@ -5,12 +5,14 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import type { IFirearmLayFlintlockIds } from "./IFirearmLayFlintlockIds";
 import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * Lay a flintlock on a gun under construction.
- * Parameter builder: The gun under construction.
- * Parameter hole: The touch hole on the barrel's line, at the breech.
- * Parameter ids: The gun's ids for the cock, its spur, the frizzen and the pan.
+ *
+ * @param builder The gun under construction.
+ * @param hole The touch hole on the barrel's line, at the breech.
+ * @param ids The gun's ids for the cock, its spur, the frizzen and the pan.
  */
 export function layFlintlockFirearm<
   Affordance extends string,
@@ -20,7 +22,7 @@ export function layFlintlockFirearm<
   hole: IAutoMovieVector3,
   ids: Readonly<IFirearmLayFlintlockIds<Affordance>>,
 ): void {
-  const steel: ILayFlintlockSteel = { color: "#2c2f33" };
+  const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const x: number = hole.x - FIREARM_FLINTLOCK.side;
   const pan: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     x,
@@ -133,8 +135,4 @@ export function layFlintlockFirearm<
     length: 2 * FIREARM_FLINTLOCK.jaw,
     rides: ids.cock,
   });
-}
-
-interface ILayFlintlockSteel {
-  color: string;
 }

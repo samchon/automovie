@@ -10,10 +10,15 @@ import type {
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
-import { FIELD_GUN } from "../firearm-geometry/FIELD_GUN";
+import { FIELD_GUN_CARRIAGE } from "../firearm-geometry/FIELD_GUN_CARRIAGE";
+import { FIELD_GUN_ESTIMATES } from "../firearm-geometry/FIELD_GUN_ESTIMATES";
+import { FIELD_GUN_SCREW } from "../firearm-geometry/FIELD_GUN_SCREW";
+import { FIELD_GUN_SERVICE } from "../firearm-geometry/FIELD_GUN_SERVICE";
+import { FIELD_GUN_TUBE } from "../firearm-geometry/FIELD_GUN_TUBE";
+import { FIELD_GUN_VENT } from "../firearm-geometry/FIELD_GUN_VENT";
 
 /**
- * Builds `FIELD_GUN`, the 6-pdr field gun, on the producer's builder: the tube
+ * Builds the 6-pdr field gun on the producer's builder: the tube
  * on its trunnions, the cheeks and the stock to the trail's end, the axle and
  * the two wheels, with every part's share of the read weights; then its
  * contacts: the muzzle, the vent and the friction primer in it, the lanyard's
@@ -26,9 +31,10 @@ import { FIELD_GUN } from "../firearm-geometry/FIELD_GUN";
  * wood and irons share its 540 lb less the axle-tree's read 116 lb by volume,
  * and each wheel carries its read 180 lb by the volumes of its disc, spokes and
  * nave.
- * Parameter builder: The producer's builder.
- * Parameter recoil: The run back on firing, metres: the travel of the `recoil`
- * slider every part rides.
+ *
+ * @param builder The producer's builder.
+ * @param recoil The run back on firing, metres: the travel of the `recoil`
+ *   slider every part rides.
  */
 export function buildFieldGun(
   builder: AutoMovieArchetypeBuilder<
@@ -42,41 +48,41 @@ export function buildFieldGun(
   const iron: string = "#3f4246";
 
   // The places along Z: the trunnions' axis, the muzzle's face, the base-ring's rear and the cascabel's end.
-  const radius: number = FIELD_GUN.CARRIAGE.wheel / 2;
-  const axis: number = FIELD_GUN.CARRIAGE.trunnionHeight;
-  const trunnions: number = -FIELD_GUN.CARRIAGE.trunnionBehind;
-  const muzzle: number = trunnions + FIELD_GUN.TUBE.trunnionToFace;
-  const base: number = muzzle - FIELD_GUN.TUBE.baseRing;
-  const end: number = muzzle - FIELD_GUN.TUBE.whole;
+  const radius: number = FIELD_GUN_CARRIAGE.wheel / 2;
+  const axis: number = FIELD_GUN_CARRIAGE.trunnionHeight;
+  const trunnions: number = -FIELD_GUN_CARRIAGE.trunnionBehind;
+  const muzzle: number = trunnions + FIELD_GUN_TUBE.trunnionToFace;
+  const base: number = muzzle - FIELD_GUN_TUBE.baseRing;
+  const end: number = muzzle - FIELD_GUN_TUBE.whole;
 
   // The tube's shares: the breech bears the preponderance at the base-ring's rear.
-  const breech: number = FIELD_GUN.TUBE.breech / 2;
-  const chase: number = FIELD_GUN.TUBE.swell / 2;
-  const knob: number = breech * FIELD_GUN.ESTIMATES.cascabel;
-  const trunnion: number = FIELD_GUN.TUBE.trunnion / 2;
+  const breech: number = FIELD_GUN_TUBE.breech / 2;
+  const chase: number = FIELD_GUN_TUBE.swell / 2;
+  const knob: number = breech * FIELD_GUN_ESTIMATES.cascabel;
+  const trunnion: number = FIELD_GUN_TUBE.trunnion / 2;
   const vBreech: number = Math.PI * breech * breech * (trunnions - base);
   const vKnob: number = Math.PI * knob * knob * (base - end);
   const vChase: number = Math.PI * chase * chase * (muzzle - trunnions);
   const vTrunnions: number =
-    2 * Math.PI * trunnion * trunnion * FIELD_GUN.TUBE.trunnionLength;
+    2 * Math.PI * trunnion * trunnion * FIELD_GUN_TUBE.trunnionLength;
   const density: number =
-    FIELD_GUN.TUBE.mass / (vBreech + vKnob + vChase + vTrunnions);
-  const tube: number = FIELD_GUN.TUBE.mass - density * vTrunnions;
+    FIELD_GUN_TUBE.mass / (vBreech + vKnob + vChase + vTrunnions);
+  const tube: number = FIELD_GUN_TUBE.mass - density * vTrunnions;
   const rearArm: number =
     ((vBreech * (trunnions - base)) / 2 +
       vKnob * (trunnions - (base + end) / 2)) /
     (vBreech + vKnob);
   const frontArm: number = (muzzle - trunnions) / 2;
   const rear: number =
-    (FIELD_GUN.TUBE.preponderance * (trunnions - base) + tube * frontArm) /
+    (FIELD_GUN_TUBE.preponderance * (trunnions - base) + tube * frontArm) /
     (rearArm + frontArm);
   const front: number = tube - rear;
 
   // The carriage's and wheels' shares of the whole.
   const total: number =
-    FIELD_GUN.TUBE.mass +
-    FIELD_GUN.CARRIAGE.mass +
-    2 * FIELD_GUN.CARRIAGE.wheelMass;
+    FIELD_GUN_TUBE.mass +
+    FIELD_GUN_CARRIAGE.mass +
+    2 * FIELD_GUN_CARRIAGE.wheelMass;
   builder.rod(
     "breech",
     breech,
@@ -111,12 +117,12 @@ export function buildFieldGun(
     "trunnions",
     trunnion,
     AutoMovieEngineVector3.create(
-      -(FIELD_GUN.TUBE.rimbases / 2 + FIELD_GUN.TUBE.trunnionLength),
+      -(FIELD_GUN_TUBE.rimbases / 2 + FIELD_GUN_TUBE.trunnionLength),
       axis,
       trunnions,
     ),
     AutoMovieEngineVector3.create(
-      FIELD_GUN.TUBE.rimbases / 2 + FIELD_GUN.TUBE.trunnionLength,
+      FIELD_GUN_TUBE.rimbases / 2 + FIELD_GUN_TUBE.trunnionLength,
       axis,
       trunnions,
     ),
@@ -124,11 +130,11 @@ export function buildFieldGun(
   );
 
   // The carriage: the trail's underside from the top of the axle arm to its ground contact, then on the ground to its end.
-  const width: number = FIELD_GUN.CARRIAGE.plates;
-  const depth: number = width * FIELD_GUN.ESTIMATES.stockDepth;
-  const arm: number = FIELD_GUN.CARRIAGE.arm / 2;
-  const contact: number = -FIELD_GUN.CARRIAGE.trailContact;
-  const trailEnd: number = radius - FIELD_GUN.CARRIAGE.trailEnd;
+  const width: number = FIELD_GUN_CARRIAGE.plates;
+  const depth: number = width * FIELD_GUN_ESTIMATES.stockDepth;
+  const arm: number = FIELD_GUN_CARRIAGE.arm / 2;
+  const contact: number = -FIELD_GUN_CARRIAGE.trailContact;
+  const trailEnd: number = radius - FIELD_GUN_CARRIAGE.trailEnd;
   const slope: number = Math.atan2(radius + arm, -contact);
   const run: number = Math.hypot(radius + arm, contact);
   const under: IAutoMovieVector3 = AutoMovieEngineVector3.create(
@@ -146,18 +152,18 @@ export function buildFieldGun(
   );
   const vStock: number = width * depth * run;
   const vTrail: number = width * depth * (contact - trailEnd);
-  const cheek: number = FIELD_GUN.TUBE.trunnionLength;
+  const cheek: number = FIELD_GUN_TUBE.trunnionLength;
   const cheekLength: number = trunnions + trunnion - (base - trunnion);
   const cheekHeight: number = axis - radius;
   const vCheeks: number = 2 * cheek * cheekLength * cheekHeight;
   // The screw, of the read bar, stands on the stock's top at the base-ring's rear and reaches the breech's underside.
-  const screwRadius: number = FIELD_GUN.SCREW.bar / 2;
+  const screwRadius: number = FIELD_GUN_SCREW.bar / 2;
   const screwTop: number = axis - breech;
   const screwFoot: number =
     ((radius + arm) * (base - contact)) / -contact + depth / Math.cos(slope);
   const vScrew: number =
     Math.PI * screwRadius * screwRadius * (screwTop - screwFoot);
-  const wooden: number = FIELD_GUN.CARRIAGE.mass - FIELD_GUN.CARRIAGE.axleMass;
+  const wooden: number = FIELD_GUN_CARRIAGE.mass - FIELD_GUN_CARRIAGE.axleMass;
   const vWood: number = vStock + vTrail + vCheeks + vScrew;
   builder.box(
     "stock",
@@ -206,29 +212,29 @@ export function buildFieldGun(
   builder.rod(
     "axle",
     arm,
-    AutoMovieEngineVector3.create(-FIELD_GUN.CARRIAGE.axle / 2, radius, 0),
-    AutoMovieEngineVector3.create(FIELD_GUN.CARRIAGE.axle / 2, radius, 0),
+    AutoMovieEngineVector3.create(-FIELD_GUN_CARRIAGE.axle / 2, radius, 0),
+    AutoMovieEngineVector3.create(FIELD_GUN_CARRIAGE.axle / 2, radius, 0),
     {
       color: iron,
-      share: FIELD_GUN.CARRIAGE.axleMass / total,
+      share: FIELD_GUN_CARRIAGE.axleMass / total,
     },
   );
 
   // The wheels: a disc of the tire's width, its spokes through the nave, turning on the axle.
-  const spoke: number = FIELD_GUN.CARRIAGE.tyre * FIELD_GUN.ESTIMATES.spoke;
-  const nave: number = arm * FIELD_GUN.ESTIMATES.nave;
+  const spoke: number = FIELD_GUN_CARRIAGE.tyre * FIELD_GUN_ESTIMATES.spoke;
+  const nave: number = arm * FIELD_GUN_ESTIMATES.nave;
   const naveLength: number =
-    FIELD_GUN.CARRIAGE.tyre * FIELD_GUN.ESTIMATES.naveLength;
-  const vDisc: number = Math.PI * radius * radius * FIELD_GUN.CARRIAGE.tyre;
+    FIELD_GUN_CARRIAGE.tyre * FIELD_GUN_ESTIMATES.naveLength;
+  const vDisc: number = Math.PI * radius * radius * FIELD_GUN_CARRIAGE.tyre;
   const vSpokes: number =
-    (FIELD_GUN.CARRIAGE.spokes / 2) * Math.PI * spoke * spoke * 2 * radius;
+    (FIELD_GUN_CARRIAGE.spokes / 2) * Math.PI * spoke * spoke * 2 * radius;
   const vNave: number = Math.PI * nave * nave * naveLength;
   const vWheel: number = vDisc + vSpokes + vNave;
   for (const [k, side, sign] of [
     [0, "left", 1],
     [1, "right", -1],
   ] as const) {
-    const x: number = (sign * FIELD_GUN.CARRIAGE.track) / 2;
+    const x: number = (sign * FIELD_GUN_CARRIAGE.track) / 2;
     const parts: string[] = [
       `wheel-${side}`,
       `nave-${side}-in`,
@@ -237,11 +243,11 @@ export function buildFieldGun(
     builder.rod(
       `wheel-${side}`,
       radius,
-      AutoMovieEngineVector3.create(x - FIELD_GUN.CARRIAGE.tyre / 2, radius, 0),
-      AutoMovieEngineVector3.create(x + FIELD_GUN.CARRIAGE.tyre / 2, radius, 0),
+      AutoMovieEngineVector3.create(x - FIELD_GUN_CARRIAGE.tyre / 2, radius, 0),
+      AutoMovieEngineVector3.create(x + FIELD_GUN_CARRIAGE.tyre / 2, radius, 0),
       {
         color: wood,
-        share: (FIELD_GUN.CARRIAGE.wheelMass * vDisc) / vWheel / total,
+        share: (FIELD_GUN_CARRIAGE.wheelMass * vDisc) / vWheel / total,
       },
     );
     // The nave stands out from the wheel on both faces, an inner and an outer half.
@@ -260,18 +266,18 @@ export function buildFieldGun(
         ),
         {
           color: wood,
-          share: (FIELD_GUN.CARRIAGE.wheelMass * vNave) / 2 / vWheel / total,
+          share: (FIELD_GUN_CARRIAGE.wheelMass * vNave) / 2 / vWheel / total,
         },
       );
-    for (let n: number = 0; n < FIELD_GUN.CARRIAGE.spokes / 2; n++) {
-      const angle: number = (2 * Math.PI * n) / FIELD_GUN.CARRIAGE.spokes;
+    for (let n: number = 0; n < FIELD_GUN_CARRIAGE.spokes / 2; n++) {
+      const angle: number = (2 * Math.PI * n) / FIELD_GUN_CARRIAGE.spokes;
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         0,
         Math.cos(angle) * radius,
         Math.sin(angle) * radius,
       );
       const hub: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-        x + sign * (FIELD_GUN.CARRIAGE.tyre / 2 + spoke),
+        x + sign * (FIELD_GUN_CARRIAGE.tyre / 2 + spoke),
         radius,
         0,
       );
@@ -283,8 +289,8 @@ export function buildFieldGun(
         {
           color: wood,
           share:
-            (FIELD_GUN.CARRIAGE.wheelMass * vSpokes) /
-            (FIELD_GUN.CARRIAGE.spokes / 2) /
+            (FIELD_GUN_CARRIAGE.wheelMass * vSpokes) /
+            (FIELD_GUN_CARRIAGE.spokes / 2) /
             vWheel /
             total,
         },
@@ -317,12 +323,12 @@ export function buildFieldGun(
   }
   const degrees: number[] = [];
   for (
-    let k: number = -FIELD_GUN.CARRIAGE.depression;
-    k <= FIELD_GUN.CARRIAGE.elevation;
+    let k: number = -FIELD_GUN_CARRIAGE.depression;
+    k <= FIELD_GUN_CARRIAGE.elevation;
     k++
   )
     degrees.push(k);
-  const advance: number = FIELD_GUN.SCREW.pitch / 360;
+  const advance: number = FIELD_GUN_SCREW.pitch / 360;
   function turns(k: number): number {
     return sinking(k) / advance;
   }
@@ -338,8 +344,8 @@ export function buildFieldGun(
       AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
-    travel: FIELD_GUN.CARRIAGE.elevation,
-    reverse: FIELD_GUN.CARRIAGE.depression,
+    travel: FIELD_GUN_CARRIAGE.elevation,
+    reverse: FIELD_GUN_CARRIAGE.depression,
     parts: ["breech", "cascabel", "chase", "trunnions"],
     rides: "recoil",
     follows: {
@@ -378,15 +384,15 @@ export function buildFieldGun(
     ),
     extent: null,
     // The bore runs its read length in from the muzzle's face.
-    depth: FIELD_GUN.TUBE.boreLength,
+    depth: FIELD_GUN_TUBE.boreLength,
     rides: "elevation",
   });
 
   // The vent: from its entry a quarter of the bore's diameter ahead of the bore's bottom, up through the metal at 80 degrees to the axis, leaning to the rear, to the breech's top.
   const entry: number =
-    muzzle - FIELD_GUN.TUBE.boreLength + FIELD_GUN.TUBE.bore / 4;
-  const rise: number = breech - FIELD_GUN.TUBE.bore / 2;
-  const lean: number = (FIELD_GUN.VENT * Math.PI) / 180;
+    muzzle - FIELD_GUN_TUBE.boreLength + FIELD_GUN_TUBE.bore / 4;
+  const rise: number = breech - FIELD_GUN_TUBE.bore / 2;
+  const lean: number = (FIELD_GUN_VENT * Math.PI) / 180;
   const orifice: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     axis + breech,
@@ -411,7 +417,7 @@ export function buildFieldGun(
   });
   const eye: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     orifice,
-    AutoMovieEngineVector3.scale(out, FIELD_GUN.SERVICE.tube),
+    AutoMovieEngineVector3.scale(out, FIELD_GUN_SERVICE.tube),
   );
   builder.affordance({
     id: "primer",
@@ -433,16 +439,16 @@ export function buildFieldGun(
       AutoMovieEngineVector3.create(
         0,
         eye.y,
-        eye.z - FIELD_GUN.SERVICE.lanyard,
+        eye.z - FIELD_GUN_SERVICE.lanyard,
       ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(0, 0, -1),
     ),
     extent: null,
     grip: "power",
-    aperture: FIELD_GUN.SERVICE.toggle.diameter,
-    length: FIELD_GUN.SERVICE.toggle.length,
-    travel: FIELD_GUN.SERVICE.wire,
+    aperture: FIELD_GUN_SERVICE.toggle.diameter,
+    length: FIELD_GUN_SERVICE.toggle.length,
+    travel: FIELD_GUN_SERVICE.wire,
   });
 
   // Travel resolves before spatial parentage: the slider reads the screw's
@@ -456,8 +462,8 @@ export function buildFieldGun(
       AutoMovieEngineVector3.create(0, -1, 0),
     ),
     extent: null,
-    travel: turns(FIELD_GUN.CARRIAGE.elevation) * advance,
-    reverse: -turns(-FIELD_GUN.CARRIAGE.depression) * advance,
+    travel: turns(FIELD_GUN_CARRIAGE.elevation) * advance,
+    reverse: -turns(-FIELD_GUN_CARRIAGE.depression) * advance,
     parts: ["screw"],
     rides: "recoil",
     follows: {
@@ -475,8 +481,8 @@ export function buildFieldGun(
       AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
-    travel: turns(FIELD_GUN.CARRIAGE.elevation),
-    reverse: -turns(-FIELD_GUN.CARRIAGE.depression),
+    travel: turns(FIELD_GUN_CARRIAGE.elevation),
+    reverse: -turns(-FIELD_GUN_CARRIAGE.depression),
     rides: "screwRise",
   });
   // The trail's end, where the handspike bears.
@@ -490,7 +496,7 @@ export function buildFieldGun(
     width,
     rides: "recoil",
   });
-  // The trail handspike shipped in the trail's end, its read length running back along the trail, `FIELD_GUN.ESTIMATES.handspike` of it behind the end; the limber's pintle takes the trail's end from below, and the axle's middle is where the carriage is drawn from.
+  // The trail handspike shipped in the trail's end, its read length running back along the trail, `FIELD_GUN_ESTIMATES.handspike` of it behind the end; the limber's pintle takes the trail's end from below, and the axle's middle is where the carriage is drawn from.
   builder.affordance({
     id: "handspike",
     kind: "handle",
@@ -500,7 +506,7 @@ export function buildFieldGun(
         0,
         depth,
         trailEnd -
-          (FIELD_GUN.SERVICE.handspike * FIELD_GUN.ESTIMATES.handspike) / 2,
+          (FIELD_GUN_SERVICE.handspike * FIELD_GUN_ESTIMATES.handspike) / 2,
       ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(0, 0, -1),
@@ -508,7 +514,7 @@ export function buildFieldGun(
     extent: null,
     grip: "power",
     aperture: depth,
-    length: FIELD_GUN.SERVICE.handspike * FIELD_GUN.ESTIMATES.handspike,
+    length: FIELD_GUN_SERVICE.handspike * FIELD_GUN_ESTIMATES.handspike,
     rides: "recoil",
   });
   builder.affordance({
@@ -544,7 +550,7 @@ export function buildFieldGun(
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(
-          (sign * FIELD_GUN.CARRIAGE.track) / 2,
+          (sign * FIELD_GUN_CARRIAGE.track) / 2,
           2 * radius,
           0,
         ),
@@ -553,8 +559,8 @@ export function buildFieldGun(
       ),
       extent: null,
       grip: "power",
-      aperture: FIELD_GUN.CARRIAGE.tyre,
-      length: FIELD_GUN.CARRIAGE.tyre,
+      aperture: FIELD_GUN_CARRIAGE.tyre,
+      length: FIELD_GUN_CARRIAGE.tyre,
       rides: spin,
     });
 }

@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 
@@ -10,7 +11,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-import { AutoMovieArchetypeBox } from "../../props/AutoMovieArchetypeBox";
+import type { AutoMovieArchetypeBox } from "../../props/AutoMovieArchetypeBox";
+import { BOX_BANDS } from "./BOX_BANDS";
+import { BOX_LOAD } from "./BOX_LOAD";
+import { BOX_UNITS } from "./BOX_UNITS";
 
 /** Build a cardboard carton with two side contacts and a stacking face. */
 export function createBoxArchetype(
@@ -23,12 +27,12 @@ export function createBoxArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBox.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBox.Dimension>(
       "box",
-      AutoMovieArchetypeBox.UNITS,
+      BOX_UNITS,
       seed,
       params,
     );
   const load: number = params.load ?? 0;
-  if (load < 0 || load > AutoMovieArchetypeBox.LOAD)
+  if (load < 0 || load > BOX_LOAD)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "box",
@@ -37,15 +41,14 @@ export function createBoxArchetype(
       feasible: {
         kind: "range",
         minimum: 0,
-        maximum: AutoMovieArchetypeBox.LOAD,
+        maximum: BOX_LOAD,
         unit: "kg",
       },
       reason: `${load} kg is more than a person lifts close to the body`,
       fix: "give a load of at most 25 kg, or split it over several boxes",
     });
-  const d: Record<AutoMovieArchetypeBox.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeBox.BANDS,
-  );
+  const d: Record<AutoMovieArchetypeBox.Dimension, number> =
+    draw.dimensions(BOX_BANDS);
   const width: number = d.width;
   const height: number = d.height;
   const depth: number = d.depth;
@@ -68,8 +71,8 @@ export function createBoxArchetype(
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const wall = (sign * width) / 2;
-    const y = height / 2;
+    const wall: number = (sign * width) / 2;
+    const y: number = height / 2;
     if (params.sideHandles !== true) {
       builder.affordance({
         id,
@@ -86,10 +89,10 @@ export function createBoxArchetype(
       });
       continue;
     }
-    const center = wall + sign * 0.065;
-    const radius = 0.018;
-    const halfLength = 0.11;
-    function point(x: number, z: number) {
+    const center: number = wall + sign * 0.065;
+    const radius: number = 0.018;
+    const halfLength: number = 0.11;
+    function point(x: number, z: number): IAutoMovieVector3 {
       return AutoMovieEngineVector3.create(x, y, z);
     }
     builder.rod(
@@ -100,7 +103,7 @@ export function createBoxArchetype(
       { round: true, color: "#8e633c" },
     );
     for (const end of [-1, 1] as const) {
-      const z = end * halfLength;
+      const z: number = end * halfLength;
       builder.rod(
         id + "-handle-mount-" + end,
         0.012,

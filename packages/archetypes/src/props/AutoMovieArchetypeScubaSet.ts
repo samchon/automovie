@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { SCUBA_SET_STAGED_SOURCE } from "../internal/wearable-geometry/SCUBA_SET_STAGED_SOURCE";
+import { SCUBA_SET_BANDS } from "../internal/wearable-geometry/SCUBA_SET_BANDS";
+import { SCUBA_SET_UNITS } from "../internal/wearable-geometry/SCUBA_SET_UNITS";
 import { createScubaSetArchetype } from "../internal/wearable-geometry/createScubaSetArchetype";
 
 /** Constructs the scuba set archetype from its recipe. */
@@ -54,32 +54,9 @@ export namespace AutoMovieArchetypeScubaSet {
   /** Units of each dimension. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+  > = SCUBA_SET_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      0.6,
-      0.7,
-      SCUBA_SET_STAGED_SOURCE,
-      true,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.17,
-      0.19,
-      SCUBA_SET_STAGED_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      15,
-      20,
-      SCUBA_SET_STAGED_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SCUBA_SET_BANDS;
 }

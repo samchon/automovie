@@ -8,7 +8,7 @@ import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { prepareWornPropDraw } from "./prepareWornPropDraw";
 
-import { AutoMovieArchetypeHat } from "../../props/AutoMovieArchetypeHat";
+import type { AutoMovieArchetypeHat } from "../../props/AutoMovieArchetypeHat";
 
 /** Build a hat standing on a circular brim with its crown toward `+Y`. */
 export function createHatArchetype(

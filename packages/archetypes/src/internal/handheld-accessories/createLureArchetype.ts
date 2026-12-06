@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeLure } from "../../props/AutoMovieArchetypeLure";
+import type { AutoMovieArchetypeLure } from "../../props/AutoMovieArchetypeLure";
+import { LURE_BANDS } from "./LURE_BANDS";
+import { LURE_UNITS } from "./LURE_UNITS";
 
 /**
  * A small fishing lure: a body the line ties to at its `eye`, cast from a rod's
@@ -24,12 +26,12 @@ export function createLureArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLure.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLure.Dimension>(
       "lure",
-      AutoMovieArchetypeLure.UNITS,
+      LURE_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeLure.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeLure.BANDS,
+    LURE_BANDS,
   );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeLure.Affordance,

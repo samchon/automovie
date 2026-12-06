@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
 import { BALANCE_POLE_BANDS } from "../internal/balance-apparatus/BALANCE_POLE_BANDS";
 import { BALANCE_POLE_UNITS } from "../internal/balance-apparatus/BALANCE_POLE_UNITS";
-import { createBalancePoleArchetype } from "../internal/balance-apparatus/createBalancePoleArchetype";
+import { createBalancePole } from "../internal/balance-apparatus/createBalancePole";
 
 /** Public operations for Auto Movie Archetype Balance Pole. */
 export namespace AutoMovieArchetypeBalancePole {
@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeBalancePole {
     AutoMovieArchetypeBalancePole.Affordance,
     AutoMovieArchetypeBalancePole.Dimension
   > {
-    return createBalancePoleArchetype(params, seed);
+    return createBalancePole(params, seed);
   }
 
   /** The affordance ids: `leftGrip` and `rightGrip`, `+Y` up, held from above. */

@@ -5,7 +5,7 @@ import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 import { INSTRUMENT_BUILD_UNITS } from "../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
-import { INSTRUMENT_BUILD_BANDS } from "../internal/instrument-construction/INSTRUMENT_BUILD_BANDS";
+import { INSTRUMENT_BANDS } from "../internal/instrument-construction/INSTRUMENT_BANDS";
 
 import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
 import { createCymbal as createCymbalImplementation } from "../internal/percussion-geometry/createCymbal";
@@ -207,7 +207,7 @@ export namespace AutoMovieArchetypeInstrument {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof INSTRUMENT_BUILD_BANDS = INSTRUMENT_BUILD_BANDS;
+  export const BANDS: typeof INSTRUMENT_BANDS = INSTRUMENT_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {

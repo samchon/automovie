@@ -10,7 +10,10 @@ import { swivelCannonPieces } from "./swivelCannonPieces";
 
 import { buildFieldGun } from "./buildFieldGun";
 
-import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import { CANNON_BANDS } from "./CANNON_BANDS";
+import { CANNON_MODELS } from "./CANNON_MODELS";
+import { CANNON_UNITS } from "./CANNON_UNITS";
 
 /**
  * A cannon on its carriage: the 6-pdr bronze field gun, Model 1839-1844, on its
@@ -26,7 +29,7 @@ export function createCannonArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension>(
       "cannon",
-      AutoMovieArchetypeCannon.UNITS,
+      CANNON_UNITS,
       seed,
       params,
     );
@@ -35,11 +38,11 @@ export function createCannonArchetype(
   draw.model<AutoMovieArchetypeCannon.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeCannon.MODELS[kind],
+    CANNON_MODELS[kind],
   );
   draw.dimensions(
-    AutoMovieArchetypeCannon.BANDS[kind],
-    AutoMovieArchetypeCannon.BANDS,
+    CANNON_BANDS[kind],
+    CANNON_BANDS,
   );
   const d: Partial<Record<AutoMovieArchetypeCannon.Dimension, number>> = {
     ...draw.values,

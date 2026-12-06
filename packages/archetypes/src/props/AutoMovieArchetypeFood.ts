@@ -1,13 +1,15 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
+import { FOOD_BANDS } from "../internal/handheld-accessories/FOOD_BANDS";
+import { FOOD_ESTIMATES } from "../internal/handheld-accessories/FOOD_ESTIMATES";
+import { FOOD_KNUCKLE } from "../internal/handheld-accessories/FOOD_KNUCKLE";
+import { FOOD_MODELS } from "../internal/handheld-accessories/FOOD_MODELS";
+import { FOOD_STALK } from "../internal/handheld-accessories/FOOD_STALK";
+import { FOOD_TEAR } from "../internal/handheld-accessories/FOOD_TEAR";
+import { FOOD_UNITS } from "../internal/handheld-accessories/FOOD_UNITS";
 import { createFoodArchetype } from "../internal/handheld-accessories/createFoodArchetype";
-import { FOOD_BREAD_SOURCE } from "../internal/tableware-geometry/FOOD_BREAD_SOURCE";
-import { FOOD_DRUMSTICK_SHAPE_SOURCE } from "../internal/tableware-geometry/FOOD_DRUMSTICK_SHAPE_SOURCE";
-import { FOOD_DRUMSTICK_SOURCE } from "../internal/tableware-geometry/FOOD_DRUMSTICK_SOURCE";
 
 /** Constructs the food archetype from its recipe. */
 export namespace AutoMovieArchetypeFood {
@@ -57,36 +59,27 @@ export namespace AutoMovieArchetypeFood {
    * An apple's stalk, metres: a construction estimate that no act reads and no
    * band declares.
    */
-  export const STALK: Readonly<IStalk> = {
-    radius: 0.002,
-    length: 0.015,
-  };
+  export const STALK: Readonly<IStalk> = FOOD_STALK;
 
   /**
    * A drumstick's bare knuckle, metres, its length along the drumstick and its
    * diameter: an estimate no source gives, which sets the grip's length and
    * aperture.
    */
-  export const KNUCKLE: Readonly<IKnuckle> = {
-    length: 0.03,
-    diameter: 0.015,
-  };
+  export const KNUCKLE: Readonly<IKnuckle> = FOOD_KNUCKLE;
 
   /**
    * How far a loaf's torn half is drawn away, metres: a provisional estimate,
    * since the search 'tearing bread by hand distance halves pulled apart' found
    * recipes and customs that pull a loaf into halves, none giving how far.
    */
-  export const TEAR: number = 0.1;
+  export const TEAR: number = FOOD_TEAR;
 
   /**
    * A drumstick's length and its meat's diameter, metres: provisional estimates
    * that its bands declare, no source read giving either.
    */
-  export const ESTIMATES: Readonly<IEstimates> = {
-    length: 0.12,
-    diameter: 0.045,
-  };
+  export const ESTIMATES: Readonly<IEstimates> = FOOD_ESTIMATES;
 
   /**
    * The affordance ids:
@@ -114,13 +107,7 @@ export namespace AutoMovieArchetypeFood {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    height: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+  > = FOOD_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -172,68 +159,12 @@ export namespace AutoMovieArchetypeFood {
    */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = {
-    apple: {
-      extraSmall: { diameter: 2.5 * AutoMovieArchetypeUnits.INCH, mass: 0.101 },
-      small: { diameter: 2.75 * AutoMovieArchetypeUnits.INCH, mass: 0.149 },
-      medium: { diameter: 3 * AutoMovieArchetypeUnits.INCH, mass: 0.182 },
-      large: { diameter: 3.25 * AutoMovieArchetypeUnits.INCH, mass: 0.223 },
-    },
-  };
+  }> = FOOD_MODELS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    bread: {
-      length: AutoMovieArchetypeBand.metres(
-        8.5 * AutoMovieArchetypeUnits.INCH,
-        14.75 * AutoMovieArchetypeUnits.INCH,
-        FOOD_BREAD_SOURCE,
-        true,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        4.25 * AutoMovieArchetypeUnits.INCH,
-        4.5 * AutoMovieArchetypeUnits.INCH,
-        FOOD_BREAD_SOURCE,
-        true,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        2.75 * AutoMovieArchetypeUnits.INCH,
-        4.25 * AutoMovieArchetypeUnits.INCH,
-        FOOD_BREAD_SOURCE,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        AutoMovieArchetypeUnits.POUND,
-        32 * AutoMovieArchetypeUnits.OUNCE,
-        FOOD_BREAD_SOURCE,
-        true,
-      ),
-    },
-    apple: {},
-    drumstick: {
-      length: AutoMovieArchetypeBand.metres(
-        ESTIMATES.length,
-        ESTIMATES.length,
-        FOOD_DRUMSTICK_SHAPE_SOURCE,
-        true,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        ESTIMATES.diameter,
-        ESTIMATES.diameter,
-        FOOD_DRUMSTICK_SHAPE_SOURCE,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.13,
-        0.13,
-        FOOD_DRUMSTICK_SOURCE,
-      ),
-    },
-  };
+  > = FOOD_BANDS;
 
   /** An apple stalk's size, the shape of `STALK`. */
   export interface IStalk {

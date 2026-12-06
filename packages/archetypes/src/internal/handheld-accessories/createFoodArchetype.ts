@@ -3,8 +3,14 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import { FOOD_BANDS } from "./FOOD_BANDS";
+import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
+import { FOOD_MODELS } from "./FOOD_MODELS";
 import { FOOD_NAMES } from "./FOOD_NAMES";
+import { FOOD_STALK } from "./FOOD_STALK";
+import { FOOD_TEAR } from "./FOOD_TEAR";
+import { FOOD_UNITS } from "./FOOD_UNITS";
 import type { IFoodModel } from "./IFoodModel";
 
 /**
@@ -21,21 +27,21 @@ export function createFoodArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFood.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFood.Dimension>(
       "food",
-      AutoMovieArchetypeFood.UNITS,
+      FOOD_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeFood.Kind = params.kind;
   const drawn: Partial<Record<AutoMovieArchetypeFood.Dimension, number>> =
     draw.dimensions(
-      AutoMovieArchetypeFood.BANDS[kind],
-      AutoMovieArchetypeFood.BANDS,
+      FOOD_BANDS[kind],
+      FOOD_BANDS,
     );
   // An apple is one of USDA's four portion sizes whole.
   const model: IFoodModel = draw.model<AutoMovieArchetypeFood.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeFood.MODELS[kind],
+    FOOD_MODELS[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeFood.Dimension, number>> = {
     ...drawn,
@@ -104,7 +110,7 @@ export function createFoodArchetype(
       extent: null,
       grip: "power",
       aperture: height,
-      travel: AutoMovieArchetypeFood.TEAR,
+      travel: FOOD_TEAR,
       parts: ["torn"],
     });
     builder.affordance({
@@ -124,7 +130,7 @@ export function createFoodArchetype(
     // The meat toward -X lying on the floor, the bare knuckle on its axis toward +X.
     const length: number = d.length!;
     const r: number = d.diameter! / 2;
-    const knuckle: number = AutoMovieArchetypeFood.KNUCKLE.length;
+    const knuckle: number = FOOD_KNUCKLE.length;
     const joint: number = length / 2 - knuckle;
     builder.rod(
       "meat",
@@ -137,7 +143,7 @@ export function createFoodArchetype(
     );
     builder.rod(
       "knuckle",
-      AutoMovieArchetypeFood.KNUCKLE.diameter / 2,
+      FOOD_KNUCKLE.diameter / 2,
       AutoMovieEngineVector3.create(joint, r, 0),
       AutoMovieEngineVector3.create(length / 2, r, 0),
       { color: "#ece3d0" },
@@ -153,7 +159,7 @@ export function createFoodArchetype(
       ),
       extent: null,
       grip: "power",
-      aperture: AutoMovieArchetypeFood.KNUCKLE.diameter,
+      aperture: FOOD_KNUCKLE.diameter,
       length: knuckle,
     });
     builder.affordance({
@@ -176,11 +182,11 @@ export function createFoodArchetype(
   });
   builder.rod(
     "stalk",
-    AutoMovieArchetypeFood.STALK.radius,
+    FOOD_STALK.radius,
     AutoMovieEngineVector3.create(0, 2 * r, 0),
     AutoMovieEngineVector3.create(
       0,
-      2 * r + AutoMovieArchetypeFood.STALK.length,
+      2 * r + FOOD_STALK.length,
       0,
     ),
     { color: "#5a3d22", density: 0.5 },

@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { CHOPPING_BLOCK_STAGED_SOURCE } from "../internal/hand-tool-geometry/CHOPPING_BLOCK_STAGED_SOURCE";
+import { CHOPPING_BLOCK_BANDS } from "../internal/handheld-accessories/CHOPPING_BLOCK_BANDS";
+import { CHOPPING_BLOCK_UNITS } from "../internal/handheld-accessories/CHOPPING_BLOCK_UNITS";
 import { createChoppingBlockArchetype } from "../internal/handheld-accessories/createChoppingBlockArchetype";
 
 /** Constructs the chopping block archetype from its recipe. */
@@ -47,32 +47,9 @@ export namespace AutoMovieArchetypeChoppingBlock {
   /** Units of each dimension. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    radius: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = CHOPPING_BLOCK_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    radius: AutoMovieArchetypeBand.metres(
-      0.2,
-      0.28,
-      CHOPPING_BLOCK_STAGED_SOURCE,
-      true,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.4,
-      0.5,
-      CHOPPING_BLOCK_STAGED_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      35,
-      70,
-      CHOPPING_BLOCK_STAGED_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    CHOPPING_BLOCK_BANDS;
 }

@@ -4,8 +4,13 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeNecklace } from "../../props/AutoMovieArchetypeNecklace";
+import type { AutoMovieArchetypeNecklace } from "../../props/AutoMovieArchetypeNecklace";
+import { NECKLACE_BANDS } from "./NECKLACE_BANDS";
+import { NECKLACE_CLASP } from "./NECKLACE_CLASP";
 import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
+import { NECKLACE_SIDE } from "./NECKLACE_SIDE";
+import { NECKLACE_UNITS } from "./NECKLACE_UNITS";
+import { depthNecklaceArchetype } from "./depthNecklaceArchetype";
 
 /**
  * Build a rigid elliptical necklace lying in model XZ with its back at the
@@ -22,12 +27,12 @@ export function createNecklaceArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeNecklace.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeNecklace.Dimension>(
       kind === "chain" ? "necklace" : "neckMedal",
-      AutoMovieArchetypeNecklace.UNITS,
+      NECKLACE_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeNecklace.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeNecklace.BANDS[kind]);
+    draw.dimensions(NECKLACE_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeNecklace.Affordance,
     AutoMovieArchetypeNecklace.Dimension
@@ -43,7 +48,7 @@ export function createNecklaceArchetype(
   // Short, wide chains use the shallow root of the same ellipse perimeter.
   const a: number =
     scaledPerimeter >= 2
-      ? AutoMovieArchetypeNecklace.depth(d.length, b)
+      ? depthNecklaceArchetype(d.length, b)
       : (b *
           (3 * scaledPerimeter -
             4 +
@@ -113,8 +118,8 @@ export function createNecklaceArchetype(
   });
   const at: number =
     kind === "chain"
-      ? AutoMovieArchetypeNecklace.CLASP
-      : AutoMovieArchetypeNecklace.SIDE;
+      ? NECKLACE_CLASP
+      : NECKLACE_SIDE;
   for (const [id, theta] of [
     ["holdLeft", at],
     ["holdRight", -at],

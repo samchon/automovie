@@ -9,7 +9,7 @@ import { WORN_PROP_DRAW_STRAP } from "./WORN_PROP_DRAW_STRAP";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { prepareWornPropDraw } from "./prepareWornPropDraw";
 
-import { AutoMovieArchetypeWatch } from "../../props/AutoMovieArchetypeWatch";
+import type { AutoMovieArchetypeWatch } from "../../props/AutoMovieArchetypeWatch";
 
 /** Build a wristwatch resting dial up with its straight strap along Z. */
 export function createWatchArchetype(

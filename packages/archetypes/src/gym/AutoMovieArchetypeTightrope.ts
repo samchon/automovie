@@ -5,7 +5,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { TIGHTROPE_BANDS } from "../internal/balance-apparatus/TIGHTROPE_BANDS";
 import { TIGHTROPE_POST } from "../internal/balance-apparatus/TIGHTROPE_POST";
 import { TIGHTROPE_UNITS } from "../internal/balance-apparatus/TIGHTROPE_UNITS";
-import { createTightropeArchetype } from "../internal/balance-apparatus/createTightropeArchetype";
+import { createTightrope } from "../internal/balance-apparatus/createTightrope";
 
 /** Public operations for Auto Movie Archetype Tightrope. */
 export namespace AutoMovieArchetypeTightrope {
@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeTightrope {
     AutoMovieArchetypeTightrope.Affordance,
     AutoMovieArchetypeTightrope.Dimension
   > {
-    return createTightropeArchetype(params, seed);
+    return createTightrope(params, seed);
   }
 
   /** A post's radius, metres. An estimate, not read at a source. */

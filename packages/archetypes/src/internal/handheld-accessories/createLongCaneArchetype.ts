@@ -1,14 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { AutoMovieArchetypeLongCane } from "../../props/AutoMovieArchetypeLongCane";
+import type { AutoMovieArchetypeLongCane } from "../../props/AutoMovieArchetypeLongCane";
+import { LONG_CANE_BANDS } from "./LONG_CANE_BANDS";
+import { LONG_CANE_GRIP } from "./LONG_CANE_GRIP";
+import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
 
 /**
  * A long white cane: a straight rigid shaft swept ahead of a blind traveller's
@@ -24,12 +23,12 @@ export function createLongCaneArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongCane.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLongCane.Dimension>(
       "longCane",
-      AutoMovieArchetypeLongCane.UNITS,
+      LONG_CANE_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeLongCane.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeLongCane.BANDS);
+    draw.dimensions(LONG_CANE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeLongCane.Affordance,
     AutoMovieArchetypeLongCane.Dimension
@@ -41,7 +40,7 @@ export function createLongCaneArchetype(
     draw,
   });
   const r: number = d.diameter / 2;
-  const grip: number = d.length - AutoMovieArchetypeLongCane.GRIP / 2;
+  const grip: number = d.length - LONG_CANE_GRIP / 2;
   builder.rod(
     "shaft",
     r,
@@ -57,7 +56,7 @@ export function createLongCaneArchetype(
     AutoMovieEngineVector3.create(0, 0.25, 0),
     AutoMovieEngineVector3.create(
       0,
-      d.length - AutoMovieArchetypeLongCane.GRIP,
+      d.length - LONG_CANE_GRIP,
       0,
     ),
     { color: "#f2f2f2" },
@@ -67,7 +66,7 @@ export function createLongCaneArchetype(
     r * 1.4,
     AutoMovieEngineVector3.create(
       0,
-      d.length - AutoMovieArchetypeLongCane.GRIP,
+      d.length - LONG_CANE_GRIP,
       0,
     ),
     AutoMovieEngineVector3.create(0, d.length, 0),
@@ -85,7 +84,7 @@ export function createLongCaneArchetype(
     extent: null,
     grip: "power",
     aperture: 2.8 * r,
-    length: AutoMovieArchetypeLongCane.GRIP,
+    length: LONG_CANE_GRIP,
   });
   builder.affordance({
     id: "tip",

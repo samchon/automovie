@@ -4,7 +4,7 @@ import { limbArmourCells } from "./limbArmourCells";
 
 import { buildCostumeConstruction } from "./buildCostumeConstruction";
 
-import { AutoMovieArchetypeCostumeVambrace } from "../../weapons/AutoMovieArchetypeCostumeVambrace";
+import type { AutoMovieArchetypeCostumeVambrace } from "../../weapons/AutoMovieArchetypeCostumeVambrace";
 
 /** Worn forearm costume. */
 export function createCostumeVambraceArchetype(

@@ -11,7 +11,7 @@ import { estimateSwordBand } from "./estimateSwordBand";
 
 /**
  * The band of each free dimension of a blade that its kind's read model leaves,
- * by kind, with the source it was read at; `createSword.BANDS` is this table.
+ * by kind, with the source it was read at; `AutoMovieArchetypeSword.BANDS` is this table.
  *
  * A longsword and an arming sword are each one of their maker's swords whole
  * (`SWORD_MODELS`), so they have no bands, and a sabre's mass is its pattern's.

@@ -1,12 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { MAGAZINE_PMAG } from "../internal/stage-mechanisms/MAGAZINE_PMAG";
-import { MAGAZINE_STRIKE } from "../internal/stage-mechanisms/MAGAZINE_STRIKE";
 
 import { createMagazineArchetype } from "../internal/stage-prop-geometry/createMagazineArchetype";
+import { MAGAZINE_BANDS } from "../internal/stage-prop-geometry/MAGAZINE_BANDS";
+import { MAGAZINE_ROUNDS } from "../internal/stage-prop-geometry/MAGAZINE_ROUNDS";
+import { MAGAZINE_UNITS } from "../internal/stage-prop-geometry/MAGAZINE_UNITS";
 
 /** Constructs the magazine archetype from its recipe. */
 export namespace AutoMovieArchetypeMagazine {
@@ -54,10 +53,7 @@ export namespace AutoMovieArchetypeMagazine {
    * with its 17 rounds (https://eu.glock.com/en/products/pistols/g17-gen5), and
    * the PMAG 30's 503 less 146 g.
    */
-  export const ROUNDS: Readonly<Record<Kind, number>> = {
-    pistol: 0.237,
-    rifle: 0.357,
-  };
+  export const ROUNDS: Readonly<Record<Kind, number>> = MAGAZINE_ROUNDS;
 
   /**
    * The affordance ids:
@@ -82,12 +78,7 @@ export namespace AutoMovieArchetypeMagazine {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  > = MAGAZINE_UNITS;
 
   /**
    * The parameters: the kind, whether it is loaded, and any free dimension
@@ -110,52 +101,5 @@ export namespace AutoMovieArchetypeMagazine {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    pistol: {
-      length: AutoMovieArchetypeBand.metres(
-        0.12555,
-        0.12555,
-        MAGAZINE_STRIKE,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.0285,
-        0.0285,
-        MAGAZINE_STRIKE,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        0.04188,
-        0.04188,
-        `${MAGAZINE_STRIKE}; its 41.88 mm height is taken as front to back, the other two being the length and the double stack's width`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1.4 * AutoMovieArchetypeUnits.OUNCE,
-        1.4 * AutoMovieArchetypeUnits.OUNCE,
-        MAGAZINE_STRIKE,
-      ),
-    },
-    rifle: {
-      length: AutoMovieArchetypeBand.metres(
-        7.5 * AutoMovieArchetypeUnits.INCH,
-        7.5 * AutoMovieArchetypeUnits.INCH,
-        MAGAZINE_PMAG,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.87 * AutoMovieArchetypeUnits.INCH,
-        0.87 * AutoMovieArchetypeUnits.INCH,
-        MAGAZINE_PMAG,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        2.6 * AutoMovieArchetypeUnits.INCH,
-        2.6 * AutoMovieArchetypeUnits.INCH,
-        MAGAZINE_PMAG,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        5 * AutoMovieArchetypeUnits.OUNCE,
-        0.146,
-        MAGAZINE_PMAG,
-      ),
-    },
-  };
+  > = MAGAZINE_BANDS;
 }

@@ -4,17 +4,19 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { LongGunLockBuilder } from "./LongGunLockBuilder";
 import type { LongGunLockDrawn } from "./LongGunLockDrawn";
 import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * A bolt action's bolt and magazine: the `bolt` hinge lifts the handle about
  * the bore's axis, and the `boltSlide` slider riding it draws the bolt and
  * its handle back by the stroke; the `magazine` is a socket in the receiver's
  * top, loaded from above.
- * Parameter builder: The gun under construction.
- * Parameter d: The gun's dimensions.
+ *
+ * @param builder The gun under construction.
+ * @param d The gun's dimensions.
  */
 export function boltLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn): void {
-  const steel: IBoltSteel = { color: "#2c2f33" };
+  const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const breech: number = d.length! - d.barrel!;
   const tail: number = breech - LONG_GUN_LOCK_ESTIMATES.bolt.stroke - LONG_GUN_LOCK_ESTIMATES.bolt.body;
   const knob: number = tail + LONG_GUN_LOCK_ESTIMATES.bolt.knob;
@@ -70,8 +72,4 @@ export function boltLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn
     ),
     extent: null,
   });
-}
-
-interface IBoltSteel {
-  color: string;
 }

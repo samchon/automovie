@@ -1,23 +1,16 @@
 import type { IAutoMovieMotionProp, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
-import { FIELD_GUN_CARRIAGE } from "../internal/firearm-geometry/FIELD_GUN_CARRIAGE";
-import { FIELD_GUN_SERVICE } from "../internal/firearm-geometry/FIELD_GUN_SERVICE";
-import { FIELD_GUN_SOURCE } from "../internal/firearm-geometry/FIELD_GUN_SOURCE";
-import { FIELD_GUN_TUBE } from "../internal/firearm-geometry/FIELD_GUN_TUBE";
-import { CANNON_CWT } from "../internal/stage-mechanisms/CANNON_CWT";
-import { CANNON_DOUGLAS } from "../internal/stage-mechanisms/CANNON_DOUGLAS";
-import { CANNON_GRIFFITHS } from "../internal/stage-mechanisms/CANNON_GRIFFITHS";
-import { CANNON_SWIVEL } from "../internal/stage-mechanisms/CANNON_SWIVEL";
 import { cannonRecoil } from "../internal/stage-mechanisms/cannonRecoil";
 import { cannonTowing } from "../internal/stage-mechanisms/cannonTowing";
 
 import { createCannonArchetype } from "../internal/stage-mechanisms/createCannonArchetype";
 import { launchCannonArchetype } from "../internal/stage-mechanisms/launchCannonArchetype";
+import { CANNON_BANDS } from "../internal/stage-mechanisms/CANNON_BANDS";
+import { CANNON_UNITS } from "../internal/stage-mechanisms/CANNON_UNITS";
+import { CANNON_MODELS } from "../internal/stage-mechanisms/CANNON_MODELS";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {
@@ -123,24 +116,7 @@ export namespace AutoMovieArchetypeCannon {
     [K in Kind]?: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = {
-    mortar: {
-      siege10: {
-        bore: 10 * AutoMovieArchetypeUnits.INCH,
-        length: 28 * AutoMovieArchetypeUnits.INCH,
-        bedLength: 51.8 * AutoMovieArchetypeUnits.INCH,
-        bedWidth: 40 * AutoMovieArchetypeUnits.INCH,
-        mass: (1852 + 1830) * AutoMovieArchetypeUnits.POUND,
-      },
-      coehorn24: {
-        bore: 5.82 * AutoMovieArchetypeUnits.INCH,
-        length: 16.32 * AutoMovieArchetypeUnits.INCH,
-        bedLength: 31 * AutoMovieArchetypeUnits.INCH,
-        bedWidth: 15 * AutoMovieArchetypeUnits.INCH,
-        mass: (164 + 132) * AutoMovieArchetypeUnits.POUND,
-      },
-    },
-  };
+  }> = CANNON_MODELS;
 
   /**
    * The affordance ids:
@@ -232,20 +208,7 @@ export namespace AutoMovieArchetypeCannon {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    trunnionHeight: "m",
-    wheelDiameter: "m",
-    track: "m",
-    muzzleVelocity: "m/s",
-    recoil: "m",
-    ball: "m",
-    bore: "m",
-    frontWheelDiameter: "m",
-    bedLength: "m",
-    bedWidth: "m",
-    mass: "kg",
-  };
+  > = CANNON_UNITS;
 
   /** The parameters: the kind, and any dimension fixed to its value. */
   export type IParams = {
@@ -272,130 +235,7 @@ export namespace AutoMovieArchetypeCannon {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    fieldGun: {
-      length: AutoMovieArchetypeBand.metres(
-        FIELD_GUN_TUBE.whole,
-        FIELD_GUN_TUBE.whole,
-        FIELD_GUN_SOURCE,
-      ),
-      trunnionHeight: AutoMovieArchetypeBand.metres(
-        FIELD_GUN_CARRIAGE.trunnionHeight,
-        FIELD_GUN_CARRIAGE.trunnionHeight,
-        FIELD_GUN_SOURCE,
-      ),
-      wheelDiameter: AutoMovieArchetypeBand.metres(
-        FIELD_GUN_CARRIAGE.wheel,
-        FIELD_GUN_CARRIAGE.wheel,
-        FIELD_GUN_SOURCE,
-      ),
-      track: AutoMovieArchetypeBand.metres(
-        FIELD_GUN_CARRIAGE.track,
-        FIELD_GUN_CARRIAGE.track,
-        FIELD_GUN_SOURCE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        FIELD_GUN_TUBE.mass +
-          FIELD_GUN_CARRIAGE.mass +
-          2 * FIELD_GUN_CARRIAGE.wheelMass,
-        FIELD_GUN_TUBE.mass +
-          FIELD_GUN_CARRIAGE.mass +
-          2 * FIELD_GUN_CARRIAGE.wheelMass,
-        `${FIELD_GUN_SOURCE}: the piece's 884 lb and the gun-carriage complete without implements, 900 lb`,
-      ),
-      muzzleVelocity: AutoMovieArchetypeBand.of(
-        "m/s",
-        FIELD_GUN_SERVICE.velocity,
-        FIELD_GUN_SERVICE.velocity,
-        "the 1861 Ordnance Manual, p. 393, Initial Velocities of Cannon-Balls, ballistic pendulum at Washington Arsenal: the 6-pdr. field-gun's shot at 1.25 lb, 1439 ft/s (https://archive.org/details/ordnancemanualfo00unitrich)",
-      ),
-      recoil: AutoMovieArchetypeBand.metres(
-        FIELD_GUN_SERVICE.recoil.least,
-        FIELD_GUN_SERVICE.recoil.most,
-        'Gibbon, The Artillerist\'s Manual (1860), p. 272: "under some circumstances the 6-pdr. gun will recoil but 1 1/2 or 2 yards"; the run depends on the ground, the elevation and the charge (Roberts, p. 77), so the band is provisional',
-        true,
-      ),
-      ball: AutoMovieArchetypeBand.metres(
-        FIELD_GUN_SERVICE.shot,
-        FIELD_GUN_SERVICE.shot,
-        "the 1861 Ordnance Manual, p. 34, shot table: the 6-pdr. shot's diameter, 3.58 in",
-      ),
-      bore: AutoMovieArchetypeBand.metres(
-        FIELD_GUN_TUBE.bore,
-        FIELD_GUN_TUBE.bore,
-        FIELD_GUN_SOURCE,
-      ),
-    },
-    navalGun: {
-      length: AutoMovieArchetypeBand.metres(
-        114 * AutoMovieArchetypeUnits.INCH,
-        114 * AutoMovieArchetypeUnits.INCH,
-        CANNON_GRIFFITHS,
-      ),
-      bore: AutoMovieArchetypeBand.metres(
-        6.41 * AutoMovieArchetypeUnits.INCH,
-        6.41 * AutoMovieArchetypeUnits.INCH,
-        CANNON_GRIFFITHS,
-      ),
-      ball: AutoMovieArchetypeBand.metres(
-        6.14 * AutoMovieArchetypeUnits.INCH,
-        6.2 * AutoMovieArchetypeUnits.INCH,
-        `${CANNON_GRIFFITHS}, p. 59: the 32-pounder's shot low and high gauges, 6.14 and 6.20 in, distinct from its 6.41 in bore`,
-      ),
-      frontWheelDiameter: AutoMovieArchetypeBand.metres(
-        19 * AutoMovieArchetypeUnits.INCH,
-        19 * AutoMovieArchetypeUnits.INCH,
-        `${CANNON_GRIFFITHS}: the land service's fore truck, borrowed for the sea carriage because no sea-service truck size was found (searched: the 1852 and 1866 US Navy instructions, Douglas 1860; records-cannon.md)`,
-        true,
-      ),
-      wheelDiameter: AutoMovieArchetypeBand.metres(
-        16 * AutoMovieArchetypeUnits.INCH,
-        16 * AutoMovieArchetypeUnits.INCH,
-        `${CANNON_GRIFFITHS}: the land service's hind truck, borrowed for the sea carriage because no sea-service truck size was found`,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        (56 + 13.75) * CANNON_CWT,
-        (56 + 13.75) * CANNON_CWT,
-        `${CANNON_GRIFFITHS}: the gun's 56 cwt and the carriage's 13 cwt 3 qr at 112 lb the hundredweight`,
-      ),
-      muzzleVelocity: AutoMovieArchetypeBand.of(
-        "m/s",
-        1600 * AutoMovieArchetypeUnits.FOOT,
-        1600 * AutoMovieArchetypeUnits.FOOT,
-        CANNON_DOUGLAS,
-      ),
-      recoil: AutoMovieArchetypeBand.metres(
-        9 * AutoMovieArchetypeUnits.FOOT,
-        9 * AutoMovieArchetypeUnits.FOOT,
-        `${CANNON_DOUGLAS}; the run depends on the deck's slope and the charge, so the band is provisional`,
-        true,
-      ),
-    },
-    mortar: {},
-    swivelGun: {
-      length: AutoMovieArchetypeBand.metres(
-        1,
-        1,
-        `${CANNON_SWIVEL}: its overall 1000 mm taken as the tube's length, provisional because the record does not say what the overall includes`,
-        true,
-      ),
-      bore: AutoMovieArchetypeBand.metres(
-        2.25 * AutoMovieArchetypeUnits.INCH,
-        2.25 * AutoMovieArchetypeUnits.INCH,
-        `${CANNON_SWIVEL}: calibre 2.25 in`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        30,
-        60,
-        `${AutoMovieArchetypeBand.TYPICAL_MASS}: an estimate, no swivel gun's weight being found (searched: Royal Museums Greenwich, the Industry wreck's exhibit, the National Park Service's manual, Griffiths; records-cannon.md)`,
-        true,
-      ),
-    },
-  };
+  > = CANNON_BANDS;
 
   /**
    * Where and how a shot leaves the muzzle: the muzzle's place, the bore's

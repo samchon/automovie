@@ -18,12 +18,18 @@ export function addOutlineStagePoleBladeProp(
   height: number,
 ): void {
   const halfThickness: number = 0.012 * height;
-  for (let index: number = 1; index < sections.length; index++) {
-    const points: IAutoMovieVector3[] = [];
-    for (const [y, left, right] of [sections[index - 1]!, sections[index]!])
-      for (const x of [left, right])
-        for (const z of [-halfThickness, halfThickness])
-          points.push(AutoMovieEngineVector3.create(x * height, y * height, z));
-    builder.convex(`${id}-${index}`, points, undefined, { color: "#968ccc" });
+  let lower: StagePoleBladePropSection | undefined = undefined;
+  let index: number = 0;
+  for (const upper of sections) {
+    if (lower !== undefined) {
+      const points: IAutoMovieVector3[] = [];
+      for (const [y, left, right] of [lower, upper])
+        for (const x of [left, right])
+          for (const z of [-halfThickness, halfThickness])
+            points.push(AutoMovieEngineVector3.create(x * height, y * height, z));
+      builder.convex(`${id}-${index}`, points, undefined, { color: "#968ccc" });
+    }
+    lower = upper;
+    index++;
   }
 }

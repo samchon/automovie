@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeCleaning } from "../../props/AutoMovieArchetypeCleaning";
+import type { AutoMovieArchetypeCleaning } from "../../props/AutoMovieArchetypeCleaning";
+import { CLEANING_BANDS } from "./CLEANING_BANDS";
+import { CLEANING_UNITS } from "./CLEANING_UNITS";
 
 /** A thing a hand wipes or scrubs with: a cloth folded flat or a sponge. */
 export function createCleaningArchetype(
@@ -21,13 +23,13 @@ export function createCleaningArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCleaning.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCleaning.Dimension>(
       "cleaning",
-      AutoMovieArchetypeCleaning.UNITS,
+      CLEANING_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeCleaning.Kind = params.kind;
   const d: Record<AutoMovieArchetypeCleaning.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeCleaning.BANDS[kind]);
+    draw.dimensions(CLEANING_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeCleaning.Affordance,
     AutoMovieArchetypeCleaning.Dimension

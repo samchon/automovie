@@ -2,12 +2,14 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
-import { MobilityAidRecipe } from "./MobilityAidRecipe";
-
 import type { IMobilityAidConstructionDrawn } from "./IMobilityAidConstructionDrawn";
 import type { IMobilityAidConstructionDrawModel } from "./IMobilityAidConstructionDrawModel";
 import type { MobilityAidConstructionBuilder } from "./MobilityAidConstructionBuilder";
+import { MOBILITY_AID_BANDS } from "./MOBILITY_AID_BANDS";
 import { MOBILITY_AID_CONSTRUCTION_NAMES } from "./MOBILITY_AID_CONSTRUCTION_NAMES";
+import { MOBILITY_AID_MODELS } from "./MOBILITY_AID_MODELS";
+import { MOBILITY_AID_UNITS } from "./MOBILITY_AID_UNITS";
+import { WALKER_HANDLE_HEIGHTS } from "./WALKER_HANDLE_HEIGHTS";
 
 /**
  * Draw the selected stand or aid's admitted dimensions in the historical
@@ -21,7 +23,7 @@ export function drawMobilityAidConstruction<Id extends AutoMovieArchetypeMobilit
   const session: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMobilityAid.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMobilityAid.Dimension>(
       "mobilityAid",
-      MobilityAidRecipe.UNITS,
+      MOBILITY_AID_UNITS,
       seed,
       params,
     );
@@ -29,19 +31,19 @@ export function drawMobilityAidConstruction<Id extends AutoMovieArchetypeMobilit
   const model: IMobilityAidConstructionDrawModel = session.model<AutoMovieArchetypeMobilityAid.Model>(
     "model",
     params.model,
-    MobilityAidRecipe.MODELS[kind],
+    MOBILITY_AID_MODELS[kind],
   );
   // The model's own range bands its height, so the author's height is checked in it.
   const range: IAutoMovieArchetypeBand | undefined =
     model.name === undefined
       ? undefined
-      : MobilityAidRecipe.HANDLE_HEIGHTS[model.name];
+      : WALKER_HANDLE_HEIGHTS[model.name];
   const d: Partial<Record<AutoMovieArchetypeMobilityAid.Dimension, number>> = {
     ...session.dimensions(
       range === undefined
-        ? MobilityAidRecipe.BANDS[kind]
-        : { ...MobilityAidRecipe.BANDS[kind], height: range },
-      MobilityAidRecipe.BANDS,
+        ? MOBILITY_AID_BANDS[kind]
+        : { ...MOBILITY_AID_BANDS[kind], height: range },
+      MOBILITY_AID_BANDS,
     ),
     ...model.figures,
   };

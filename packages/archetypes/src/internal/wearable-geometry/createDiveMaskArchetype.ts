@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeDiveMask } from "../../props/AutoMovieArchetypeDiveMask";
+import type { AutoMovieArchetypeDiveMask } from "../../props/AutoMovieArchetypeDiveMask";
+import { DIVE_MASK_BANDS } from "./DIVE_MASK_BANDS";
+import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
 
 /** A diving mask over the eyes and nose. */
 export function createDiveMaskArchetype(
@@ -21,12 +23,12 @@ export function createDiveMaskArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiveMask.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "diveMask",
-      AutoMovieArchetypeDiveMask.UNITS,
+      DIVE_MASK_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeDiveMask.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeDiveMask.BANDS);
+    draw.dimensions(DIVE_MASK_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeDiveMask.Affordance,
     AutoMovieArchetypeDiveMask.Dimension

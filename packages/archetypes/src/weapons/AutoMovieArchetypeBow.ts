@@ -142,10 +142,10 @@ export namespace AutoMovieArchetypeBow {
    *
    * - `grip`: the bow's centre, taken from `+Z` with the stave along `+X`; a
    *   crossbow's stock contact beside the trigger.
-   * - `string`: the nocking point, drawn back along `+Z` from brace to the kind's
-   *   draw length.
-   * - `nock`: the nocking point, facing `+Z`, where an arrow's nock sits and the
-   *   drawing hand takes the string; it rides `string`.
+   * - `string`: the nocking point, drawn back along `+Z` from brace to the
+   *   kind's draw length.
+   * - `nock`: the nocking point, facing `+Z`, where an arrow's nock sits and
+   *   the drawing hand takes the string; it rides `string`.
    * - `rest`: the stave's `-X` side at the grip, square to the string
    *   `nockHeight` below the nocking point, where the arrow's shaft lies.
    * - `upperLimb`, `lowerLimb`: each limb's turn about the grip, following
@@ -153,9 +153,9 @@ export namespace AutoMovieArchetypeBow {
    *   its centre.
    * - `foreEnd`, `rail`: a crossbow's supporting hand contact and fixed
    *   forward-facing presentation mark.
-   * - `butt`, `trigger`, `stirrup`, `crank`: a crossbow's stock end, its trigger
-   *   under the stock, the stirrup ahead of its fore-end, and the cranequin's
-   *   crank the string follows.
+   * - `butt`, `trigger`, `stirrup`, `crank`: a crossbow's stock end, its
+   *   trigger under the stock, the stirrup ahead of its fore-end, and the
+   *   cranequin's crank the string follows.
    */
   export type Affordance =
     | "grip"
@@ -368,7 +368,7 @@ export namespace AutoMovieArchetypeBow {
 
   /**
    * The provisional launch speed at a string travel, metres per second:
-   * `bowLaunchSpeed`, under the explicit stroke-factor reinterpretation
+   * under the explicit stroke-factor reinterpretation
    * documented by KOOI. It refuses an unread draw weight and does not
    * reconstruct a measured force-draw curve.
    */

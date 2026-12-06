@@ -4,7 +4,13 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
+import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
+import { SHIELD_GRIP } from "./SHIELD_GRIP";
+import { SHIELD_BOSS } from "./SHIELD_BOSS";
+import { SHIELD_BOARD } from "./SHIELD_BOARD";
+import { SHIELD_MODELS } from "./SHIELD_MODELS";
+import { SHIELD_UNITS } from "./SHIELD_UNITS";
+import { SHIELD_BANDS } from "./SHIELD_BANDS";
 import type { IShieldModel } from "./IShieldModel";
 
 /** A buckler, round shield or strapped digital stage shield. */
@@ -18,7 +24,7 @@ export function createShieldArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShield.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShield.Dimension>(
       "shield",
-      AutoMovieArchetypeShield.UNITS,
+      SHIELD_UNITS,
       seed,
       params,
     );
@@ -27,12 +33,12 @@ export function createShieldArchetype(
   const model: IShieldModel = draw.model<AutoMovieArchetypeShield.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeShield.MODELS[kind],
+    SHIELD_MODELS[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeShield.Dimension, number>> = {
     ...draw.dimensions(
-      AutoMovieArchetypeShield.BANDS[kind],
-      AutoMovieArchetypeShield.BANDS,
+      SHIELD_BANDS[kind],
+      SHIELD_BANDS,
     ),
     ...model.figures,
   };
@@ -52,8 +58,8 @@ export function createShieldArchetype(
     draw,
   });
   const radius: number = d.diameter! / 2;
-  const half: number = AutoMovieArchetypeShield.BOARD[kind] / 2;
-  const bar: number = AutoMovieArchetypeShield.GRIP / 2;
+  const half: number = SHIELD_BOARD[kind] / 2;
+  const bar: number = SHIELD_GRIP / 2;
   const strapped: boolean = kind === "strapped";
   builder.rod(
     "board",
@@ -66,7 +72,7 @@ export function createShieldArchetype(
   );
   builder.ball(
     "boss",
-    AutoMovieArchetypeShield.BOSS,
+    SHIELD_BOSS,
     AutoMovieEngineVector3.create(0, 0, half),
     {
       color: "#6c7076",
@@ -82,7 +88,7 @@ export function createShieldArchetype(
     : AutoMovieEngineVector3.create(1, 0, 0);
   const halfGrip: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     along,
-    AutoMovieArchetypeShield.BOSS,
+    SHIELD_BOSS,
   );
   builder.rod(
     "grip",
@@ -104,8 +110,8 @@ export function createShieldArchetype(
     ),
     extent: null,
     grip: "power",
-    aperture: AutoMovieArchetypeShield.GRIP,
-    length: 2 * AutoMovieArchetypeShield.BOSS,
+    aperture: SHIELD_GRIP,
+    length: 2 * SHIELD_BOSS,
   });
   builder.affordance({
     id: "face",
@@ -128,7 +134,7 @@ export function createShieldArchetype(
       AutoMovieEngineVector3.create(
         0,
         0,
-        half + AutoMovieArchetypeShield.BOSS,
+        half + SHIELD_BOSS,
       ),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(1, 0, 0),
@@ -209,8 +215,8 @@ export function createShieldArchetype(
 
   // Use the backmost depth of the loop, grip or boss to clear the wearer's back.
   const rear: number = Math.min(
-    -half - (strapped ? 4 * bar : AutoMovieArchetypeShield.GRIP),
-    half - AutoMovieArchetypeShield.BOSS,
+    -half - (strapped ? 4 * bar : SHIELD_GRIP),
+    half - SHIELD_BOSS,
   );
   builder.affordance({
     id: "slung",

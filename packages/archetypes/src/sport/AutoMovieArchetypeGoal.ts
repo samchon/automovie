@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBasketballHoop } from "./AutoMovieArchetypeBasketball
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
-import { GOAL_BUILD_BANDS } from "../internal/field-and-court/GOAL_BUILD_BANDS";
+import { GOAL_BANDS } from "../internal/sport-implements/GOAL_BANDS";
 import { GOAL_BUILD_NAMES } from "../internal/field-and-court/GOAL_BUILD_NAMES";
 import { GOAL_BUILD_NETS } from "../internal/field-and-court/GOAL_BUILD_NETS";
 import { GOAL_BUILD_UNITS } from "../internal/field-and-court/GOAL_BUILD_UNITS";
@@ -198,7 +198,7 @@ export namespace AutoMovieArchetypeGoal {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof GOAL_BUILD_BANDS = GOAL_BUILD_BANDS;
+  export const BANDS: typeof GOAL_BANDS = GOAL_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {

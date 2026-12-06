@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeChoppingBlock } from "../../props/AutoMovieArchetypeChoppingBlock";
+import type { AutoMovieArchetypeChoppingBlock } from "../../props/AutoMovieArchetypeChoppingBlock";
+import { CHOPPING_BLOCK_BANDS } from "./CHOPPING_BLOCK_BANDS";
+import { CHOPPING_BLOCK_UNITS } from "./CHOPPING_BLOCK_UNITS";
 
 /** A chopping block: a sawn round standing on its end, on which logs are split. */
 export function createChoppingBlockArchetype(
@@ -21,12 +23,12 @@ export function createChoppingBlockArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeChoppingBlock.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "choppingBlock",
-      AutoMovieArchetypeChoppingBlock.UNITS,
+      CHOPPING_BLOCK_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeChoppingBlock.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeChoppingBlock.BANDS);
+    draw.dimensions(CHOPPING_BLOCK_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeChoppingBlock.Affordance,
     AutoMovieArchetypeChoppingBlock.Dimension

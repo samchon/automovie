@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
-import { MobilityAidRecipe } from "./MobilityAidRecipe";
+import { CANE_HANDLE } from "./CANE_HANDLE";
 
 import type { MobilityAidConstructionCaneContact } from "./MobilityAidConstructionCaneContact";
 import { drawMobilityAidConstruction } from "./drawMobilityAidConstruction";
@@ -31,7 +31,7 @@ export function caneMobilityAidConstruction(
     "handle",
     r,
     AutoMovieEngineVector3.create(0, height - r, -r),
-    AutoMovieEngineVector3.create(0, height - r, MobilityAidRecipe.HANDLE),
+    AutoMovieEngineVector3.create(0, height - r, CANE_HANDLE),
     {
       color: "#2c2f33",
     },
@@ -44,7 +44,7 @@ export function caneMobilityAidConstruction(
       AutoMovieEngineVector3.create(
         0,
         height - r,
-        (MobilityAidRecipe.HANDLE - r) / 2,
+        (CANE_HANDLE - r) / 2,
       ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
@@ -52,7 +52,7 @@ export function caneMobilityAidConstruction(
     extent: null,
     grip: "power",
     aperture: 2 * r,
-    length: MobilityAidRecipe.HANDLE + r,
+    length: CANE_HANDLE + r,
   });
 
   tipMobilityAidConstruction(builder);

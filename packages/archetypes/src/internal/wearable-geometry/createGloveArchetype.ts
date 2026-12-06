@@ -9,7 +9,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 
-import { AutoMovieArchetypeGlove } from "../../sport/AutoMovieArchetypeGlove";
+import type { AutoMovieArchetypeGlove } from "../../sport/AutoMovieArchetypeGlove";
 import { GLOVE_BANDS } from "./GLOVE_BANDS";
 import { GLOVE_THICKNESS } from "./GLOVE_THICKNESS";
 import { GLOVE_UNITS } from "./GLOVE_UNITS";

@@ -1,11 +1,14 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { SHIELD_ROUND_SOURCE } from "../internal/stage-prop-geometry/SHIELD_ROUND_SOURCE";
 import { createShieldArchetype } from "../internal/stage-prop-geometry/createShieldArchetype";
+import { SHIELD_BOARD } from "../internal/stage-prop-geometry/SHIELD_BOARD";
+import { SHIELD_BOSS } from "../internal/stage-prop-geometry/SHIELD_BOSS";
+import { SHIELD_GRIP } from "../internal/stage-prop-geometry/SHIELD_GRIP";
+import { SHIELD_UNITS } from "../internal/stage-prop-geometry/SHIELD_UNITS";
+import { SHIELD_BANDS } from "../internal/stage-prop-geometry/SHIELD_BANDS";
+import { SHIELD_MODELS } from "../internal/stage-prop-geometry/SHIELD_MODELS";
 
 /** Constructs the shield archetype from its recipe. */
 export namespace AutoMovieArchetypeShield {
@@ -51,23 +54,19 @@ export namespace AutoMovieArchetypeShield {
    * The board's thickness, metres, by kind: a steel plate and a plank board.
    * Estimates, not read at a source.
    */
-  export const BOARD: Readonly<Record<Kind, number>> = {
-    buckler: 0.003,
-    round: 0.008,
-    strapped: 0.035,
-  };
+  export const BOARD: Readonly<Record<Kind, number>> = SHIELD_BOARD;
 
   /**
    * The boss's radius, metres, which is also half the grip bar's length behind
    * it. An estimate, not read at a source.
    */
-  export const BOSS: number = 0.07;
+  export const BOSS: number = SHIELD_BOSS;
 
   /**
    * The grip bar's diameter, metres, which is the grip's `aperture`. An
    * estimate, not read at a source.
    */
-  export const GRIP: number = 0.028;
+  export const GRIP: number = SHIELD_GRIP;
 
   /**
    * The affordance ids:
@@ -104,10 +103,7 @@ export namespace AutoMovieArchetypeShield {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    mass: "kg",
-  };
+  > = SHIELD_UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -141,21 +137,7 @@ export namespace AutoMovieArchetypeShield {
     [K in Kind]?: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = {
-    buckler: {
-      a315: {
-        diameter: 17.5 * AutoMovieArchetypeUnits.INCH,
-        mass:
-          3 * AutoMovieArchetypeUnits.POUND + 7 * AutoMovieArchetypeUnits.OUNCE,
-      },
-      a316: {
-        diameter: 20.75 * AutoMovieArchetypeUnits.INCH,
-        mass:
-          3 * AutoMovieArchetypeUnits.POUND +
-          13 * AutoMovieArchetypeUnits.OUNCE,
-      },
-    },
-  };
+  }> = SHIELD_MODELS;
 
   /**
    * The parameters: the kind, a buckler's model, and any free dimension fixed
@@ -185,37 +167,5 @@ export namespace AutoMovieArchetypeShield {
   /** The band of each free dimension a model leaves, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    buckler: {},
-    round: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.75,
-        0.9,
-        SHIELD_ROUND_SOURCE,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        3.5,
-        5,
-        "a plank round shield with its boss, not read at a source",
-        true,
-      ),
-    },
-    strapped: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.72,
-        0.92,
-        "Authored virtual stage scale.",
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.35,
-        0.55,
-        "Nominal foam mass for virtual staging.",
-        true,
-      ),
-    },
-  };
+  > = SHIELD_BANDS;
 }

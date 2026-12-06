@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSw
 
 /**
  * The read swords of each kind that has them, whole, the default first, with
- * the source each was read at; `createSword.MODELS` is this table.
+ * the source each was read at; `AutoMovieArchetypeSword.MODELS` is this table.
  *
  * - Albion Swords' longswords: the Crecy (Oakeshott XVIa: 113.7 cm overall, 90 cm
  *   blade 5 cm wide, 1.39 kg, balance 10.16 cm,

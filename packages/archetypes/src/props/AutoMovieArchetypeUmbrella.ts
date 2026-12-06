@@ -1,11 +1,14 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { UMBRELLA_POWER_SOURCE } from "../internal/stage-prop-geometry/UMBRELLA_POWER_SOURCE";
-import { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
-
+import { UMBRELLA_BANDS } from "../internal/handheld-accessories/UMBRELLA_BANDS";
+import { UMBRELLA_CANOPY } from "../internal/handheld-accessories/UMBRELLA_CANOPY";
+import { UMBRELLA_HANDLE } from "../internal/handheld-accessories/UMBRELLA_HANDLE";
+import { UMBRELLA_MODELS } from "../internal/handheld-accessories/UMBRELLA_MODELS";
+import { UMBRELLA_SHAFT } from "../internal/handheld-accessories/UMBRELLA_SHAFT";
+import { UMBRELLA_UNITS } from "../internal/handheld-accessories/UMBRELLA_UNITS";
 import { createUmbrellaArchetype } from "../internal/handheld-accessories/createUmbrellaArchetype";
+import { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
 
 /** Constructs the umbrella archetype from its recipe. */
 export namespace AutoMovieArchetypeUmbrella {
@@ -44,19 +47,19 @@ export namespace AutoMovieArchetypeUmbrella {
    * The shaft's radius, metres: a construction estimate that no act reads and
    * no band declares.
    */
-  export const SHAFT: number = 0.006;
+  export const SHAFT: number = UMBRELLA_SHAFT;
 
   /**
    * The handle's length, metres: the 120 mm CCOHS recommends for a tool handle
    * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
    */
-  export const HANDLE: number = 0.12;
+  export const HANDLE: number = UMBRELLA_HANDLE;
 
   /**
    * The canopy's thickness as drawn, metres: a construction estimate that no
    * act reads and no band declares.
    */
-  export const CANOPY: number = 0.01;
+  export const CANOPY: number = UMBRELLA_CANOPY;
 
   /**
    * The affordance ids:
@@ -84,12 +87,7 @@ export namespace AutoMovieArchetypeUmbrella {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    canopy: "m",
-    gripDiameter: "m",
-    mass: "kg",
-  };
+  > = UMBRELLA_UNITS;
 
   /**
    * The parameters: whether it is open, and any free dimension fixed to a value
@@ -124,20 +122,10 @@ export namespace AutoMovieArchetypeUmbrella {
    * 910 g (BLUNT model comparison,
    * https://bluntumbrellas.com/pages/compare-model).
    */
-  export const MODELS: Readonly<Record<Model, Figures>> = {
-    classic: { length: 0.84, canopy: 1.2, mass: 0.66 },
-    exec: { length: 0.955, canopy: 1.38, mass: 0.91 },
-  };
+  export const MODELS: Readonly<Record<Model, Figures>> = UMBRELLA_MODELS;
 
   /** The band of each free dimension the models do not read. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieArchetypeBand>>
-  > = {
-    gripDiameter: AutoMovieArchetypeBand.metres(
-      0.03,
-      0.04,
-      UMBRELLA_POWER_SOURCE,
-      true,
-    ),
-  };
+  > = UMBRELLA_BANDS;
 }

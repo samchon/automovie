@@ -1,8 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import type { SiegeArmBuilder } from "./SiegeArmBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 import { boxSiegeClearance } from "./boxSiegeClearance";
 import { cylinderSiegeClearance } from "./cylinderSiegeClearance";
 import { minimumSiegeClearance } from "./minimumSiegeClearance";
@@ -14,20 +13,22 @@ import { radiusSiegeStructure } from "./radiusSiegeStructure";
 
 import type { SiegeArmDrawn } from "./SiegeArmDrawn";
 import { SIEGE_ARM_ESTIMATES } from "./SIEGE_ARM_ESTIMATES";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * Lay the frame and the arm, its counterweight and the contacts.
- * Parameter builder: The engine under construction.
- * Parameter d: The engine's dimensions.
- * Parameter counterweight: Whether the arm carries a hanging counterweight (a
- * trebuchet) or a cup at the long end (a mangonel).
+ *
+ * @param builder The engine under construction.
+ * @param d The engine's dimensions.
+ * @param counterweight Whether the arm carries a hanging counterweight (a
+ *   trebuchet) or a cup at the long end (a mangonel).
  */
 export function laySiegeArm(
-  builder: Builder,
+  builder: SiegeArmBuilder,
   d: SiegeArmDrawn,
   counterweight: boolean,
 ): void {
-  const wood: ILayWood = { color: "#6b5a3e" };
+  const wood: IArchetypeBuilderTypesOptions = { color: "#6b5a3e" };
   const axle: number = d.axleHeight!;
   const width: number = d.frameWidth!;
   const long: number = d.armLength!;
@@ -210,15 +211,3 @@ export function laySiegeArm(
       throw new RangeError(`Siege ${id} cannot clear the declared floor`);
   }
 }
-
-interface ILayWood {
-  color: string;
-}
-
-/**
- * A siege engine under construction.
- */
-type Builder = AutoMovieArchetypeBuilder<
-  AutoMovieArchetypeSiegeEngine.Affordance,
-  AutoMovieArchetypeSiegeEngine.Dimension
->;

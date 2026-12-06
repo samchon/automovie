@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeMedal } from "../../props/AutoMovieArchetypeMedal";
+import type { AutoMovieArchetypeMedal } from "../../props/AutoMovieArchetypeMedal";
+import { MEDAL_BANDS } from "./MEDAL_BANDS";
+import { MEDAL_UNITS } from "./MEDAL_UNITS";
 
 /** Build a medal hanging along `-Y` from the ribbon top at the origin. */
 export function createMedalArchetype(
@@ -21,12 +23,12 @@ export function createMedalArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMedal.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMedal.Dimension>(
       "medal",
-      AutoMovieArchetypeMedal.UNITS,
+      MEDAL_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeMedal.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeMedal.BANDS);
+    draw.dimensions(MEDAL_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeMedal.Affordance,
     AutoMovieArchetypeMedal.Dimension

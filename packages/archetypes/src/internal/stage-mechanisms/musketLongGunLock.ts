@@ -8,6 +8,7 @@ import { LONG_GUN_LOCK_ESTIMATES } from "./LONG_GUN_LOCK_ESTIMATES";
 import { pipeFrontLongGunLock } from "./pipeFrontLongGunLock";
 import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
 import { LONG_GUN_LOCK_BAYONET_APPROACH } from "./LONG_GUN_LOCK_BAYONET_APPROACH";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * A flintlock musket's lock, ramrod and contacts: the lock at the breech
@@ -16,11 +17,12 @@ import { LONG_GUN_LOCK_BAYONET_APPROACH } from "./LONG_GUN_LOCK_BAYONET_APPROACH
  * forward out of its pipes until its tail leaves the front `pipe`; the
  * `muzzle` as a socket for the cartridge and the rod, and the `bayonet`'s
  * socket over the muzzle.
- * Parameter builder: The gun under construction, its stock and barrel laid.
- * Parameter d: The gun's dimensions.
+ *
+ * @param builder The gun under construction, its stock and barrel laid.
+ * @param d The gun's dimensions.
  */
 export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn): void {
-  const steel: IMusketSteel = { color: "#2c2f33" };
+  const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const length: number = d.length!;
   const breech: number = length - d.barrel!;
   layFlintlockFirearm(
@@ -109,8 +111,4 @@ export function musketLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDra
     ),
     extent: null,
   });
-}
-
-interface IMusketSteel {
-  color: string;
 }

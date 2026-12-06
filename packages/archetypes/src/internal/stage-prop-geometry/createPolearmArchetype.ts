@@ -3,7 +3,12 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import { POLEARM_HEAD_THICKNESS } from "./POLEARM_HEAD_THICKNESS";
+import { POLEARM_LANCE_LENGTH } from "./POLEARM_LANCE_LENGTH";
+import { POLEARM_MODELS } from "./POLEARM_MODELS";
+import { POLEARM_UNITS } from "./POLEARM_UNITS";
+import { POLEARM_BANDS } from "./POLEARM_BANDS";
 import type { IPolearmModel } from "./IPolearmModel";
 
 /**
@@ -20,7 +25,7 @@ export function createPolearmArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePolearm.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypePolearm.Dimension>(
       "polearm",
-      AutoMovieArchetypePolearm.UNITS,
+      POLEARM_UNITS,
       seed,
       params,
     );
@@ -29,13 +34,13 @@ export function createPolearmArchetype(
   const model: IPolearmModel = draw.model<AutoMovieArchetypePolearm.Model>(
     "model",
     params.model,
-    AutoMovieArchetypePolearm.MODELS[kind],
+    POLEARM_MODELS[kind],
   );
   const drawn: Partial<Record<AutoMovieArchetypePolearm.Dimension, number>> =
     {
       ...draw.dimensions(
-        AutoMovieArchetypePolearm.BANDS[kind],
-        AutoMovieArchetypePolearm.BANDS,
+        POLEARM_BANDS[kind],
+        POLEARM_BANDS,
       ),
       ...model.figures,
     };
@@ -43,7 +48,7 @@ export function createPolearmArchetype(
     kind === "lance"
       ? {
           ...drawn,
-          length: AutoMovieArchetypePolearm.LANCE_LENGTH - drawn.headLength!,
+          length: POLEARM_LANCE_LENGTH - drawn.headLength!,
         }
       : drawn;
   const builder: AutoMovieArchetypeBuilder<
@@ -102,7 +107,7 @@ export function createPolearmArchetype(
     builder.box(
       "head",
       AutoMovieEngineVector3.create(
-        d.headWidth! * AutoMovieArchetypePolearm.HEAD_THICKNESS,
+        d.headWidth! * POLEARM_HEAD_THICKNESS,
         head,
         d.headWidth!,
       ),

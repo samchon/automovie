@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { LURE_LURE_SOURCE } from "../internal/hand-tool-geometry/LURE_LURE_SOURCE";
+import { LURE_BANDS } from "../internal/handheld-accessories/LURE_BANDS";
+import { LURE_UNITS } from "../internal/handheld-accessories/LURE_UNITS";
 import { createLureArchetype } from "../internal/handheld-accessories/createLureArchetype";
 
 /** Constructs the lure archetype from its recipe. */
@@ -43,10 +43,7 @@ export namespace AutoMovieArchetypeLure {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    mass: "kg",
-  };
+  > = LURE_UNITS;
 
   /** The dimensions fixed by the author, and an optional scene id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -55,17 +52,6 @@ export namespace AutoMovieArchetypeLure {
   }
 
   /** The sourced bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      0.02,
-      0.05,
-      LURE_LURE_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.0025,
-      0.013,
-      LURE_LURE_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    LURE_BANDS;
 }

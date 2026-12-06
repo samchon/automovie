@@ -39,7 +39,10 @@ export function createHandgunArchetype(
     );
   const frame: AutoMovieArchetypeHandgun.Frame = params.frame;
   // One of the frame's two read pistols whole, and a GLOCK's sights, which set its sight radius.
-  const model: ICreateHandgunModel =
+  const model: AutoMovieArchetypeDrawSession.IModel<
+    AutoMovieArchetypeHandgun.Model,
+    AutoMovieArchetypeHandgun.Dimension
+  > =
     draw.model<AutoMovieArchetypeHandgun.Model>(
       "model",
       params.model,
@@ -144,11 +147,4 @@ export function createHandgunArchetype(
     extent: null,
   });
   return builder.build(d.mass! + loaded);
-}
-
-interface ICreateHandgunModel {
-  name: AutoMovieArchetypeHandgun.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>>
-  >;
 }

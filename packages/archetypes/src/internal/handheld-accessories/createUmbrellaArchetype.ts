@@ -3,9 +3,15 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUmbrellaRunner } from "../../props/AutoMovieArchetypeUmbrellaRunner";
-import { AutoMovieArchetypeUmbrella } from "../../props/AutoMovieArchetypeUmbrella";
+import type { AutoMovieArchetypeUmbrella } from "../../props/AutoMovieArchetypeUmbrella";
 import type { IUmbrellaModel } from "./IUmbrellaModel";
+import { UMBRELLA_BANDS } from "./UMBRELLA_BANDS";
+import { UMBRELLA_CANOPY } from "./UMBRELLA_CANOPY";
+import { UMBRELLA_HANDLE } from "./UMBRELLA_HANDLE";
+import { UMBRELLA_MODELS } from "./UMBRELLA_MODELS";
+import { UMBRELLA_SHAFT } from "./UMBRELLA_SHAFT";
+import { UMBRELLA_UNITS } from "./UMBRELLA_UNITS";
+import { furlUmbrellaRunnerArchetype } from "./furlUmbrellaRunnerArchetype";
 
 /** A stick umbrella, open over the head or closed and carried. */
 export function createUmbrellaArchetype(
@@ -18,17 +24,17 @@ export function createUmbrellaArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeUmbrella.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeUmbrella.Dimension>(
       "umbrella",
-      AutoMovieArchetypeUmbrella.UNITS,
+      UMBRELLA_UNITS,
       seed,
       params,
     );
   const drawn: Partial<Record<AutoMovieArchetypeUmbrella.Dimension, number>> =
-    draw.dimensions(AutoMovieArchetypeUmbrella.BANDS);
+    draw.dimensions(UMBRELLA_BANDS);
   // The umbrella is one of BLUNT's two models whole.
   const model: IUmbrellaModel = draw.model<AutoMovieArchetypeUmbrella.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeUmbrella.MODELS,
+    UMBRELLA_MODELS,
   );
   const d: Record<AutoMovieArchetypeUmbrella.Dimension, number> = {
     length: model.figures.length!,
@@ -50,15 +56,15 @@ export function createUmbrellaArchetype(
     "handle",
     d.gripDiameter / 2,
     AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, AutoMovieArchetypeUmbrella.HANDLE, 0),
+    AutoMovieEngineVector3.create(0, UMBRELLA_HANDLE, 0),
     {
       color: "#3a2a1e",
     },
   );
   builder.rod(
     "shaft",
-    AutoMovieArchetypeUmbrella.SHAFT,
-    AutoMovieEngineVector3.create(0, AutoMovieArchetypeUmbrella.HANDLE, 0),
+    UMBRELLA_SHAFT,
+    AutoMovieEngineVector3.create(0, UMBRELLA_HANDLE, 0),
     AutoMovieEngineVector3.create(0, d.length, 0),
     {
       color: "#2c2f33",
@@ -71,7 +77,7 @@ export function createUmbrellaArchetype(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeUmbrella.HANDLE / 2,
+        UMBRELLA_HANDLE / 2,
         0,
       ),
       AutoMovieEngineVector3.create(0, 0, -1),
@@ -80,10 +86,10 @@ export function createUmbrellaArchetype(
     extent: null,
     grip: "power",
     aperture: d.gripDiameter,
-    length: AutoMovieArchetypeUmbrella.HANDLE,
+    length: UMBRELLA_HANDLE,
   });
   if (params.open !== true)
-    AutoMovieArchetypeUmbrellaRunner.furl(builder, d.length, d.canopy);
+    furlUmbrellaRunnerArchetype(builder, d.length, d.canopy);
   if (params.open === true) {
     // The canopy under the shaft's top, the full open diameter across.
     const top: number = d.length;
@@ -92,7 +98,7 @@ export function createUmbrellaArchetype(
       d.canopy / 2,
       AutoMovieEngineVector3.create(
         0,
-        top - AutoMovieArchetypeUmbrella.CANOPY,
+        top - UMBRELLA_CANOPY,
         0,
       ),
       AutoMovieEngineVector3.create(0, top, 0),

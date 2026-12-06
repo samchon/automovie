@@ -35,7 +35,10 @@ export function createLongGunArchetype(
     );
   const kind: AutoMovieArchetypeLongGun.Kind = params.kind;
   // A carbine is one of Colt's three, each weighed whole; a shotgun has one read model, its bands.
-  const model: ICreateLongGunModel =
+  const model: AutoMovieArchetypeDrawSession.IModel<
+    AutoMovieArchetypeLongGun.Model,
+    AutoMovieArchetypeLongGun.Dimension
+  > =
     draw.model<AutoMovieArchetypeLongGun.Model>(
       "model",
       params.model,
@@ -234,10 +237,4 @@ export function createLongGunArchetype(
       parts: ["fore-end"],
     });
   return builder.build(d.mass!);
-}
-
-interface ICreateLongGunModel {
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeLongGun.Dimension, number>>
-  >;
 }

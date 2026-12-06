@@ -6,18 +6,20 @@ import type { HandgunActionsDrawn } from "./HandgunActionsDrawn";
 import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 import { triggerHandgunActions } from "./triggerHandgunActions";
 import { contactsHandgunActions } from "./contactsHandgunActions";
+import type { IArchetypeBuilderTypesOptions } from "../model-assembly/IArchetypeBuilderTypesOptions";
 
 /**
  * Lay a flintlock pistol: a stock with its grip, the barrel and the musket's
  * lock at its breech, and the contacts.
- * Parameter builder: The handgun under construction.
- * Parameter d: The handgun's dimensions.
+ *
+ * @param builder The handgun under construction.
+ * @param d The handgun's dimensions.
  */
 export function flintlockHandgunActions(builder: HandgunActionsBuilder, d: HandgunActionsDrawn): void {
   const bore: number = d.height! - HANDGUN_ACTIONS_ESTIMATES.bore;
   const muzzle: number = d.length!;
   const breech: number = muzzle - d.barrel!;
-  const wood: IFlintlockWood = {
+  const wood: IArchetypeBuilderTypesOptions = {
     color: "#6b4a2f",
     density: HANDGUN_ACTIONS_ESTIMATES.density,
   };
@@ -64,9 +66,4 @@ export function flintlockHandgunActions(builder: HandgunActionsBuilder, d: Handg
     },
   );
   contactsHandgunActions(builder, d, bore, breech, muzzle, "socket");
-}
-
-interface IFlintlockWood {
-  color: string;
-  density: number;
 }

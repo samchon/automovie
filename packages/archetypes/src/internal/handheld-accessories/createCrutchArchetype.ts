@@ -5,7 +5,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeCrutch } from "../../props/AutoMovieArchetypeCrutch";
+import type { AutoMovieArchetypeCrutch } from "../../props/AutoMovieArchetypeCrutch";
+import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 import { CRUTCH_SHAPE } from "./CRUTCH_SHAPE";
 
 /**
@@ -27,7 +28,7 @@ export function createCrutchArchetype(
       params,
     );
   const { height }: Record<AutoMovieArchetypeCrutch.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeCrutch.BANDS);
+    draw.dimensions(CRUTCH_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeCrutch.Affordance,
     AutoMovieArchetypeCrutch.Dimension

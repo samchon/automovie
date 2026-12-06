@@ -8,7 +8,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { buildStageCarrierConstruction } from "../stage-prop-geometry/buildStageCarrierConstruction";
 import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
 
-import { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
+import type { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
 import { HOLSTER_THROAT } from "./HOLSTER_THROAT";
 import { HOLSTER_THROAT_LIP } from "./HOLSTER_THROAT_LIP";
 

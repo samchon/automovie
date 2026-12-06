@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { Y_AXIS } from "../playground-mechanisms/Y_AXIS";
+import { UP } from "../world-axes/UP";
 import type { AssembleCostumeArmourModel } from "./AssembleCostumeArmourModel";
 import type { AssembleCostumeArmourSlot } from "./AssembleCostumeArmourSlot";
 import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
@@ -24,9 +24,9 @@ export function segmentCostumeArmour(
     return frameAtCostumeArmour(
       AutoMovieEngineVector3.add(
         joint,
-        AutoMovieEngineVector3.scale(Y_AXIS, reach / 2),
+        AutoMovieEngineVector3.scale(UP, reach / 2),
       ),
-      Y_AXIS,
+      UP,
     );
   }
   if (slot === "chest") {
@@ -36,7 +36,7 @@ export function segmentCostumeArmour(
       throw refuseCostumeArmour("height", model.id, "use a trunk piece with its height");
     return frameAtCostumeArmour(
       { x: joint.x, y: body.measure.shoulderHeight - height / 2, z: joint.z },
-      Y_AXIS,
+      UP,
     );
   }
   const side: AutoMovieHumanSide = slot.startsWith("left") ? "left" : "right";

@@ -8,7 +8,10 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
+import type { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
+import { MAGAZINE_BANDS } from "./MAGAZINE_BANDS";
+import { MAGAZINE_ROUNDS } from "./MAGAZINE_ROUNDS";
+import { MAGAZINE_UNITS } from "./MAGAZINE_UNITS";
 
 /** A detachable box magazine: a pistol's or a rifle's. */
 export function createMagazineArchetype(
@@ -21,13 +24,13 @@ export function createMagazineArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMagazine.Dimension>(
       "magazine",
-      AutoMovieArchetypeMagazine.UNITS,
+      MAGAZINE_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeMagazine.Kind = params.kind;
   const d: Record<AutoMovieArchetypeMagazine.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeMagazine.BANDS[kind]);
+    draw.dimensions(MAGAZINE_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeMagazine.Affordance,
     AutoMovieArchetypeMagazine.Dimension
@@ -82,6 +85,6 @@ export function createMagazineArchetype(
   });
   return builder.build(
     d.mass +
-      (params.loaded === true ? AutoMovieArchetypeMagazine.ROUNDS[kind] : 0),
+      (params.loaded === true ? MAGAZINE_ROUNDS[kind] : 0),
   );
 }

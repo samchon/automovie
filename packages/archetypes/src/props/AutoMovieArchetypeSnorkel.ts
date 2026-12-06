@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
+import { SNORKEL_BANDS } from "../internal/handheld-accessories/SNORKEL_BANDS";
+import { SNORKEL_UNITS } from "../internal/handheld-accessories/SNORKEL_UNITS";
 import { createSnorkelArchetype } from "../internal/handheld-accessories/createSnorkelArchetype";
-import { SNORKEL_STAGED_SOURCE } from "../internal/wearable-geometry/SNORKEL_STAGED_SOURCE";
 
 /** Constructs the snorkel archetype from its recipe. */
 export namespace AutoMovieArchetypeSnorkel {
@@ -48,25 +48,9 @@ export namespace AutoMovieArchetypeSnorkel {
   /** Units for the tube's vertical rise and mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    mass: "kg",
-  };
+  > = SNORKEL_UNITS;
 
   /** Staging bands for the rise and mass of one snorkel. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      0.32,
-      0.4,
-      SNORKEL_STAGED_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.1,
-      0.2,
-      SNORKEL_STAGED_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SNORKEL_BANDS;
 }

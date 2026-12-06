@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { DIVE_MASK_STAGED_SOURCE } from "../internal/wearable-geometry/DIVE_MASK_STAGED_SOURCE";
+import { DIVE_MASK_BANDS } from "../internal/wearable-geometry/DIVE_MASK_BANDS";
+import { DIVE_MASK_UNITS } from "../internal/wearable-geometry/DIVE_MASK_UNITS";
 import { createDiveMaskArchetype } from "../internal/wearable-geometry/createDiveMaskArchetype";
 
 /** Constructs the dive mask archetype from its recipe. */
@@ -53,32 +53,9 @@ export namespace AutoMovieArchetypeDiveMask {
   /** Units of each dimension. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = DIVE_MASK_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.metres(
-      0.14,
-      0.17,
-      DIVE_MASK_STAGED_SOURCE,
-      true,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.07,
-      0.09,
-      DIVE_MASK_STAGED_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.15,
-      0.25,
-      DIVE_MASK_STAGED_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    DIVE_MASK_BANDS;
 }

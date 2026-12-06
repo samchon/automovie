@@ -18,19 +18,19 @@ export function drawClubBuild(
   name: string,
   material: ClubBuildDrawMaterial,
 ): IClubBuildDrawResult {
-  const drawClubBuild: AutoMovieArchetypeDrawSession<AutoMovieArchetypeClub.Dimension> =
+  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeClub.Dimension> =
     new AutoMovieArchetypeDrawSession("club", CLUB_BUILD_UNITS, seed, params);
   const model: AutoMovieArchetypeDrawSession.IModel<
     AutoMovieArchetypeClub.Model,
     AutoMovieArchetypeClub.Dimension
-  > = drawClubBuild.model("model", params.model, CLUB_BUILD_MODELS[kind]);
+  > = draw.model("model", params.model, CLUB_BUILD_MODELS[kind]);
   const d: Partial<Record<AutoMovieArchetypeClub.Dimension, number>> = {
-    ...drawClubBuild.dimensions(CLUB_BUILD_BANDS[kind], CLUB_BUILD_BANDS),
+    ...draw.dimensions(CLUB_BUILD_BANDS[kind], CLUB_BUILD_BANDS),
     ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeClub.Affordance,
     AutoMovieArchetypeClub.Dimension
-  > = new AutoMovieArchetypeBuilder({ material, id: params.id, name, draw: drawClubBuild });
+  > = new AutoMovieArchetypeBuilder({ material, id: params.id, name, draw });
   return { builder, d };
 }

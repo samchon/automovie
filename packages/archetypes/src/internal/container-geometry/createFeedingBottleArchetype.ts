@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeFeedingBottle } from "../../props/AutoMovieArchetypeFeedingBottle";
+import type { AutoMovieArchetypeFeedingBottle } from "../../props/AutoMovieArchetypeFeedingBottle";
+import { FEEDING_BOTTLE_BANDS } from "./FEEDING_BOTTLE_BANDS";
+import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
 
 /** A feeding bottle with a teat. */
 export function createFeedingBottleArchetype(
@@ -21,12 +23,12 @@ export function createFeedingBottleArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFeedingBottle.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "feedingBottle",
-      AutoMovieArchetypeFeedingBottle.UNITS,
+      FEEDING_BOTTLE_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeFeedingBottle.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeFeedingBottle.BANDS);
+    draw.dimensions(FEEDING_BOTTLE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeFeedingBottle.Affordance,
     AutoMovieArchetypeFeedingBottle.Dimension

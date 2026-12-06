@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeSwimFin } from "../../props/AutoMovieArchetypeSwimFin";
+import type { AutoMovieArchetypeSwimFin } from "../../props/AutoMovieArchetypeSwimFin";
+import { SWIM_FIN_BANDS } from "./SWIM_FIN_BANDS";
+import { SWIM_FIN_UNITS } from "./SWIM_FIN_UNITS";
 
 /** Build one rubber full-foot swimming fin. */
 export function createSwimFinArchetype(
@@ -21,12 +23,12 @@ export function createSwimFinArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwimFin.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "swimFin",
-      AutoMovieArchetypeSwimFin.UNITS,
+      SWIM_FIN_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeSwimFin.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeSwimFin.BANDS);
+    draw.dimensions(SWIM_FIN_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSwimFin.Affordance,
     AutoMovieArchetypeSwimFin.Dimension

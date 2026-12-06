@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 
-import { AutoMovieArchetypeWearable } from "../../props/AutoMovieArchetypeWearable";
+import type { AutoMovieArchetypeWearable } from "../../props/AutoMovieArchetypeWearable";
 import { WEARABLE_PRODUCERS } from "./WEARABLE_PRODUCERS";
 
 /** Build the named wearable selected by a saved recipe. */

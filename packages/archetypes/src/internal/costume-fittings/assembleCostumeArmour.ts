@@ -31,12 +31,13 @@ import { segmentCostumeArmour } from "./segmentCostumeArmour";
  * - A helmet centres midway between the head joint and the vertex at stature;
  * - A cuirass or mail shirt hangs from the shoulder height, its centre half the
  *   piece's own height below it, over the chest joint.
- * Parameter params: The performer id and body, and up to one distinct costume model
- * per slot.
- * Returns: The models and their initial worn bindings for the scene.
- * For a mismatched slot, reused model id,
- * missing piece, a body without the slot's joints or a trunk piece without
- * its height.
+ *
+ * @param params The performer id and body, and up to one distinct costume
+ *   model per slot.
+ * @returns The models and their initial worn bindings for the scene.
+ * @throws {AutoMovieArchetypeRefusal} For a mismatched slot, reused model id,
+ *   missing piece, a body without the slot's joints or a trunk piece without
+ *   its height.
  */
 export function assembleCostumeArmour(
   params: IAssembleCostumeArmourParams,

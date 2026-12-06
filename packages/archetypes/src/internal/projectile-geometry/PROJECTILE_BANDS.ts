@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
+import { ROCK_GRAVITY } from "../rock-geometry/ROCK_GRAVITY";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 import { PROJECTILE_ARROW_SOURCE } from "./PROJECTILE_ARROW_SOURCE";
 import { PROJECTILE_BALL_SOURCE } from "./PROJECTILE_BALL_SOURCE";
@@ -13,7 +13,7 @@ import { PROJECTILE_STONE_SOURCE } from "./PROJECTILE_STONE_SOURCE";
 /**
  * The band of each free dimension of createProjectile an object leaves,
  * by kind, with the sources they are read at: kept apart from the producer so
- * each file stays within its size. Read only as `createProjectile.BANDS`; an
+ * each file stays within its size. Read only as `AutoMovieArchetypeProjectile.BANDS`; an
  * arrow's and a bolt's provisional bands are drawn only for the object that
  * does not give the figure, a stone's specific gravity is granite's as
  * `createRock` reads it, and every band names its source.
@@ -104,6 +104,6 @@ export const PROJECTILE_BANDS: Readonly<
   },
   stone: {
     mass: AutoMovieArchetypeBand.of("kg", 0.5, 1, PROJECTILE_STONE_SOURCE),
-    gravity: AutoMovieArchetypeRock.BANDS.cobble.gravity,
+    gravity: ROCK_GRAVITY,
   },
 };

@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeScubaSet } from "../../props/AutoMovieArchetypeScubaSet";
+import type { AutoMovieArchetypeScubaSet } from "../../props/AutoMovieArchetypeScubaSet";
+import { SCUBA_SET_BANDS } from "./SCUBA_SET_BANDS";
+import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
 
 /** A scuba cylinder on a buoyancy jacket, with its first-stage regulator. */
 export function createScubaSetArchetype(
@@ -21,12 +23,12 @@ export function createScubaSetArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeScubaSet.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "scubaSet",
-      AutoMovieArchetypeScubaSet.UNITS,
+      SCUBA_SET_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeScubaSet.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeScubaSet.BANDS);
+    draw.dimensions(SCUBA_SET_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeScubaSet.Affordance,
     AutoMovieArchetypeScubaSet.Dimension

@@ -4,8 +4,10 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSpinningRod } from "../../props/AutoMovieArchetypeSpinningRod";
+import type { AutoMovieArchetypeSpinningRod } from "../../props/AutoMovieArchetypeSpinningRod";
+import { SPINNING_ROD_BANDS } from "./SPINNING_ROD_BANDS";
 import { SPINNING_ROD_GRIP } from "./SPINNING_ROD_GRIP";
+import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";
 
 /**
  * A spinning rod with its reel: the rod standing on its butt along `+Y`, the
@@ -22,12 +24,12 @@ export function createSpinningRodArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpinningRod.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpinningRod.Dimension>(
       "spinningRod",
-      AutoMovieArchetypeSpinningRod.UNITS,
+      SPINNING_ROD_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeSpinningRod.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeSpinningRod.BANDS);
+    draw.dimensions(SPINNING_ROD_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSpinningRod.Affordance,
     AutoMovieArchetypeSpinningRod.Dimension

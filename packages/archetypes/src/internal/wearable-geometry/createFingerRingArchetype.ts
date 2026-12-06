@@ -4,8 +4,10 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeFingerRing } from "../../props/AutoMovieArchetypeFingerRing";
+import type { AutoMovieArchetypeFingerRing } from "../../props/AutoMovieArchetypeFingerRing";
+import { FINGER_RING_BANDS } from "./FINGER_RING_BANDS";
 import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
+import { FINGER_RING_UNITS } from "./FINGER_RING_UNITS";
 
 /** Build a plain ring centred in the model XY plane. */
 export function createFingerRingArchetype(
@@ -18,12 +20,12 @@ export function createFingerRingArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFingerRing.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFingerRing.Dimension>(
       "fingerRing",
-      AutoMovieArchetypeFingerRing.UNITS,
+      FINGER_RING_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeFingerRing.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeFingerRing.BANDS);
+    draw.dimensions(FINGER_RING_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeFingerRing.Affordance,
     AutoMovieArchetypeFingerRing.Dimension

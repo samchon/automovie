@@ -14,9 +14,10 @@ import type { IBowlingPinParams } from "./IBowlingPinParams";
 /**
  * A ten-pin bowling pin standing at its own base origin, so ten independent
  * instances can move after a hit.
- * Parameter params: Optional pin id, distinct across the rack.
- * Parameter seed: Seed for mass.
- * Returns: The pin, including its base and the widest part to use as targets.
+ *
+ * @param params Optional pin id, distinct across the rack.
+ * @param seed Seed for mass.
+ * @returns The pin, including its base and the widest part to use as targets.
  */
 export function createBowlingPin(
   params: IBowlingPinParams = {},
@@ -54,15 +55,13 @@ export function createBowlingPin(
         },
       ),
   );
-  for (let index: number = 1; index < rings.length; ++index)
-    builder.convex(
-      `section-${index}`,
-      [...rings[index - 1]!, ...rings[index]!],
-      undefined,
-      {
+  rings.forEach((ring: IAutoMovieVector3[], index: number): void => {
+    const below: IAutoMovieVector3[] | undefined = rings[index - 1];
+    if (below !== undefined)
+      builder.convex(`section-${index}`, [...below, ...ring], undefined, {
         color: index === 9 || index === 11 ? "#b12731" : "#f7f2e9",
-      },
-    );
+      });
+  });
   builder.affordance({
     id: "base",
     kind: "socket",

@@ -4,7 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
-import { INSTRUMENT_BUILD_BANDS } from "./INSTRUMENT_BUILD_BANDS";
+import { INSTRUMENT_BANDS } from "./INSTRUMENT_BANDS";
 
 /**
  * Build one instrument in the original seed namespace and return its local
@@ -31,7 +31,7 @@ export function createInstrumentBuild<Id extends AutoMovieArchetypeInstrument.Af
     new AutoMovieArchetypeDrawSession("instrument", INSTRUMENT_BUILD_UNITS, seed, params);
   const dimensions: Partial<
     Record<AutoMovieArchetypeInstrument.Dimension, number>
-  > = draw.dimensions(INSTRUMENT_BUILD_BANDS[kind], INSTRUMENT_BUILD_BANDS);
+  > = draw.dimensions(INSTRUMENT_BANDS[kind], INSTRUMENT_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     Id,
     AutoMovieArchetypeInstrument.Dimension

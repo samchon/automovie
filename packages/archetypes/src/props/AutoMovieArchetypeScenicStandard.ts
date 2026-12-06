@@ -1,10 +1,10 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
+import { SCENIC_STANDARD_BANDS } from "../internal/handheld-accessories/SCENIC_STANDARD_BANDS";
+import { SCENIC_STANDARD_UNITS } from "../internal/handheld-accessories/SCENIC_STANDARD_UNITS";
 import { createScenicStandardArchetype } from "../internal/handheld-accessories/createScenicStandardArchetype";
-import { SCENIC_STANDARD_SCENIC_SOURCE } from "../internal/stage-prop-geometry/SCENIC_STANDARD_SCENIC_SOURCE";
 
 /** Constructs the scenic standard archetype from its recipe. */
 export namespace AutoMovieArchetypeScenicStandard {
@@ -70,48 +70,11 @@ export namespace AutoMovieArchetypeScenicStandard {
   /** Each dimension uses metres or kilograms. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    shaftDiameter: "m",
-    headSpan: "m",
-    faceDepth: "m",
-    mass: "kg",
-  };
+  > = SCENIC_STANDARD_UNITS;
 
   /** Set dimensions sized for a hand-carried silhouette with an exposed shaft. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      1.2,
-      2.1,
-      SCENIC_STANDARD_SCENIC_SOURCE,
-      true,
-    ),
-    shaftDiameter: AutoMovieArchetypeBand.metres(
-      0.026,
-      0.048,
-      SCENIC_STANDARD_SCENIC_SOURCE,
-      true,
-    ),
-    headSpan: AutoMovieArchetypeBand.metres(
-      0.3,
-      0.7,
-      SCENIC_STANDARD_SCENIC_SOURCE,
-      true,
-    ),
-    faceDepth: AutoMovieArchetypeBand.metres(
-      0.008,
-      0.028,
-      SCENIC_STANDARD_SCENIC_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.3,
-      1.5,
-      SCENIC_STANDARD_SCENIC_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SCENIC_STANDARD_BANDS;
 
   /** The named silhouette and optional fixed dimensions of the standard. */
   export interface IParams extends Partial<Record<Dimension, number>> {

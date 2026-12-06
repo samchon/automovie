@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { layCartridgeBox } from "./layCartridgeBox";
 
-import { StageCarrierConstruction } from "../stage-prop-geometry/StageCarrierConstruction";
+import { buildStageCarrierConstruction } from "../stage-prop-geometry/buildStageCarrierConstruction";
 import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
 
 import { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
@@ -15,7 +15,7 @@ export function createStagePouchArchetype(
   AutoMovieArchetypeStagePouch.Affordance,
   AutoMovieArchetypeStagePouch.Dimension
 > {
-  return StageCarrierConstruction(
+  return buildStageCarrierConstruction(
     "pouch",
     params,
     seed,

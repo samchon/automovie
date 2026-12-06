@@ -1,11 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { SPINNING_ROD_CRANK_SOURCE } from "../internal/hand-tool-geometry/SPINNING_ROD_CRANK_SOURCE";
-import { SPINNING_ROD_RETRIEVE_SOURCE } from "../internal/hand-tool-geometry/SPINNING_ROD_RETRIEVE_SOURCE";
-import { SPINNING_ROD_ROD_SOURCE } from "../internal/hand-tool-geometry/SPINNING_ROD_ROD_SOURCE";
+import { SPINNING_ROD_BANDS } from "../internal/handheld-accessories/SPINNING_ROD_BANDS";
+import { SPINNING_ROD_UNITS } from "../internal/handheld-accessories/SPINNING_ROD_UNITS";
 import { createSpinningRodArchetype } from "../internal/handheld-accessories/createSpinningRodArchetype";
 
 /** Constructs the spinning rod archetype from its recipe. */
@@ -63,12 +61,7 @@ export namespace AutoMovieArchetypeSpinningRod {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    mass: "kg",
-    retrieve: "m",
-    crank: "m",
-  };
+  > = SPINNING_ROD_UNITS;
 
   /** The dimensions fixed by the author, and an optional scene id. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -77,27 +70,6 @@ export namespace AutoMovieArchetypeSpinningRod {
   }
 
   /** The sourced bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      1.5,
-      2.4,
-      SPINNING_ROD_ROD_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.3,
-      0.5,
-      SPINNING_ROD_ROD_SOURCE,
-    ),
-    retrieve: AutoMovieArchetypeBand.metres(
-      0.6,
-      0.95,
-      SPINNING_ROD_RETRIEVE_SOURCE,
-    ),
-    crank: AutoMovieArchetypeBand.metres(
-      0.045,
-      0.055,
-      SPINNING_ROD_CRANK_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SPINNING_ROD_BANDS;
 }
