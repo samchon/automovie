@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanLayer } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
 import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { prepareAffect } from "./prepareAffect";

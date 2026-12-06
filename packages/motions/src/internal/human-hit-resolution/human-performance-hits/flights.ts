@@ -1,8 +1,14 @@
-import type { IAutoMovieInteractionEvent, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionHumanPropOutcome, AutoMovieHumanoidRegion } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidRegion,
+  IAutoMovieInteractionEvent,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanPropOutcome,
+} from "@automovie/interface";
 
-import type { ITargetReaders } from "./ITargetReaders";
 import { prepareFlights } from "../../human-performance-reading/human-prop-flight/prepareFlights";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IPropFlights } from "./IPropFlights";
+import type { ITargetReaders } from "./ITargetReaders";
 
 /**
  * Each recorded impact, with the departure from the following leg if one
@@ -11,11 +17,18 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
 export function flights(
   self: IHumanPerformanceState,
   targets: ITargetReaders,
+  collected?: readonly IPropFlights[],
 ): IAutoMovieInteractionEvent[] {
+  const sources: readonly IPropFlights[] =
+    collected ??
+    self.props.map(
+      ({ prop }): IPropFlights => ({
+        prop,
+        flown: prepareFlights(self, prop.subject)(),
+      }),
+    );
   const out: IAutoMovieInteractionEvent[] = [];
-  for (const { prop } of self.props) {
-    const flown: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
-      prepareFlights(self, prop.subject)();
+  for (const { prop, flown } of sources) {
     const occurrences: Map<string, number> = new Map();
     for (const f of flown) {
       let contact: IAutoMovieMotionHumanPropFlight.IContact | undefined =

@@ -23,6 +23,25 @@ describe("prepareReadHumanGrips", () => {
   test("collects no span for a prop no performer has placed a grip on", () => {
     assert.deepEqual(prepareReadHumanGrips(placed(propState()), "box")(), []);
   });
+
+  test("assembles live spans from placed holds and prop-declared carriers until grips are prepared", async () => {
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState = propState();
+    state.prop = {
+      ...state.prop,
+      worn: {
+        subject: "ann",
+        bone: "head",
+        offset: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+    };
+    const read: () => readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
+      prepareReadHumanGrips(placed(state), "box");
+    assert.equal(read().length, 1);
+    assert.equal(read()[0]?.bone, "head");
+  });
 });
 
 function propState(): IAutoMovieMotionHumanPerformanceState.IPropState {

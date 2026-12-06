@@ -18,12 +18,12 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
-import { syntheticHumanPlan } from "../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
-import { wardrobeTemplatePlanFixtures } from "../../../../test/src/support/motions/dressing/wardrobeTemplatePlanFixtures";
+import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { syntheticHumanPlan } from "../../../../tooling/test-runner/src/support/motions/synthetic/syntheticHumanPlan";
+import { wardrobeTemplatePlanFixtures } from "../../../../tooling/test-runner/src/support/motions/dressing/wardrobeTemplatePlanFixtures";
 import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 
 const { ZERO, eventTime, stagedWardrobeNeckLoop } = wardrobeTemplatePlanFixtures;

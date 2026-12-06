@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { valued } from "./valued";
 
 test("valued reports the value with the entry's key and unit and the given source", () => {

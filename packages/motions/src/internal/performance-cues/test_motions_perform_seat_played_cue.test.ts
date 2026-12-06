@@ -39,7 +39,7 @@ import {
   readHumanLayerAction,
 } from "./readHumanLayerAction";
 import type { IHumanActionEventPlacement } from "./IHumanActionEventPlacement";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
 import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareWalkFacingShare } from "./prepareWalkFacingShare";
 

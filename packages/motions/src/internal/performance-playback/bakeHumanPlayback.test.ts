@@ -10,7 +10,7 @@ import {
   AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";

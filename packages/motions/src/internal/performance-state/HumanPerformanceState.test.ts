@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
 import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { findHumanPerson } from "../action-placement/findHumanPerson";
 import { findHumanProp } from "../action-placement/findHumanProp";

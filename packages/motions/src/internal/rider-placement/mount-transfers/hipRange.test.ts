@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import { humanFixture } from "../../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
 import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { hipRange } from "./hipRange";

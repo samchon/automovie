@@ -1,13 +1,11 @@
-import { type IAutoMovieMotionHumanBody, type AutoMovieHumanoidBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
-import { prepareNearestRegion } from "./prepareNearestRegion";
 import type { IContactTarget } from "./IContactTarget";
+import type { prepareNearestRegion } from "./prepareNearestRegion";
 
-/** A performer that hits can land on, with its region readers. */
+/** A reached performer's immutable contact and region readers for one solve. */
 export interface ITarget {
-  readonly body: IAutoMovieMotionHumanBody;
-  readonly owners: readonly AutoMovieHumanoidBone[];
   readonly readRegion: ReturnType<typeof prepareNearestRegion>;
-  contact?: IContactTarget;
-  regions?: (t: number) => IAutoMovieResolvedBones;
+  readonly contact?: IContactTarget;
+  readonly regions?: (t: number) => IAutoMovieResolvedBones;
 }
