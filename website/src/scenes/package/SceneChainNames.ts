@@ -1,10 +1,10 @@
+import { ArchetypeRegistry } from "@automovie/gallery";
+import type { IPlaygroundComposition, ISceneChainNames } from "@automovie/gallery";
 import {
-  ArchetypeRegistry,
   MotionInventory,
   PLAYGROUND_BODIES,
   PlaygroundChain,
-} from "@automovie/gallery";
-import type { IPlaygroundComposition, ISceneChainNames } from "@automovie/gallery";
+} from "@automovie/gallery/compute";
 
 /** Read the template names and cast for the scene's displayed program. */
 export namespace SceneChainNames {

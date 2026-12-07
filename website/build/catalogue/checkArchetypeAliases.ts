@@ -42,16 +42,18 @@ import ts from "typescript";
 import {
   ArchetypeRegistry,
   PlaygroundAddress,
-  PlaygroundObjects,
-  playgroundVehicleTrajectory,
   SCENES_BLADES,
   SCENES_PARTNER,
   formatSceneChain,
   SceneArchetype,
-  SceneStatus,
   sceneTrajectoryBuilder,
 } from "@automovie/gallery";
 import type { IPlaygroundComposition } from "@automovie/gallery";
+import {
+  PlaygroundObjects,
+  playgroundVehicleTrajectory,
+  SceneStatus,
+} from "@automovie/gallery/compute";
 import { GalleryAddress } from "../../src/gallery/GalleryAddress";
 import { GalleryArchetype } from "../../src/gallery/package/GalleryArchetype";
 import { GalleryCatalogue } from "../../src/gallery/package/GalleryCatalogue";

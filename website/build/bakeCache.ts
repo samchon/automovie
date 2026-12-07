@@ -3,7 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { SCENE_FPS } from "@automovie/gallery";
-import type { IPlaygroundComposition, checkSceneTakes } from "@automovie/gallery";
+import type { IPlaygroundComposition } from "@automovie/gallery";
+import type { checkSceneTakes } from "@automovie/gallery/checks";
 
 const SITE: string = path.resolve(__dirname, "..");
 

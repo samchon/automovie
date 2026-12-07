@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { PlaygroundBodies } from "@automovie/gallery";
+import { PlaygroundBodies } from "@automovie/gallery/compute";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import { AutoMovieViewer } from "@automovie/viewer";

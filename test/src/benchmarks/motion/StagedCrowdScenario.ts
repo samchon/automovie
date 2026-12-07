@@ -11,11 +11,10 @@ import {
 } from "@automovie/engine";
 import {
   type IPlaygroundComposition,
-  PlaygroundBodies,
-  PlaygroundChain,
   SCENES_COMBAT,
   SceneTake,
 } from "@automovie/gallery";
+import { PlaygroundBodies, PlaygroundChain } from "@automovie/gallery/compute";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,

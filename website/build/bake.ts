@@ -23,14 +23,10 @@ import zlib from "node:zlib";
 
 import { BakeJobs } from "../src/baked/BakeJobs";
 import { BakedManifest } from "../src/baked/BakedManifest";
-import {
-  BakedTake,
-  SCENE_FPS,
-  TakeCompute,
-  checkSceneTakes,
-  sceneChecks,
-} from "@automovie/gallery";
+import { BakedTake, SCENE_FPS } from "@automovie/gallery";
 import type { ITake } from "@automovie/gallery";
+import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
+import { TakeCompute } from "@automovie/gallery/compute";
 import { FigurePoster } from "../src/baked/FigurePoster";
 import type { IBakeJob } from "../src/baked/IBakeJob";
 import type { IBakedManifest } from "../src/baked/IBakedManifest";

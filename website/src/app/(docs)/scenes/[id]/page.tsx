@@ -4,8 +4,9 @@ import type { ReactElement } from "react";
 import { BakedManifest } from "../../../../baked/BakedManifest";
 import { MotionIndex } from "../../../../motions/package/MotionIndex";
 import SceneMovie from "../../../../movies/SceneMovie";
-import { SCENES, SceneStatus } from "@automovie/gallery";
+import { SCENES } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
+import { SceneStatus } from "@automovie/gallery/compute";
 import { SceneFacts } from "../../../../scenes/SceneFacts";
 import { SceneChainNames } from "../../../../scenes/package/SceneChainNames";
 

@@ -1,8 +1,6 @@
 import * as archetypes from "@automovie/archetypes";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { playgroundLeggedMove } from "../playground/package/playgroundLeggedMove";
-import { playgroundVehicleDrive } from "../playground/package/playgroundVehicleDrive";
 import { ARCHETYPE_FAMILY_EXPORTS } from "./ArchetypeFamilyExports.generated";
 
 /** Stable authored IDs whose package owners are namespaces with `.create`. */
@@ -581,25 +579,15 @@ export namespace ArchetypeRegistry {
   }
 
   /**
-   * Resolve a trajectory's displayed expression and matching live constructor.
+   * Resolve a trajectory's displayed expression without loading the motion
+   * runtime.
    *
    * @throws {Error} When the producer has no native vehicle trajectory.
    */
-  export function trajectory(id: string): ITrajectory {
-    if (!Object.hasOwn(TRAJECTORIES, id))
+  export function trajectoryExpression(id: string): string {
+    if (!Object.hasOwn(TRAJECTORY_EXPRESSIONS, id))
       throw new Error(`"${id}" does not supply a vehicle trajectory.`);
-    return TRAJECTORIES[id]!;
-  }
-
-  /** Paired native trajectory dispatch. */
-  export interface ITrajectory {
-    /** Expression a scene page shows. */
-    expression: string;
-    /** The same constructor used by live playback. */
-    build: (
-      model: object,
-      trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
-    ) => IRide;
+    return TRAJECTORY_EXPRESSIONS[id]!;
   }
 
   /**
@@ -639,96 +627,15 @@ export namespace ArchetypeRegistry {
     seconds: number;
   }
 
-  /** Each expression sits beside the live implementation it describes. */
-  const TRAJECTORIES: Readonly<Record<string, ITrajectory>> = {
-    createCar: {
-      expression: "AutoMovieMotionVehicle.drive",
-      build: (model, trajectory) => {
-        const car = model as Parameters<
-          typeof archetypes.AutoMovieArchetypeCar.vehicle
-        >[0];
-        return playgroundVehicleDrive(
-          car,
-          archetypes.AutoMovieArchetypeCar.vehicle(car),
-          trajectory,
-        );
-      },
-    },
-    createBicycle: {
-      expression: "AutoMovieMotionVehicle.drive",
-      build: (model, trajectory) => {
-        const bicycle = model as Parameters<
-          typeof archetypes.AutoMovieArchetypeBicycle.vehicle
-        >[0];
-        return playgroundVehicleDrive(
-          bicycle,
-          archetypes.AutoMovieArchetypeBicycle.vehicle(bicycle),
-          trajectory,
-        );
-      },
-    },
-    createMotorcycle: {
-      expression: "AutoMovieMotionVehicle.drive",
-      build: (model, trajectory) => {
-        const machine = model as Parameters<
-          typeof archetypes.AutoMovieArchetypeMotorcycle.vehicle
-        >[0];
-        return playgroundVehicleDrive(
-          machine,
-          archetypes.AutoMovieArchetypeMotorcycle.vehicle(machine),
-          trajectory,
-        );
-      },
-    },
-    createHorse: {
-      expression: "AutoMovieMotionLegged.move",
-      build: (model, trajectory) =>
-        playgroundLeggedMove(
-          model as archetypes.AutoMovieArchetype<string, string>,
-          trajectory,
-        ),
-    },
-    createPony: {
-      expression: "AutoMovieMotionLegged.move",
-      build: (model, trajectory) =>
-        playgroundLeggedMove(
-          model as archetypes.AutoMovieArchetype<string, string>,
-          trajectory,
-        ),
-    },
-    createCart: {
-      expression: "AutoMovieArchetypeRide.along",
-      build: (model, trajectory) =>
-        archetypeRide(
-          archetypes.AutoMovieArchetypeRide.along(
-            model as Parameters<
-              typeof archetypes.AutoMovieArchetypeRide.along
-            >[0],
-            trajectory,
-          ),
-        ),
-    },
+  /** Displayed trajectory expressions for producers with native rides. */
+  const TRAJECTORY_EXPRESSIONS: Readonly<Record<string, string>> = {
+    createCar: "AutoMovieMotionVehicle.drive",
+    createBicycle: "AutoMovieMotionVehicle.drive",
+    createMotorcycle: "AutoMovieMotionVehicle.drive",
+    createHorse: "AutoMovieMotionLegged.move",
+    createPony: "AutoMovieMotionLegged.move",
+    createCart: "AutoMovieArchetypeRide.along",
   };
-
-  /** An archetype ride as the shared ride reader. */
-  function archetypeRide(
-    ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>,
-  ): IRide {
-    return {
-      at: (seconds: number): ISample => {
-        const sample: archetypes.AutoMovieArchetypeRide.ISample<
-          string,
-          string
-        > = ride.at(seconds);
-        return {
-          placement: sample.placement,
-          state: sample.archetype.state,
-          archetype: sample.archetype,
-        };
-      },
-      instants: ride.instants.map(({ label, time }) => ({ label, seconds: time })),
-    };
-  }
 
   /** Find the namespace metadata by the function used in dispatcher tables. */
   const NAMESPACE_OWNERS: ReadonlyMap<IFactory["call"], string> = new Map(

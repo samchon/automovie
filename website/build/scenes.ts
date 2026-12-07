@@ -31,7 +31,7 @@ import {
   type IBakeWorkerJob,
   runBakeWorkers,
 } from "./bakeWorkerPool";
-import { checkSceneTakes, sceneChecks } from "@automovie/gallery";
+import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 
 /** One job: a take of a played scene or a named check. */
 type ISceneJob = ISceneJob.ITake | ISceneJob.ICheck;

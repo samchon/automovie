@@ -1,7 +1,7 @@
 import { AutoMovieMotionHumanGrammar } from "@automovie/motions";
 
 import type { IMotionReference } from "../structures/IMotionReference";
-import { MotionInventory } from "@automovie/gallery";
+import { MotionInventory } from "@automovie/gallery/compute";
 
 /** The website's prepared action inventory and the package's grammar. */
 export namespace MotionReference {

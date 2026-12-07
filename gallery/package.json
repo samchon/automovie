@@ -7,6 +7,20 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./compute": {
+      "types": "./src/compute.ts",
+      "default": "./src/compute.ts"
+    },
+    "./checks": {
+      "types": "./src/checks.ts",
+      "default": "./src/checks.ts"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "compute": ["./src/compute.ts"],
+      "checks": ["./src/checks.ts"]
     }
   },
   "main": "./src/index.ts",

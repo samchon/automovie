@@ -106,8 +106,10 @@ jobs:
           key: ${{ steps.gallery-cache.outputs.cache-primary-key }}
 
       - name: Export website
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: pnpm --filter @automovie/website build:export
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
 
       # The built pages are opened in a headless browser, because only the
       # browser bundle shows a package source the bundler compiled wrongly,

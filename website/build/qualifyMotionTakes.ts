@@ -15,16 +15,13 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
+import { BakedTake, SCENES, SCENE_FPS, SceneTake } from "@automovie/gallery";
+import type { IScene, ITake } from "@automovie/gallery";
 import {
-  BakedTake,
   PlaygroundBodies,
-  SCENES,
-  SCENE_FPS,
-  SceneTake,
   SceneStatus,
   TakeCompute,
-} from "@automovie/gallery";
-import type { IScene, ITake } from "@automovie/gallery";
+} from "@automovie/gallery/compute";
 import { FigurePoster } from "../src/baked/FigurePoster";
 import type { IBakeJob } from "../src/baked/IBakeJob";
 import { PropShapes } from "../src/baked/PropShapes";

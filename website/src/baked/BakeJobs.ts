@@ -2,12 +2,9 @@ import { MOTION_SOLO_TRIALS } from "../motions/MOTION_SOLO_TRIALS";
 import { MotionUsage } from "../motions/MotionUsage";
 import { MotionReference } from "../motions/package/MotionReference";
 import type { IMotionReference } from "../motions/structures/IMotionReference";
-import {
-  SCENES,
-  SceneTake,
-  SceneStatus,
-} from "@automovie/gallery";
+import { SCENES, SceneTake } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
+import { SceneStatus } from "@automovie/gallery/compute";
 import type { IBakeJob } from "./IBakeJob";
 
 /**

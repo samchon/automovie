@@ -27,14 +27,9 @@ import {
   chromium,
 } from "playwright-core";
 
-import {
-  SCENES,
-  SCENE_FPS,
-  SceneTake,
-  SceneStatus,
-  TakeCompute,
-} from "@automovie/gallery";
+import { SCENES, SCENE_FPS, SceneTake } from "@automovie/gallery";
 import type { IScene } from "@automovie/gallery";
+import { SceneStatus, TakeCompute } from "@automovie/gallery/compute";
 import { archetypeSmokeCases } from "./catalogue/archetypeSmokeCases";
 import { serveExport } from "./serveExport";
 

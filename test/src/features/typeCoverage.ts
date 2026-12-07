@@ -2,6 +2,8 @@ import * as archetypes from "@automovie/archetypes";
 import * as engine from "@automovie/engine";
 import * as evidence from "@automovie/evidence";
 import * as gallery from "@automovie/gallery";
+import * as galleryChecks from "@automovie/gallery/checks";
+import * as galleryCompute from "@automovie/gallery/compute";
 import * as human from "@automovie/human";
 import * as ingest from "@automovie/ingest";
 import * as interfaces from "@automovie/interface";
@@ -24,6 +26,8 @@ export const typeCoverage = {
   engine,
   evidence,
   gallery,
+  galleryChecks,
+  galleryCompute,
   human,
   ingest,
   interfaces,

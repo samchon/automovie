@@ -1,17 +1,16 @@
 import type { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
-import {
-  type AutoMovieArchetypeTrajectory,
-  AutoMovieArchetypeFrame,
-} from "@automovie/archetypes";
+import * as archetypes from "@automovie/archetypes";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
+import { playgroundLeggedMove } from "./playgroundLeggedMove";
+import { playgroundVehicleDrive } from "./playgroundVehicleDrive";
 
 /**
  * Adapt an authored vehicle or ridden-animal trajectory to the performance's native
@@ -52,14 +51,16 @@ export function playgroundVehicleTrajectory(
   // second read as the trajectory's first.
   const { at: authoredStart, ...route } = object.trajectory;
   const begins: number | undefined = placed(authoredStart ?? 0);
-  const trajectory: AutoMovieArchetypeTrajectory.ITrajectory = {
+  const trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory = {
     ...route,
     time: begins ?? 0,
     start: { x: object.x, z: object.z, heading: object.yaw },
   };
-  const ride: ArchetypeRegistry.IRide = ArchetypeRegistry.trajectory(
+  const ride: ArchetypeRegistry.IRide = buildRide(
     object.producer,
-  ).build(model, trajectory);
+    model,
+    trajectory,
+  );
 
   // Every reader of one film second shares one native ride sample.
   let previous: number | undefined;
@@ -159,7 +160,7 @@ export function playgroundVehicleTrajectory(
     },
     contact: (id: string) =>
       (seconds: number, given: Readonly<Record<string, number>>): IAutoMovieTransform =>
-        AutoMovieArchetypeFrame.compose(
+        archetypes.AutoMovieArchetypeFrame.compose(
           at(seconds).placement,
           posed(seconds, given).affordance(id).frame,
         ),
@@ -274,4 +275,95 @@ function jointValue(keys: readonly IPlacedKey[], seconds: number): number {
     a.value +
     ((seconds - a.seconds) / (b.seconds - a.seconds)) * (b.value - a.value)
   );
+}
+
+/** Live trajectory builders paired with `ArchetypeRegistry.trajectoryExpression`. */
+const RIDE_BUILDERS: Readonly<
+  Record<
+    string,
+    (
+      model: object,
+      trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
+    ) => ArchetypeRegistry.IRide
+  >
+> = {
+  createCar: (model, trajectory) => {
+    const car = model as Parameters<
+      typeof archetypes.AutoMovieArchetypeCar.vehicle
+    >[0];
+    return playgroundVehicleDrive(
+      car,
+      archetypes.AutoMovieArchetypeCar.vehicle(car),
+      trajectory,
+    );
+  },
+  createBicycle: (model, trajectory) => {
+    const bicycle = model as Parameters<
+      typeof archetypes.AutoMovieArchetypeBicycle.vehicle
+    >[0];
+    return playgroundVehicleDrive(
+      bicycle,
+      archetypes.AutoMovieArchetypeBicycle.vehicle(bicycle),
+      trajectory,
+    );
+  },
+  createMotorcycle: (model, trajectory) => {
+    const machine = model as Parameters<
+      typeof archetypes.AutoMovieArchetypeMotorcycle.vehicle
+    >[0];
+    return playgroundVehicleDrive(
+      machine,
+      archetypes.AutoMovieArchetypeMotorcycle.vehicle(machine),
+      trajectory,
+    );
+  },
+  createHorse: (model, trajectory) =>
+    playgroundLeggedMove(
+      model as archetypes.AutoMovieArchetype<string, string>,
+      trajectory,
+    ),
+  createPony: (model, trajectory) =>
+    playgroundLeggedMove(
+      model as archetypes.AutoMovieArchetype<string, string>,
+      trajectory,
+    ),
+  createCart: (model, trajectory) =>
+    archetypeRide(
+      archetypes.AutoMovieArchetypeRide.along(
+        model as Parameters<typeof archetypes.AutoMovieArchetypeRide.along>[0],
+        trajectory,
+      ),
+    ),
+};
+
+/** Resolve and run the live trajectory builder for a producer. */
+function buildRide(
+  id: string,
+  model: object,
+  trajectory: archetypes.AutoMovieArchetypeTrajectory.ITrajectory,
+): ArchetypeRegistry.IRide {
+  if (!Object.hasOwn(RIDE_BUILDERS, id))
+    throw new Error(`"${id}" does not supply a vehicle trajectory.`);
+  return RIDE_BUILDERS[id]!(model, trajectory);
+}
+
+/** An archetype ride as the shared ride reader. */
+function archetypeRide(
+  ride: archetypes.AutoMovieArchetypeRide.IRide<string, string>,
+): ArchetypeRegistry.IRide {
+  return {
+    at: (seconds: number): ArchetypeRegistry.ISample => {
+      const sample: archetypes.AutoMovieArchetypeRide.ISample<string, string> =
+        ride.at(seconds);
+      return {
+        placement: sample.placement,
+        state: sample.archetype.state,
+        archetype: sample.archetype,
+      };
+    },
+    instants: ride.instants.map(({ label, time }) => ({
+      label,
+      seconds: time,
+    })),
+  };
 }

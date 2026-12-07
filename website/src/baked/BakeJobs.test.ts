@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { MotionUsage } from "../motions/MotionUsage";
-import { SCENE_FPS, TakeCompute } from "@automovie/gallery";
+import { SCENE_FPS } from "@automovie/gallery";
+import { TakeCompute } from "@automovie/gallery/compute";
 import { BakeJobs } from "./BakeJobs";
 import type { IBakeJob } from "./IBakeJob";
 

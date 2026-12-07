@@ -1,10 +1,6 @@
-import {
-  PlaygroundAddress,
-  SCENES,
-  SceneStatus,
-  MotionInventory,
-} from "@automovie/gallery";
+import { PlaygroundAddress, SCENES } from "@automovie/gallery";
 import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
+import { MotionInventory, SceneStatus } from "@automovie/gallery/compute";
 import { MOTION_SOLO_DEFAULTS, MOTION_SOLO_TRIALS } from "./MOTION_SOLO_TRIALS";
 
 /**

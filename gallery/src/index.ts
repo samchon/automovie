@@ -1,20 +1,13 @@
 /**
- * Shared motion gallery scenes, playground compositions, take pipeline, and
- * scene checks consumed by `@automovie/website` and `@automovie/test`.
+ * Browser-safe gallery catalog, archetypes, baked take codec, scene records,
+ * and shared types. Motion planning, human posing, and Node-only checks live
+ * under `@automovie/gallery/compute` and `@automovie/gallery/checks` so page
+ * bundles never pull `@automovie/motions`, `@automovie/human`, or `node:*`.
  */
 export * from "./archetypes/ArchetypeFamilyExports.generated";
 export * from "./archetypes/ArchetypeRegistry";
 export * from "./baked/BakedTake";
-export * from "./checks/checkSceneTakes";
-export * from "./checks/sceneChecks";
-export * from "./motions/package/MotionInventory";
 export * from "./playground/PlaygroundAddress";
-export * from "./playground/data/PLAYGROUND_BODIES";
-export * from "./playground/package/PlaygroundBodies";
-export * from "./playground/package/PlaygroundChain";
-export * from "./playground/package/PlaygroundObjects";
-export * from "./playground/package/PlaygroundPerformance";
-export * from "./playground/package/playgroundVehicleTrajectory";
 export * from "./playground/structures/IPlaygroundComposition";
 export * from "./playground/structures/IPlaygroundRefusal";
 export * from "./playground/structures/IPlaygroundTimeline";
@@ -35,13 +28,11 @@ export * from "./scenes/data/SCENES_WARDROBE";
 export * from "./scenes/data/SceneBuild";
 export * from "./scenes/formatSceneChain";
 export * from "./scenes/package/SceneArchetype";
-export * from "./scenes/package/SceneStatus";
 export * from "./scenes/package/scenePracticalLight";
 export * from "./scenes/sceneTrajectoryBuilder";
 export * from "./scenes/structures/IScene";
 export * from "./scenes/structures/ISceneChainNames";
 export * from "./takes/FILM_FPS";
-export * from "./takes/package/TakeCompute";
 export * from "./takes/structures/ITake";
 export * from "./takes/structures/ITakeRequest";
 export * from "./takes/structures/ITakeResponse";

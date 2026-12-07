@@ -12,12 +12,11 @@ import type {
 import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import assert from "node:assert/strict";
 
+import { SceneTake, SCENES_GESTURES } from "@automovie/gallery";
 import {
   PlaygroundPerformance,
   SceneStatus,
-  SceneTake,
-  SCENES_GESTURES,
-} from "@automovie/gallery";
+} from "@automovie/gallery/compute";
 
 /**
  * Read both hands during both photographs of the maintained Snapshot take. The
