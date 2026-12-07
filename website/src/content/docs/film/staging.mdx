@@ -1,0 +1,66 @@
+---
+title: Staging in 3D
+---
+
+# Staging in 3D
+
+Once the screenplay is accepted, the agent stages it as a 3D film: it builds the people, objects and sets, blocks where everyone moves, chooses each action, and places the cameras and lights. All of it is TypeScript code. This page explains what the agent builds, in what order, and how it checks the result.
+
+## What is built
+
+| Kind | Built as | Source |
+| --- | --- | --- |
+| People | The polygon man, generated from body parameters | `@automovie/human` |
+| Objects | An archetype, a parametric object such as a chair or a car, or else a simple shape with the handles and joints its actions need | `@automovie/archetypes` |
+| Sets | Simple forms with the routes, barriers and sightlines the scenes use | Production code |
+| Cameras and lights | Positioned, framed and timed per shot | Production code |
+| Actions | Composed from the installed motion vocabulary | `@automovie/motions` |
+
+Each character, location and prop is built from its brief record and cites it. The code lives in the production's `src/` folder: one folder per subject under `src/entities/`, one per scene under `src/composition/scenes/`, and one file per delivered film under `src/composition/films/`.
+
+The [gallery](/gallery/) shows what is installed: the [motions](/motions/) the vocabulary performs and the [archetypes](/archetypes/) it can stage.
+
+## How an action is written
+
+An action is a typed call on a performer: walk to a point, take a cup, throw a jab at a named target on the other body. The motion vocabulary computes how the body moves through it, scaled to that body, with the hands and feet arriving on their targets. Actions chain one after another, and an action can wait for another performer's action:
+
+```ts
+kai: Chain.subject("blu")
+  .guard({ seconds: 0.5, style: "kickboxing", facing: at("red", "face") })
+  .jab({ at: at("red", "face"), accuracy: "miss" })
+  .handParry({ against: "kr-jab" })
+  .checkKick({ against: "kr-low" }),
+```
+
+This excerpt is from the code behind the [kickboxing round](/scenes/kickboxing-round/), where it plays beside the rest of its scene. Kai parries the jab Ren's chain names `kr-jab` and checks the kick it names `kr-low`, so each defence lands on the strike it answers.
+
+When the vocabulary has no action for a beat, the agent composes one from the vocabulary's public commands. If no command can express it, the agent writes up the missing capability as a defect for AutoMovie's packages, with the case that shows it, and continues with other passages. If the beat itself is physically impossible, the beat goes back to the screenplay.
+
+## The order of work
+
+1. The decisive passage. The director picks the smallest passage that answers the film's decisive question, such as whether the knockdown reads. The agent stages it with its lead-in and consequence before anything else.
+2. Blocking. Each person moves between named places on the set. A walk through a built set is routed around its walls and furniture.
+3. Actions. The agent chooses each action from the blocked positions, what each body stands on, and what it touches, following the research study for any skilled practice.
+4. Camera and light. Each shot is framed and lit as the screenplay intends.
+5. Segment review. The agent inspects each segment as it plays, in the delivery camera, before it widens the work to the next.
+6. The whole film. The scenes are assembled in the screenplay's order, with their cuts and transitions, and the cut is watched continuously at normal speed.
+
+Starting from the decisive passage finds a problem in the screenplay or the vocabulary before the rest of the film is built on it.
+
+## How it is checked
+
+The agent captures still frames at chosen seconds and camera views and judges them: each actor against the beat and its study, and each join between shots for support, direction, speed and who holds what.
+
+The code itself answers too. Each scene cites the beats it stages, and [Evidence](/docs/screenplay/evidence) fails while a beat is staged by nothing. Before rendering, the film declares checks the render runs: each planted foot stays planted, each held prop stays in its hand, a prop that changes hands changes holder, and tracks continue through the cuts.
+
+When the vocabulary refuses a composition, such as a reach the body cannot make from where it stands, the refusal names the cause. The agent fixes that cause, often the blocking or the action before, instead of placing the body by hand.
+
+## The same frames every time
+
+The film is computed from the code, so it plays the same way every time. A defect is found on a still, fixed at its cause, and computed again; the repair is then compared at the same second and camera. Nothing changes between runs by chance.
+
+Variation is explicit. A seed changes the detail of a performance, such as where each step falls, without changing what happens. A performer's proficiency changes timing, path and balance. A different body performs the same code at its own scale. Each [scene study](/scenes/) also plays other takes of its composition, each changing one such choice.
+
+## Why simple forms
+
+People are the polygon man and objects are simple shapes because the motion, the contacts and the timing are what the video model cannot decide by itself. The appearance is supplied later: by reference images and a written description for a generated film, or by detail options on the same entities for a film rendered directly. The motion is accepted on the simple forms first, so adding detail does not change it.

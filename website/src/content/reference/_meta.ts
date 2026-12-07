@@ -2,8 +2,9 @@ import type { MetaRecord } from "nextra";
 
 /**
  * The reference's pages, for a developer or a coding agent that writes against
- * the packages, in the order its sidebar lists them: the pages, the catalogues
- * of what a film is composed from, and the API documents.
+ * the packages, in the order its sidebar lists them: the pages, then the API
+ * documents and the example productions. The catalogues of what a film is
+ * composed from are in the gallery, a tree of its own.
  */
 const meta: MetaRecord = {
   index: "Overview",
@@ -11,12 +12,6 @@ const meta: MetaRecord = {
   cli: "CLI",
   evidence: "Evidence configuration",
   motion: "Motion API",
-
-  "-- catalogues": { type: "separator", title: "Catalogues" },
-  "gallery-overview": { title: "Gallery", href: "/gallery/" },
-  "motions-catalogue": { title: "Motions", href: "/motions/" },
-  "archetypes-catalogue": { title: "Archetypes", href: "/archetypes/" },
-  "scene-studies": { title: "Scene studies", href: "/scenes/" },
 
   "-- appendix": { type: "separator", title: "Appendix" },
   // Static TypeDoc pages, not a route of this app: a full address, which

@@ -1,0 +1,51 @@
+---
+title: Several films
+---
+
+# Several films
+
+A workspace is one folder that holds several productions. They share one copy of the agent's instructions, one set of package versions, and libraries of their own code. Use a workspace when you make more than one film.
+
+## Create a workspace
+
+```bash
+npx automovie create my-studio --workspace
+cd my-studio
+pnpm install
+```
+
+The workspace starts with no production. Add one at the workspace's root:
+
+```bash
+pnpm automovie add shorts/first-short
+pnpm install
+```
+
+`add` writes the production into `movies/shorts/first-short`. The second `pnpm install` links it into the workspace.
+
+## Shorts and series
+
+The folder a production sits in decides how its screenplay is written:
+
+| Folder | Route | Layers |
+| --- | --- | --- |
+| `movies/shorts/<name>` | Short | Brief, then screenplay |
+| `movies/series/<name>` | Long | Settings, treatments, scripts, then screenplay |
+
+Use the long route when causes, setups and payoffs span many scenes or episodes. Use the short route for a film of a few minutes whose events fit in one screenplay, including several shorts that share a world. [How the agent writes](/docs/screenplay/writing) describes both routes.
+
+## What the workspace holds
+
+| Path | Holds |
+| --- | --- |
+| `AGENTS.md`, `.agents/skills/` | The instructions every production follows |
+| `movies/shorts/<name>` | A short production |
+| `movies/series/<name>` | A series production |
+| `packages/<name>` | Libraries of the workspace's own code that several productions import |
+| `pnpm-workspace.yaml` | The workspace's members and the package versions they share |
+
+## Where commands run
+
+Open the workspace's root folder in your coding agent, so it reads the shared `AGENTS.md`. Each production's own commands, such as `pnpm run dev`, run in its own folder.
+
+At the root, `pnpm lint`, `pnpm run evidence` and `pnpm test` check every production together. `pnpm --filter <name> <script>` runs one production's script, where `<name>` is the `name` in its `package.json`.

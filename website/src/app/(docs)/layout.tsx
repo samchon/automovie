@@ -15,18 +15,16 @@ const COLUMNS: readonly {
     links: [
       { label: "Introduction", href: `${SITE_BASE}/docs/` },
       { label: "Setup", href: `${SITE_BASE}/docs/setup/` },
-      {
-        label: "Evidence graph",
-        href: `${SITE_BASE}/docs/screenplay/evidence-graph/`,
-      },
+      { label: "How it works", href: `${SITE_BASE}/docs/how-it-works/` },
+      { label: "Evidence", href: `${SITE_BASE}/docs/screenplay/evidence/` },
       { label: "Reference", href: `${SITE_BASE}/reference/` },
       { label: "API", href: `${SITE_BASE}/api/` },
     ],
   },
   {
-    title: "Catalogues",
+    title: "Gallery",
     links: [
-      { label: "Gallery", href: `${SITE_BASE}/gallery/` },
+      { label: "Overview", href: `${SITE_BASE}/gallery/` },
       { label: "Scene studies", href: `${SITE_BASE}/scenes/` },
       { label: "Motions", href: `${SITE_BASE}/motions/` },
       { label: "Archetypes", href: `${SITE_BASE}/archetypes/` },
