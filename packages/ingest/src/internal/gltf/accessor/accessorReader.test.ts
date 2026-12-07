@@ -61,4 +61,54 @@ describe("accessorReader", (): void => {
     });
     assert.throws(() => accessorReader(source, 2, "joints"), { message: "accessors[2] must be an object." });
   });
+
+  test("resolves accessor metadata once at preparation and preserves signed -0 on FLOAT reads", (): void => {
+    const raw: Uint8Array = new Uint8Array(16);
+    const view: DataView = new DataView(raw.buffer);
+    view.setFloat32(0, -0, true);
+    view.setFloat32(4, +0, true);
+    view.setFloat32(8, -1.75, true);
+    view.setFloat32(12, 3.5, true);
+
+    const counts: { accessors: number; bufferViews: number; payloads: number } = {
+      accessors: 0,
+      bufferViews: 0,
+      payloads: 0,
+    };
+    const accessors = [{ bufferView: 0, componentType: 5126, type: "VEC2", count: 2 }];
+    const bufferViews = [{ buffer: 0, byteLength: 16 }];
+    const payloads = [raw];
+    const source: IAccessorSource = {
+      get accessors(): readonly unknown[] {
+        ++counts.accessors;
+        return accessors;
+      },
+      get bufferViews(): readonly unknown[] {
+        ++counts.bufferViews;
+        return bufferViews;
+      },
+      get payloads(): readonly Uint8Array[] {
+        ++counts.payloads;
+        return payloads;
+      },
+    };
+
+    const read = accessorReader(source, 0, "positions");
+    const prepared = { ...counts };
+    assert.deepEqual(prepared, { accessors: 1, bufferViews: 1, payloads: 1 });
+
+    // Repeated, reversed, and shuffled reads touch only the bound DataView (zero metadata re-reads).
+    for (const [el, comp, expected] of [
+      [0, 0, -0],
+      [0, 1, +0],
+      [1, 0, -1.75],
+      [1, 1, 3.5],
+      [1, 1, 3.5],
+      [0, 0, -0],
+      [0, 1, +0],
+    ] as const) {
+      assert.ok(Object.is(read(el, comp), expected), `(${el},${comp}) expected ${expected}`);
+    }
+    assert.deepEqual(counts, prepared);
+  });
 });

@@ -93,3 +93,44 @@ test("rounds a very short decimated source down to zero output frames", (): void
     new Float32Array(0),
   );
 });
+
+test("matches the 2x polyphase fast path bit-exactly against the general resampling path across the reach boundary", (): void => {
+  // With ZERO_CROSSINGS = 32 and ROLLOFF = 0.9, reach = ceil(32 / 0.9) = 36, so
+  // 2 * reach = 72 is the exact seam where source.length > 72 selects the 2x polyphase fast path.
+  const generalSource: Float32Array = new Float32Array(72);
+  const fastSource: Float32Array = new Float32Array(73);
+  for (let i: number = 0; i < 36; ++i) {
+    // Support strictly inside [0, 35] ensures index 72 never enters the convolution window for output [0..143],
+    // while exercising mixed signs, fractional magnitudes, and both even/odd output phases.
+    const value: number = Math.fround(
+      Math.sin((i + 1) * 0.7) * 0.6 + (i % 3 === 0 ? -0.25 : 0.125),
+    );
+    generalSource[i] = value;
+    fastSource[i] = value;
+  }
+  const generalSnapshot: Float32Array = generalSource.slice();
+  const fastSnapshot: Float32Array = fastSource.slice();
+
+  const generalOut: Float32Array = resampleProductionAudio(generalSource, 24_000, 48_000);
+  const fastOut: Float32Array = resampleProductionAudio(fastSource, 24_000, 48_000);
+  assert.equal(generalOut.length, 144);
+  assert.equal(fastOut.length, 146);
+  for (let i: number = 0; i < generalOut.length; ++i)
+    assert.ok(
+      Object.is(fastOut[i], generalOut[i]),
+      `sample ${i}: fast=${fastOut[i]} vs general=${generalOut[i]}`,
+    );
+
+  // Neither path mutates the caller's source buffer.
+  assert.deepEqual(generalSource, generalSnapshot);
+  assert.deepEqual(fastSource, fastSnapshot);
+
+  // Downsampling (2:1) and fractional upsampling (44.1 -> 48 kHz) preserve interior DC gain = 1.
+  const dc: Float32Array = new Float32Array(300).fill(0.5);
+  const down: Float32Array = resampleProductionAudio(dc, 48_000, 24_000);
+  const frac: Float32Array = resampleProductionAudio(dc, 44_100, 48_000);
+  assert.equal(down.length, 150);
+  assert.equal(frac.length, Math.round((300 * 48_000) / 44_100));
+  assert.ok(nclose(down[75]!, 0.5, 1e-4), `down interior DC=${down[75]}`);
+  assert.ok(nclose(frac[160]!, 0.5, 1e-4), `frac interior DC=${frac[160]}`);
+});

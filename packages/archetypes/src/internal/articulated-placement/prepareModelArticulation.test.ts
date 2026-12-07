@@ -86,3 +86,58 @@ test("refuses a follower whose leader is no articulation of the model", (): void
   });
   assert.throws(() => model.project(new Map()), { kind: "articulation", axis: "lever", value: "grip" });
 });
+
+test("indexes rest affordances only at preparation and keeps interleaved projections memoized and isolated", (): void => {
+  let affordanceReads: number = 0;
+  const rawAffordances: readonly IAutoMovieAffordance[] = [CRANK, LEVER, PEDAL, GRIP];
+  const rest: Parameters<typeof prepareModelArticulation>[1] = {
+    parts: [],
+    get affordances(): IAutoMovieAffordance[] {
+      ++affordanceReads;
+      return [...rawAffordances];
+    },
+  };
+  const prepared = prepareModelArticulation("rig", rest);
+  const preparedReads: number = affordanceReads;
+  assert.ok(preparedReads > 0);
+
+  const states: readonly ReadonlyMap<string, number>[] = [
+    new Map([["crank", 90]]),
+    new Map(),
+    new Map([["crank", 45], ["pedal", 0.25]]),
+    new Map([["crank", 120]]),
+  ];
+  const interleaved: readonly ReadonlyMap<string, number>[] = [
+    ...states,
+    ...states,
+    ...[...states].reverse(),
+    states[2]!,
+    states[0]!,
+  ];
+  for (const state of interleaved) {
+    const projected = prepared.project(state);
+    // Repeated motion(place) queries in one projection return the memoized frame motion identity.
+    for (let place: number = 0; place < rawAffordances.length; ++place)
+      assert.equal(projected.motion(place), projected.motion(place));
+  }
+  // Work-count guard: zero reads of rest.affordances during projection sampling.
+  assert.equal(affordanceReads, preparedReads);
+
+  // Bit-exact parity (including signed zero) against a fresh preparation for every state.
+  for (const state of states) {
+    const cached = prepared.project(state);
+    const fresh = prepareModelArticulation("rig", { parts: [], affordances: [...rawAffordances] }).project(state);
+    assert.deepEqual([...cached.travels], [...fresh.travels]);
+    for (let place: number = 0; place < rawAffordances.length; ++place) {
+      const a = cached.motion(place);
+      const b = fresh.motion(place);
+      assert.ok(Object.is(a.translation.x, b.translation.x));
+      assert.ok(Object.is(a.translation.y, b.translation.y));
+      assert.ok(Object.is(a.translation.z, b.translation.z));
+      assert.ok(Object.is(a.rotation.x, b.rotation.x));
+      assert.ok(Object.is(a.rotation.y, b.rotation.y));
+      assert.ok(Object.is(a.rotation.z, b.rotation.z));
+      assert.ok(Object.is(a.rotation.w, b.rotation.w));
+    }
+  }
+});

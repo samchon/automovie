@@ -40,3 +40,29 @@ test("refuses a lattice past a million samples, with the advice it is given", ()
     fix: "widen the paths",
   });
 });
+
+test("reuses every coarse vertex bit-exactly across multi-level non-square refinement without re-evaluating any coordinate", (): void => {
+  const seen: Set<string> = new Set();
+  const origin = { x: 2, y: 0, z: -4 };
+  const surface = ({ x, z }: { x: number; z: number }): number => 0.25 * x * z + 0.1 * x - 0.05 * z;
+  const field = bakeTerrainHeight("non-square", origin, { width: 12, depth: 6 }, 4, 0.05, (point) => {
+    const key: string = `${point.x},${point.z}`;
+    assert.equal(seen.has(key), false, `duplicate height evaluation at (${key})`);
+    seen.add(key);
+    return surface(point);
+  });
+  // Initial cells: 3x2 (spacing 4x3). Error is 0.25 * sx * sz / 4 = sx*sz/16:
+  // level 0: 12/16=0.75 > 0.05; level 1: 3/16=0.1875 > 0.05; level 2: 0.75/16=0.046875 <= 0.05.
+  assert.equal(field.columns, 13);
+  assert.equal(field.rows, 9);
+  assert.equal(seen.size, field.columns * field.rows);
+  for (let row: number = 0; row < field.rows; ++row)
+    for (let column: number = 0; column < field.columns; ++column) {
+      const actual: number = field.samples[row * field.columns + column]!;
+      const expected: number = surface({
+        x: origin.x + column * field.spacingX,
+        z: origin.z + row * field.spacingZ,
+      });
+      assert.ok(Object.is(actual, expected), `row ${row} col ${column}: ${actual} vs ${expected}`);
+    }
+});

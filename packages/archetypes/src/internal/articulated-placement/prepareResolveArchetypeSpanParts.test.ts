@@ -80,3 +80,55 @@ test("refuses a repeated line, a line without its cylinder part, and a cycle of 
   const resolve = prepareResolveArchetypeSpanParts("rig", [line("a", "b"), line("b", "a")], cyclic);
   assert.throws(() => resolve(cyclic, () => state({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 })), { axis: "span" });
 });
+
+test("compiles topological span order once in O(N) without re-reading rest parts or mutating caller arrays", (): void => {
+  const depth: number = 24;
+  const rawParts: IAutoMovieModelPart[] = [
+    cylinder("anchor"),
+    ...Array.from({ length: depth }, (_: unknown, i: number): IAutoMovieModelPart => cylinder(`span-${i}`)),
+  ];
+  // Declare spans in reverse dependency order to force full topological sorting at preparation.
+  const spans: AutoMovieArchetypeSpan.ISpan[] = Array.from(
+    { length: depth },
+    (_: unknown, i: number): AutoMovieArchetypeSpan.ISpan => {
+      const k: number = depth - 1 - i;
+      return line(`span-${k}`, k === 0 ? "anchor" : `span-${k - 1}`);
+    },
+  );
+  let restReads: number = 0;
+  const countedRest: readonly IAutoMovieModelPart[] = new Proxy(rawParts, {
+    get(target: IAutoMovieModelPart[], prop: string | symbol, receiver: unknown): unknown {
+      if (typeof prop === "string" && /^\d+$/u.test(prop)) ++restReads;
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+
+  const resolve = prepareResolveArchetypeSpanParts("chain", spans, countedRest);
+  const preparedReads: number = restReads;
+  assert.ok(preparedReads > 0);
+
+  const callerParts: IAutoMovieModelPart[] = rawParts.map((p) => ({ ...p }));
+  const snapshot: IAutoMovieModelPart[] = structuredClone(callerParts);
+  const expectedOrder: string[] = Array.from({ length: depth }, (_: unknown, i: number): string => `span-${i}`);
+
+  for (const height of [2, 0.5, 4]) {
+    const visited: string[] = [];
+    const result = resolve(callerParts, (span) => {
+      visited.push(span.id);
+      return state({ x: 0, y: 0, z: 0 }, { x: 0, y: height, z: 0 });
+    });
+    // Exact O(N) single visit per span in topological order.
+    assert.deepEqual(visited, expectedOrder);
+    assert.equal(result.states.length, depth);
+    // Unaffected anchor part keeps its reference; callerParts is never mutated.
+    assert.equal(result.parts[0], callerParts[0]);
+    assert.deepEqual(callerParts, snapshot);
+    for (let i: number = 0; i < depth; ++i) {
+      const rebuilt = result.parts[i + 1]!;
+      assert.ok(rebuilt.geometry.type === "primitive" && rebuilt.geometry.shape.type === "cylinder");
+      assert.equal(rebuilt.geometry.shape.height, height);
+    }
+  }
+  // Work-count guard: rest parts are read zero times during repeated resolves.
+  assert.equal(restReads, preparedReads);
+});

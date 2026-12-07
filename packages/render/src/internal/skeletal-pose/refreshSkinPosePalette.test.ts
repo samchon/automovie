@@ -71,4 +71,37 @@ describe("refreshSkinPosePalette", (): void => {
     assert.equal(pose.palette[1 * SKIN_JOINT_STRIDE + 19], 1);
     assert.equal(pose.paletteMethod, "dual-quaternion");
   });
+
+  test("reuses palette and matrix buffers and ignores movement on unweighted bones", (): void => {
+    const { pose, last } = rigged();
+    const used: Int32Array = Int32Array.of(2);
+    refreshSkinPosePalette(pose, used);
+    const paletteBuffer: Float64Array = pose.palette;
+    const matricesBuffer: Float64Array = pose.matrices;
+    const sentinel = { attribute: new THREE.Float32BufferAttribute([0, 0, 0], 3), version: 0 };
+    pose.posePosition = sentinel;
+    pose.enclosure = true;
+
+    // Move unweighted bones 0 and 1: weighted slot 2 did not change, so cache stays valid and buffers stay reused.
+    pose.mesh.skeleton.bones[0]!.position.set(10, 20, 30);
+    pose.mesh.skeleton.bones[0]!.updateMatrixWorld(true);
+    pose.mesh.skeleton.bones[1]!.position.set(-5, 7, 9);
+    pose.mesh.skeleton.bones[1]!.updateMatrixWorld(true);
+    refreshSkinPosePalette(pose, used);
+    assert.equal(pose.palette, paletteBuffer);
+    assert.equal(pose.matrices, matricesBuffer);
+    assert.equal(pose.posePosition, sentinel);
+    assert.equal(pose.enclosure, true);
+    assert.equal(pose.palette[0 * SKIN_JOINT_STRIDE + 12], 0);
+    assert.equal(pose.palette[1 * SKIN_JOINT_STRIDE + 12], 0);
+
+    // Moving the weighted bone reuses the exact same buffers while invalidating posePosition and enclosure.
+    last.position.x = 7.5;
+    last.updateMatrixWorld(true);
+    refreshSkinPosePalette(pose, used);
+    assert.equal(pose.palette, paletteBuffer);
+    assert.equal(pose.matrices, matricesBuffer);
+    assert.equal(jointX(pose, 2), 7.5);
+    assert.deepEqual([pose.posePosition, pose.enclosure], [null, undefined]);
+  });
 });

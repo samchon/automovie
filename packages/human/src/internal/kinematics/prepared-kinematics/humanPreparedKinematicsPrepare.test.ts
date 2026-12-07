@@ -135,6 +135,99 @@ test("prepares the joint frames once and none while sampling in any order", () =
   assert.equal(repeated.directions.reads, once * (1 + poses.length));
 });
 
+test("invalidates and reuses coupled shoulder-lift, forearm-hand twist, and jaw-translation caches bit-exactly", () => {
+  const fixture = coupledBody(0.001);
+  const armAndJaw = fixture.prepared.select(["leftHand", "leftScapula", "jaw"]);
+
+  function assertBitExactAgainstFresh(pose: IAutoMovieHumanPose): IAutoMovieHumanPoseProjection {
+    const actual: IAutoMovieHumanPoseProjection = fixture.prepared.evaluate(pose, true, armAndJaw);
+    const fresh = coupledBody(0.001);
+    const expected: IAutoMovieHumanPoseProjection = fresh.prepared.evaluate(
+      pose,
+      true,
+      fresh.prepared.select(["leftHand", "leftScapula", "jaw"]),
+    );
+    assert.deepEqual(actual.clamped, expected.clamped);
+    assert.equal(actual.posed.length, expected.posed.length);
+    for (let i: number = 0; i < actual.posed.length; ++i) {
+      const a = actual.posed[i]!;
+      const e = expected.posed[i]!;
+      assert.equal(a.bone, e.bone);
+      for (let k: number = 0; k < 3; ++k)
+        assert.ok(Object.is(a.position[k], e.position[k]), `${a.bone}.position[${k}]`);
+      for (let k: number = 0; k < 4; ++k)
+        assert.ok(Object.is(a.rotation[k], e.rotation[k]), `${a.bone}.rotation[${k}]`);
+    }
+    return actual;
+  }
+
+  // Initial evaluation populates cache for all ancestors of leftHand, leftScapula, and jaw.
+  assertBitExactAgainstFresh({});
+  const initialReads: number = fixture.turns.reads.length;
+  assert.ok(initialReads > 0);
+
+  // Repeated empty pose hits local+world caches with zero turn rebinds.
+  assertBitExactAgainstFresh({});
+  assert.equal(fixture.turns.reads.length, initialReads);
+
+  // Elevating leftUpperArm past SETTING (30 deg) activates scapulohumeral lift and scapula return quaternion.
+  const liftedPose: IAutoMovieHumanPose = {
+    arms: { left: { shoulder: { abduction: 90 } }, right: {} },
+  };
+  const lifted = assertBitExactAgainstFresh(liftedPose);
+  const afterLift: number = fixture.turns.reads.length;
+  assert.ok(afterLift > initialReads);
+  // Repeating lifted pose hits cache (sameBack matches componentwise) with zero extra turn reads.
+  assertBitExactAgainstFresh({ arms: { left: { shoulder: { abduction: 90 } }, right: {} } });
+  assert.equal(fixture.turns.reads.length, afterLift);
+
+  // Forearm pronation couples into leftHand via handTwist even when wrist channels are zero.
+  const pronatedPose: IAutoMovieHumanPose = {
+    arms: { left: { shoulder: { abduction: 90 }, forearm: { pronation: 45 } }, right: {} },
+  };
+  const pronated = assertBitExactAgainstFresh(pronatedPose);
+  const afterPronation: number = fixture.turns.reads.length;
+  assert.deepEqual(
+    fixture.turns.reads.slice(afterLift),
+    ["leftLowerArm", "leftHand"],
+    "only forearm and coupled hand rebind when shoulder stays unchanged",
+  );
+  // Hand rotation must change under forearm pronation.
+  assert.notDeepEqual(
+    pronated.posed.find((p) => p.bone === "leftHand")!.rotation,
+    lifted.posed.find((p) => p.bone === "leftHand")!.rotation,
+  );
+  // Repeating pronated pose does zero turn reads.
+  assertBitExactAgainstFresh({
+    arms: { left: { shoulder: { abduction: 90 }, forearm: { pronation: 45 } }, right: {} },
+  });
+  assert.equal(fixture.turns.reads.length, afterPronation);
+
+  // Jaw protrusion/lateral excursion shifts jaw translation without changing rotation.
+  const jawRestPos = pronated.posed.find((p) => p.bone === "jaw")!.position;
+  const jawMoved = assertBitExactAgainstFresh({
+    arms: { left: { shoulder: { abduction: 90 }, forearm: { pronation: 45 } }, right: {} },
+    head: { jaw: { protrusion: 6, lateralExcursion: -4 } },
+  });
+  assert.deepEqual(
+    fixture.turns.reads.slice(afterPronation),
+    ["jaw"],
+    "only jaw rebinds when only jaw translation changes",
+  );
+  const jawShiftedPos = jawMoved.posed.find((p) => p.bone === "jaw")!.position;
+  near(
+    [
+      jawShiftedPos[0] - jawRestPos[0],
+      jawShiftedPos[1] - jawRestPos[1],
+      jawShiftedPos[2] - jawRestPos[2],
+    ],
+    [0.006, 0, -0.004],
+  );
+
+  // Returning to rest invalidates shoulder lift, handTwist, and jaw translation cleanly with zero stale leakage.
+  assertBitExactAgainstFresh({});
+});
+
 /** One sampled pose with its optional bone selection. */
 type IRead = [
   IAutoMovieHumanPose,
@@ -156,6 +249,43 @@ function body(scale: number): IFixture {
     joint("spine", "hips", [100, 1100, 200], [100, 1300, 200], directions),
     joint("chest", "spine", [100, 1300, 200], [100, 1450, 200], directions),
     joint("leftUpperLeg", "hips", [100, 900, 300], [100, 500, 300], directions),
+  ];
+  const turns: ObservedTurns = new ObservedTurns(
+    joints.map(({ bone }): [string, AutoMovieQuaternionTuple] => [bone, [0, 0, 0, 1]]),
+  );
+  const neutral: IAutoMovieHumanNeutral.IOutput = {
+    joints,
+    turns,
+    resting: new Map(),
+    forearms: new Map(),
+  };
+  return {
+    prepared: humanPreparedKinematicsPrepare(joints, neutral, scale, 1),
+    turns,
+    joints,
+    neutral,
+    directions,
+  };
+}
+
+/** Fixture including shoulder/scapula/arm/hand and head/jaw chains for coupled cache checks. */
+function coupledBody(scale: number): IFixture {
+  const directions: { reads: number } = { reads: 0 };
+  const joints: IAutoMovieHumanJointCentres.IJoint[] = [
+    joint("hips", null, [0, 1000, 0], [0, 1100, 0], directions),
+    joint("spine", "hips", [0, 1100, 0], [0, 1250, 0], directions),
+    joint("chest", "spine", [0, 1250, 0], [0, 1450, 0], directions),
+    joint("neck", "chest", [0, 1450, 0], [0, 1550, 0], directions),
+    joint("head", "neck", [0, 1550, 0], [0, 1700, 0], directions),
+    joint("jaw", "head", [40, 1580, 0], [90, 1540, 0], directions),
+    joint("leftShoulder", "chest", [0, 1420, 60], [0, 1420, 180], directions),
+    joint("leftScapula", "leftShoulder", [-20, 1400, 120], [-20, 1320, 120], directions),
+    joint("leftUpperArm", "leftShoulder", [0, 1420, 180], [0, 1120, 180], directions),
+    joint("leftLowerArm", "leftUpperArm", [0, 1120, 180], [0, 860, 180], directions),
+    joint("leftHand", "leftLowerArm", [0, 860, 180], [0, 760, 180], directions),
+    joint("leftIndexProximal", "leftHand", [30, 770, 180], [30, 720, 180], directions),
+    joint("leftMiddleProximal", "leftHand", [0, 765, 180], [0, 710, 180], directions),
+    joint("leftLittleProximal", "leftHand", [-30, 775, 180], [-30, 730, 180], directions),
   ];
   const turns: ObservedTurns = new ObservedTurns(
     joints.map(({ bone }): [string, AutoMovieQuaternionTuple] => [bone, [0, 0, 0, 1]]),

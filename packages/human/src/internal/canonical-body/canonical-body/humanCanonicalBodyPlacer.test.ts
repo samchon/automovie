@@ -1,8 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieHumanCanonicalBody, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
 
+import { F_SMALL } from "../../../../../../test/src/support/people/F_SMALL";
 import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { humanCanonicalBodyPlace } from "./humanCanonicalBodyPlace";
 import { humanCanonicalBodyPlacer } from "./humanCanonicalBodyPlacer";
 import { humanCanonicalBodyPrepare } from "./humanCanonicalBodyPrepare";
 import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
@@ -68,5 +70,88 @@ describe("humanCanonicalBodyPlacer", () => {
     const bent: IAutoMoviePose = { ...rest, joints: [{ bone: "rightUpperLeg", flexion: 40, abduction: 10, twist: null }] };
     place(rest);
     assert.deepEqual(place(bent), humanCanonicalBodyPlacer(body)(bent));
+  });
+
+  test("reads body joints and skeleton only during preparation and matches one-shot placement bit-exactly across interleaved bodies", () => {
+    const counts: { joints: number; skeleton: number } = { joints: 0, skeleton: 0 };
+    const countedBody: IAutoMovieHumanCanonicalBody.IBody = {
+      ...body,
+      get joints(): IAutoMovieHumanCanonicalBody.IBody["joints"] {
+        ++counts.joints;
+        return body.joints;
+      },
+      get skeleton(): IAutoMovieHumanCanonicalBody.IBody["skeleton"] {
+        ++counts.skeleton;
+        return body.skeleton;
+      },
+    };
+    const smallBody: IAutoMovieHumanCanonicalBody.IBody = humanCanonicalBodyPrepare(F_SMALL.params, {
+      id: "f-small",
+      mass: F_SMALL.mass,
+    });
+    const placeA = humanCanonicalBodyPlacer(countedBody);
+    const placeB = humanCanonicalBodyPlacer(smallBody);
+    const preparedCounts: { joints: number; skeleton: number } = { ...counts };
+    assert.ok(preparedCounts.joints > 0 && preparedCounts.skeleton > 0);
+
+    const poses: readonly IAutoMoviePose[] = [
+      rest,
+      {
+        ...rest,
+        root: {
+          translation: { x: -0, y: 0.25, z: -0.5 },
+          rotation: { x: 0, y: 0.6, z: 0, w: 0.8 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        joints: [
+          { bone: "leftUpperArm", flexion: 45, abduction: 15, twist: null },
+          { bone: "rightLowerLeg", flexion: 60, abduction: null, twist: null },
+        ],
+      },
+      {
+        ...rest,
+        joints: [{ bone: "spine", flexion: 12, abduction: -4, twist: 8 }],
+      },
+    ];
+    const order: readonly IAutoMoviePose[] = [
+      ...poses,
+      ...poses,
+      ...[...poses].reverse(),
+      poses[1]!,
+      poses[0]!,
+      poses[2]!,
+    ];
+    for (const sample of order) {
+      const a: IAutoMovieHumanCanonicalBody.IPlacement[] = placeA(sample);
+      const b: IAutoMovieHumanCanonicalBody.IPlacement[] = placeB(sample);
+      assert.equal(a.length, body.joints.length);
+      assert.equal(b.length, smallBody.joints.length);
+    }
+    // Work-count guard: zero reads of body.joints or body.skeleton during sampling.
+    assert.deepEqual(counts, preparedCounts);
+
+    // Bit-exact parity (including signed zero via Object.is) against fresh one-shot placement.
+    for (const sample of poses) {
+      const cached: IAutoMovieHumanCanonicalBody.IPlacement[] = placeA(sample);
+      const reference: IAutoMovieHumanCanonicalBody.IPlacement[] = humanCanonicalBodyPlace(body, sample);
+      assert.equal(cached.length, reference.length);
+      for (let i: number = 0; i < cached.length; ++i) {
+        const c = cached[i]!;
+        const r = reference[i]!;
+        assert.equal(c.bone, r.bone);
+        assert.ok(Object.is(c.position.x, r.position.x), `${c.bone}.position.x`);
+        assert.ok(Object.is(c.position.y, r.position.y), `${c.bone}.position.y`);
+        assert.ok(Object.is(c.position.z, r.position.z), `${c.bone}.position.z`);
+        assert.ok(Object.is(c.rotation.x, r.rotation.x), `${c.bone}.rotation.x`);
+        assert.ok(Object.is(c.rotation.y, r.rotation.y), `${c.bone}.rotation.y`);
+        assert.ok(Object.is(c.rotation.z, r.rotation.z), `${c.bone}.rotation.z`);
+        assert.ok(Object.is(c.rotation.w, r.rotation.w), `${c.bone}.rotation.w`);
+      }
+    }
+
+    // Controlled reproduction: one-shot humanCanonicalBodyPlace re-reads joints and skeleton every call.
+    humanCanonicalBodyPlace(countedBody, poses[1]!);
+    assert.ok(counts.joints > preparedCounts.joints);
+    assert.ok(counts.skeleton > preparedCounts.skeleton);
   });
 });

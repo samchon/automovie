@@ -43,4 +43,50 @@ describe("prepareRecoveryMeshIncidence", (): void => {
       ],
     );
   });
+
+  test("aliases signed -0 and +0 coordinates identically in a single O(V + T) pass into dense Int32Array canon", (): void => {
+    const rawVertices: [number, number, number][] = [
+      [-0, 0, -0],
+      [1, -0, 0],
+      [0, 1, -0],
+      [0, -0, 0],
+    ];
+    const rawTriangles: [number, number, number][] = [
+      [0, 1, 2],
+      [3, 2, 1],
+    ];
+    let vertexReads: number = 0;
+    let triangleReads: number = 0;
+    const countedVertices: [number, number, number][] = new Proxy(rawVertices, {
+      get(target: [number, number, number][], prop: string | symbol, receiver: unknown): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++vertexReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const countedTriangles: [number, number, number][] = new Proxy(rawTriangles, {
+      get(target: [number, number, number][], prop: string | symbol, receiver: unknown): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++triangleReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+
+    const aliased = prepareRecoveryMeshIncidence(
+      { triangles: countedTriangles, exactCoordinateAliases: true },
+      countedVertices,
+    );
+    assert.ok(aliased.canon instanceof Int32Array);
+    assert.deepEqual([...aliased.canon], [0, 1, 2, 0]);
+    assert.deepEqual(aliased.vertexFaces.get(0), new Set([0, 1]));
+    assert.equal(aliased.vertexFaces.has(3), false);
+    // Single-pass work-count guard: each vertex and each triangle visited once.
+    assert.equal(vertexReads, rawVertices.length);
+    assert.equal(triangleReads, rawTriangles.length);
+
+    const separate = prepareRecoveryMeshIncidence(
+      { triangles: rawTriangles, exactCoordinateAliases: false },
+      rawVertices,
+    );
+    assert.deepEqual([...separate.canon], [0, 1, 2, 3]);
+    assert.equal(separate.aliases.size, 0);
+  });
 });

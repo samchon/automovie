@@ -98,4 +98,86 @@ describe("prepareHumanPolygonPose", (): void => {
     assert.throws((): void => apply({ posed: [chest] }), /Missing polygon placement: head/u);
     assert.deepEqual(headTarget.position.toArray(), [0, 0, 0]);
   });
+
+  test("reads bindings and opening only at preparation on ordered samples and matches the shuffled fallback bit-exactly", (): void => {
+    let bindingGets: number = 0;
+    let bindingIterates: number = 0;
+    let openingKeys: number = 0;
+
+    class CountingBindings extends Map<string, readonly THREE.Object3D[]> {
+      public override get(key: string): readonly THREE.Object3D[] | undefined {
+        ++bindingGets;
+        return super.get(key);
+      }
+
+      public override [Symbol.iterator]() {
+        ++bindingIterates;
+        return super[Symbol.iterator]();
+      }
+    }
+
+    class CountingOpening extends Map<string, IAutoMovieHumanBonePlacement> {
+      public override keys() {
+        ++openingKeys;
+        return super.keys();
+      }
+    }
+
+    const drawing: THREE.Group = new THREE.Group();
+    const surface: THREE.Group = new THREE.Group();
+    const chestTarget: THREE.Group = new THREE.Group();
+    const headTarget: THREE.Group = new THREE.Group();
+    drawing.add(chestTarget, surface);
+    surface.add(headTarget);
+    const required: string[] = ["chest", "head"];
+    const bindings: CountingBindings = new CountingBindings([
+      ["chest", [chestTarget]],
+      ["head", [headTarget]],
+    ]);
+    const opening: CountingOpening = new CountingOpening(
+      indexHumanPolygonPose([chest, head], required),
+    );
+    const apply = prepareHumanPolygonPose(drawing, bindings, required, opening, 2);
+    const preparedGets: number = bindingGets;
+    const preparedIterates: number = bindingIterates;
+    const preparedKeys: number = openingKeys;
+    assert.equal(preparedGets, 2);
+    assert.equal(preparedIterates, 0);
+    assert.equal(preparedKeys, 1);
+
+    const reference: IBound = bind();
+    const samples: readonly { posed: IAutoMovieHumanBonePlacement[]; compression: number }[] = [
+      { posed: [{ bone: "chest", position: [-0, 2, 3], rotation: [0, 0, Math.SQRT1_2, Math.SQRT1_2] }, head], compression: 0.75 },
+      { posed: [chest, { bone: "head", position: [0.5, 4.25, -0.5], rotation: [0, 0, 0, 1] }], compression: 0 },
+      { posed: [chest, { bone: "head", position: [-0, -0, 0], rotation: [0, 0, 0, 1] }], compression: 1.5 },
+    ];
+    for (const sample of [...samples, ...samples, ...[...samples].reverse()]) {
+      apply(sample);
+      // Compare against shuffled fallback on an independent drawing.
+      reference.apply({ posed: [sample.posed[1]!, sample.posed[0]!], compression: sample.compression });
+      for (const [a, b] of [
+        [chestTarget, reference.chestTarget],
+        [headTarget, reference.headTarget],
+      ] as const) {
+        assert.ok(Object.is(a.position.x, b.position.x));
+        assert.ok(Object.is(a.position.y, b.position.y));
+        assert.ok(Object.is(a.position.z, b.position.z));
+        assert.ok(Object.is(a.quaternion.x, b.quaternion.x));
+        assert.ok(Object.is(a.quaternion.y, b.quaternion.y));
+        assert.ok(Object.is(a.quaternion.z, b.quaternion.z));
+        assert.ok(Object.is(a.quaternion.w, b.quaternion.w));
+        assert.ok(Object.is(a.scale.x, b.scale.x));
+        assert.ok(Object.is(a.scale.y, b.scale.y));
+        assert.ok(Object.is(a.scale.z, b.scale.z));
+      }
+    }
+    // Work-count guard: ordered playback never re-reads bindings or opening.
+    assert.equal(bindingGets, preparedGets);
+    assert.equal(bindingIterates, preparedIterates);
+    assert.equal(openingKeys, preparedKeys);
+
+    // Controlled reproduction: a shuffled sample falls back to iterating bindings.
+    apply({ posed: [head, chest] });
+    assert.equal(bindingIterates, preparedIterates + 1);
+  });
 });

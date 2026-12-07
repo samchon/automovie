@@ -196,4 +196,67 @@ describe("buildInstancedPolygonActors", (): void => {
       drawing.dispose();
     }
   });
+
+  test("reads opening geometry only at build time and incurs zero page swaps while oscillating inside one page", (): void => {
+    const sampleDrawing = buildHumanPolygon(fixture);
+    const fullOrder: string[] = [...sampleDrawing.parts.keys()];
+    sampleDrawing.dispose();
+
+    const openingReads: { bones: number; posed: number } = { bones: 0, posed: 0 };
+    const countedOpening = {
+      get bones() {
+        ++openingReads.bones;
+        return fixture.bones;
+      },
+      get posed() {
+        ++openingReads.posed;
+        return fixture.posed;
+      },
+    };
+    const actors: IInstancedPolygonActorInput[] = [
+      {
+        id: "body-only",
+        geometryKey: "body-only",
+        opening: countedOpening,
+        track: buildActorTrack(0, 10, fullOrder, 24),
+        detailLevel: "body",
+      },
+      {
+        id: "full-detail",
+        geometryKey: "full-detail",
+        opening: countedOpening,
+        track: buildActorTrack(1, 10, fullOrder, 24),
+        detailLevel: "full",
+      },
+    ];
+    const batch = buildInstancedPolygonActors(actors, {
+      maxTextureSize: 256,
+      maxPageBytes: 12 * 1024,
+    });
+    const buildReads: { bones: number; posed: number } = { ...openingReads };
+    assert.ok(buildReads.bones > 0 && buildReads.posed > 0);
+    try {
+      assert.equal(batch.stats.drawCalls, 1);
+      assert.ok(batch.stats.pageCount > 1);
+      // Oscillating repeatedly within page 0 performs zero page swaps, zero opening reads, and zero CPU part writes.
+      for (const seconds of [0, 0.01, 0.02, 0.01, 0, 0.02, 0]) batch.update(seconds);
+      assert.equal(batch.stats.activePage, 0);
+      assert.equal(batch.stats.pageSwaps, 0);
+      assert.equal(batch.stats.cpuPartWrites, 0);
+      assert.deepEqual(openingReads, buildReads);
+
+      // Crossing to the last frame swaps once; oscillating at the end incurs zero further swaps.
+      batch.update(9 / 24);
+      const endPage: number = batch.stats.activePage;
+      const swapsAtEnd: number = batch.stats.pageSwaps;
+      assert.ok(endPage > 0 && swapsAtEnd === 1);
+      for (const seconds of [9 / 24, 9 / 24, 8.5 / 24, 9 / 24]) batch.update(seconds);
+      assert.equal(batch.stats.activePage, endPage);
+      assert.equal(batch.stats.pageSwaps, swapsAtEnd);
+      assert.equal(batch.stats.cpuPartWrites, 0);
+      assert.deepEqual(openingReads, buildReads);
+    } finally {
+      batch.dispose();
+    }
+  });
 });

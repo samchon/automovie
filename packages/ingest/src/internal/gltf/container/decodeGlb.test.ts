@@ -16,6 +16,10 @@ describe("decodeGlb", (): void => {
     assert.deepEqual(parsed.json, { version: 2 });
     assert.ok(parsed.bin);
     assert.deepEqual(Array.from(parsed.bin), [1, 3, 5, 7]);
+    // Zero-copy view invariant: BIN chunk is a direct subarray over the caller's backing ArrayBuffer.
+    assert.equal(parsed.bin.buffer, shifted.buffer);
+    assert.equal(parsed.bin.byteOffset, shifted.byteOffset + shifted.byteLength - binary.byteLength);
+    assert.equal(parsed.bin.byteLength, binary.byteLength);
     assert.deepEqual(decodeGlb(json, true), {
       format: "vrm",
       json: { version: 2 },

@@ -36,4 +36,30 @@ describe("prepareFormationSpacingOffset", (): void => {
     const point = { x: 10, y: 1, z: 5 };
     assert.notEqual(place(point), place(point));
   });
+
+  test("reuses a caller target bit-exactly without leaking private scratch across degenerate and interleaved reads", (): void => {
+    const forSpacing = prepareFormationSpacingOffset(anchor, 37.5);
+    const wide = forSpacing({ lateral: 2.5, depth: 1.75 });
+    const zero = forSpacing({ lateral: 0, depth: 0 });
+    const unit = forSpacing({ lateral: 1, depth: 1 });
+    const scratch: THREE.Vector3 = new THREE.Vector3(999, -999, 999);
+    const sequence = [
+      [wide, { x: 1100, y: -42.5, z: -850 }],
+      [zero, { x: 10, y: 1, z: 5 }],
+      [unit, { x: 10, y: 1, z: 5 }],
+      [wide, { x: 12.25, y: 3.5, z: 8.75 }],
+      [unit, { x: 7.5, y: -2, z: 14.25 }],
+      [zero, { x: -50, y: 10, z: 20 }],
+      [wide, { x: 1100, y: -42.5, z: -850 }],
+    ] as const;
+
+    for (const [place, point] of sequence) {
+      const allocated: THREE.Vector3 = place(point);
+      const reused: THREE.Vector3 = place(point, scratch);
+      assert.equal(reused, scratch, "must return the exact target Vector3 instance");
+      assert.ok(Object.is(reused.x, allocated.x), `x mismatch: ${reused.x} vs ${allocated.x}`);
+      assert.ok(Object.is(reused.y, allocated.y), `y mismatch: ${reused.y} vs ${allocated.y}`);
+      assert.ok(Object.is(reused.z, allocated.z), `z mismatch: ${reused.z} vs ${allocated.z}`);
+    }
+  });
 });
