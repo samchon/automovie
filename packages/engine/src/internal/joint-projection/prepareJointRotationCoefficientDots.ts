@@ -7,6 +7,7 @@ import { identity, multiply, prepareAxisAngle } from "../rotation/quaternion";
 import type { IProps } from "./IProps";
 import type { IFactor } from "./IFactor";
 import type { IFixed } from "./IFixed";
+import type { IJointRotationCoefficientReader } from "./IJointRotationCoefficientReader";
 import type { IVariant } from "./IVariant";
 
 function singleNonZeroIndex(c: IAutoMovieQuaternion): number {
@@ -42,27 +43,6 @@ function dotCoeff(
     lz * coeffs[off + 2]! +
     lw * coeffs[off + 3]!
   );
-}
-
-/**
- * Coefficient reader extended with a direct scalar bilinear matrix writer.
- */
-export interface IJointRotationCoefficientReader
-  extends IAutoMoviePrepareJointRotationCoefficientDots.IReader {
-  /**
-   * Write `[dot(C0, l), dot(C2, l), dot(C1, l), dot(C3, l)]` into `out[0..3]`
-   * for the reference pose's null-axis variant without closures or allocations.
-   */
-  fillMatrix(
-    flexion: number | null,
-    abduction: number | null,
-    twist: number | null,
-    lx: number,
-    ly: number,
-    lz: number,
-    lw: number,
-    out: Float64Array,
-  ): void;
 }
 
 /**

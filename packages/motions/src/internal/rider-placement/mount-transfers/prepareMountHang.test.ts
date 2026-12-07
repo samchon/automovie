@@ -104,6 +104,41 @@ const RIDE_OUT_F1_PARAMS: IAutoMovieHumanParameters = {
     bitragionCoronalArc: 358.7181942079085,
     cervicalArrowApexBehindTragion: 60.6,
     cervicalArrowApexBelowTragion: 61.19,
+    face: {
+      eyePair: {
+        left: {
+          palpebralFissureLength: 32.62735103563099,
+          palpebralFissureHeight: 10.710708242470588,
+        },
+        right: {
+          palpebralFissureLength: 32.68809425581976,
+          palpebralFissureHeight: 10.748003634718192,
+        },
+      },
+      intercanthalWidth: 30.94865618955156,
+      nose: {
+        width: 37.19407756699884,
+        height: 59.28077964136021,
+        protrusion: 24.760533828875374,
+      },
+      mouth: {
+        width: 44.5,
+        upperVermilionHeight: 10.243130447829577,
+        lowerVermilionHeight: 10.718911650273649,
+      },
+    },
+    earPair: {
+      left: {
+        length: 62.8,
+        breadth: 26.2,
+        protrusion: 20.6,
+      },
+      right: {
+        length: 63.5,
+        breadth: 26.3,
+        protrusion: 21.7,
+      },
+    },
   },
   extremities: {
     hands: {

@@ -1,8 +1,8 @@
 import {
+  type AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalHullFaces,

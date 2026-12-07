@@ -45,7 +45,7 @@ function frameWith(
 
 describe("prepareFixedArmCollisionSolid", () => {
   test("WeakMap-caches immutable GJK solid preparation across poses, returns stable solid references and isolates distinct shapes", () => {
-    const unitCubePoints: readonly IAutoMovieVector3[] = [0, 1].flatMap((x) =>
+    const unitCubePoints: IAutoMovieVector3[] = [0, 1].flatMap((x) =>
       [0, 1].flatMap((y) => [0, 1].map((z) => ({ x, y, z }))),
     );
     let pointsReadsA: number = 0;
@@ -54,7 +54,7 @@ describe("prepareFixedArmCollisionSolid", () => {
       material: "wood",
       kind: "hull",
       transform: { position: ZERO, rotation: IDENTITY },
-      get points(): readonly IAutoMovieVector3[] {
+      get points(): IAutoMovieVector3[] {
         pointsReadsA++;
         return unitCubePoints;
       },
@@ -88,7 +88,7 @@ describe("prepareFixedArmCollisionSolid", () => {
       material: "wood",
       kind: "hull",
       transform: { position: ZERO, rotation: IDENTITY },
-      get points(): readonly IAutoMovieVector3[] {
+      get points(): IAutoMovieVector3[] {
         pointsReadsB++;
         return [0, 2].flatMap((x) =>
           [0, 2].flatMap((y) => [0, 2].map((z) => ({ x, y, z }))),
@@ -107,7 +107,7 @@ describe("prepareFixedArmCollisionSolid", () => {
       id: "bad-hull",
       material: "wood",
       kind: "hull",
-      get points(): readonly IAutoMovieVector3[] {
+      get points(): IAutoMovieVector3[] {
         throw new Error("corrupt hull vertices");
       },
       transform: { position: ZERO, rotation: IDENTITY },

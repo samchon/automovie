@@ -75,7 +75,7 @@ function axisSlot(axis: AutoMovieClinicalAxis): 0 | 1 | 2 {
 }
 
 function sameDouble(a: number, b: number): boolean {
-  return a === b ? a !== 0 || 1 / a === 1 / b : a !== a && b !== b;
+  return a === b ? a !== 0 || 1 / a === 1 / b : Number.isNaN(a) && Number.isNaN(b);
 }
 
 function toRigBound(
@@ -465,9 +465,9 @@ export function prepareJointProjectionScores(
             q1w = Math.cos(h1);
             const slotOff: number = isRef
               ? 10
-              : deg1 === b1Min || tc[0]! !== tc[0]!
+              : deg1 === b1Min || Number.isNaN(tc[0]!)
                 ? 0
-                : deg1 === b1Max || tc[5]! !== tc[5]!
+                : deg1 === b1Max || Number.isNaN(tc[5]!)
                   ? 5
                   : -1;
             if (slotOff >= 0) {
@@ -521,9 +521,9 @@ export function prepareJointProjectionScores(
               q2w = Math.cos(h2);
               const slotOff: number = isRef
                 ? 25
-                : deg2 === b2Min || tc[15]! !== tc[15]!
+                : deg2 === b2Min || Number.isNaN(tc[15]!)
                   ? 15
-                  : deg2 === b2Max || tc[20]! !== tc[20]!
+                  : deg2 === b2Max || Number.isNaN(tc[20]!)
                     ? 20
                     : -1;
               if (slotOff >= 0) {
@@ -565,9 +565,9 @@ export function prepareJointProjectionScores(
               q3w = Math.cos(h3);
               const slotOff: number = isRef
                 ? 40
-                : deg3 === b3Min || tc[30]! !== tc[30]!
+                : deg3 === b3Min || Number.isNaN(tc[30]!)
                   ? 30
-                  : deg3 === b3Max || tc[35]! !== tc[35]!
+                  : deg3 === b3Max || Number.isNaN(tc[35]!)
                     ? 35
                     : -1;
               if (slotOff >= 0) {

@@ -30,15 +30,13 @@ import type { IJointClamp } from "../joint-projection/IJointClamp";
 import type { IJointProjectionClamp } from "../joint-projection/IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "../joint-projection/IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "../joint-projection/IJointProjectionScorer";
+import type { IJointRotationCoefficientReader } from "../joint-projection/IJointRotationCoefficientReader";
 import { prepareCardinalWristChord } from "../distal-twist/prepareCardinalWristChord";
 import { prepareClampKeepsJointReading } from "../joint-projection/prepareClampKeepsJointReading";
 import { prepareJointProjectionClamp } from "../joint-projection/prepareJointProjectionClamp";
 import { prepareReadJointProjectionClamp } from "../joint-projection/prepareReadJointProjectionClamp";
 import { prepareJointProjectionScores } from "../joint-projection/prepareJointProjectionScores";
-import {
-  type IJointRotationCoefficientReader,
-  prepareJointRotationCoefficientDots,
-} from "../joint-projection/prepareJointRotationCoefficientDots";
+import { prepareJointRotationCoefficientDots } from "../joint-projection/prepareJointRotationCoefficientDots";
 import { preparePairJointProjection } from "../joint-projection/preparePairJointProjection";
 import { prepareSolveJointByCoordinateSweep } from "../joint-projection/prepareSolveJointByCoordinateSweep";
 import { prepareAdmitPreparedJointInto } from "../kinematics/forward-kinematics/prepareAdmitPreparedJointInto";

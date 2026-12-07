@@ -27,6 +27,7 @@ function syntheticBody(): IAutoMovieMotionHumanBody {
       bone: "hips",
       parent: null,
       rest: { translation: ZERO, rotation: ID, scale: { x: 1, y: 1, z: 1 } },
+      constraint: null,
     },
     {
       bone: "leftFoot",
@@ -36,6 +37,7 @@ function syntheticBody(): IAutoMovieMotionHumanBody {
         rotation: ID,
         scale: { x: 1, y: 1, z: 1 },
       },
+      constraint: null,
     },
     {
       bone: "rightFoot",
@@ -45,11 +47,11 @@ function syntheticBody(): IAutoMovieMotionHumanBody {
         rotation: ID,
         scale: { x: 1, y: 1, z: 1 },
       },
+      constraint: null,
     },
   ];
   const skeleton: IAutoMovieSkeleton = {
     id: "floor-reading-fixture",
-    kind: "humanoid",
     bones: boneList,
   };
   const bones: (IAutoMovieBone | undefined)[] = [];

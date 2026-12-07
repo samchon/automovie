@@ -104,6 +104,7 @@ describe("prepareAdmitPreparedJointInto", () => {
             twist: { x: -1, y: 0, z: 4 },
             twistPlacement: "distal",
           },
+          frame: undefined,
         },
       },
       {
@@ -121,6 +122,7 @@ describe("prepareAdmitPreparedJointInto", () => {
             twist: { x: 0, y: 0, z: 1 },
             twistPlacement: "proximal",
           },
+          frame: undefined,
         },
       },
     ];
@@ -166,7 +168,11 @@ describe("prepareAdmitPreparedJointInto", () => {
       abduction: { x: 0, y: 1, z: 0 },
       twist: { x: 0, y: 0, z: 1 },
     };
-    const convention: IPreparedJointConvention = { axes: basis, basis };
+    const convention: IPreparedJointConvention = {
+      axes: basis,
+      basis,
+      frame: undefined,
+    };
     const admit = prepareAdmitPreparedJointInto(convention);
     const rows: Float64Array = Float64Array.of(7, 8, 9, 10);
 

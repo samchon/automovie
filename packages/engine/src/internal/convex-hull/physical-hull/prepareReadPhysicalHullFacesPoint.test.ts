@@ -95,7 +95,15 @@ describe("prepareReadPhysicalHullFacesPoint", () => {
 
     // Empty hull refuses at read time.
     const emptyRead = prepareReadPhysicalHullFacesPoint(
-      { faces: [], vertices: [], centre: { x: 0, y: 0, z: 0 }, tolerance: 1e-9 },
+      {
+        faces: [],
+        vertices: [],
+        centre: { x: 0, y: 0, z: 0 },
+        radius: 0,
+        depth: 0,
+        buried: 0,
+        tolerance: 1e-9,
+      },
       false,
     );
     assert.throws(() => emptyRead({ x: 0, y: 0, z: 0 }), /span a volume/);

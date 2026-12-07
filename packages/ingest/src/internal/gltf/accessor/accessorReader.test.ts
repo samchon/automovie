@@ -75,19 +75,19 @@ describe("accessorReader", (): void => {
       bufferViews: 0,
       payloads: 0,
     };
-    const accessors = [{ bufferView: 0, componentType: 5126, type: "VEC2", count: 2 }];
-    const bufferViews = [{ buffer: 0, byteLength: 16 }];
-    const payloads = [raw];
+    const accessors: unknown[] = [{ bufferView: 0, componentType: 5126, type: "VEC2", count: 2 }];
+    const bufferViews: unknown[] = [{ buffer: 0, byteLength: 16 }];
+    const payloads: Uint8Array[] = [raw];
     const source: IAccessorSource = {
-      get accessors(): readonly unknown[] {
+      get accessors(): unknown[] {
         ++counts.accessors;
         return accessors;
       },
-      get bufferViews(): readonly unknown[] {
+      get bufferViews(): unknown[] {
         ++counts.bufferViews;
         return bufferViews;
       },
-      get payloads(): readonly Uint8Array[] {
+      get payloads(): Uint8Array[] {
         ++counts.payloads;
         return payloads;
       },
