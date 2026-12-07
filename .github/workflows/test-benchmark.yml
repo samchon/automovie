@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       workloads:
-        description: Comma-separated motion benchmark workloads (empty uses all 14 default workloads across 7 shards)
+        description: Comma-separated motion benchmark workloads (empty uses all 14 default workloads across 8 shards)
         required: false
         default: formations,instanced-tracks,packed-display,strike-contacts,xpbd-settle
         type: string
@@ -50,7 +50,8 @@ jobs:
             [ordered]@{ id = 'humans'; workloads = @('humans') }
             [ordered]@{ id = 'staged-crowd'; workloads = @('staged-crowd') }
             [ordered]@{ id = 'selective-set-down'; workloads = @('selective-set-down') }
-            [ordered]@{ id = 'wardrobe-dojo'; workloads = @('wardrobe', 'dojo') }
+            [ordered]@{ id = 'wardrobe'; workloads = @('wardrobe') }
+            [ordered]@{ id = 'dojo'; workloads = @('dojo') }
             [ordered]@{ id = 'office-monkey'; workloads = @('office', 'office-40', 'monkey') }
             [ordered]@{ id = 'vehicles'; workloads = @('vehicles') }
             [ordered]@{ id = 'crowd-micro'; workloads = @('formations', 'instanced-tracks', 'packed-display', 'strike-contacts', 'xpbd-settle') }
@@ -107,7 +108,7 @@ jobs:
     name: Benchmark (${{ matrix.shard.id }})
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

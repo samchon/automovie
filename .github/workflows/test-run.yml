@@ -13,65 +13,23 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The build and test-build workflows check types and lints. These matrix jobs
-  # split bundled scenario runs and unit suites across deterministic modulo
-  # shards so wall time stays ~5-6 minutes; the fan-in job below keeps the job
-  # name `test`, the check the master ruleset requires.
-  scenarios:
-    name: Scenarios (${{ matrix.shard }}/4)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.x
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install
-      - name: Run scenario shard ${{ matrix.shard }}/4
-        run: pnpm --filter @automovie/test esbuild --shard=${{ matrix.shard }}/4
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-
-  unit:
-    name: Unit suites (${{ matrix.shard }}/3)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.x
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - run: pnpm install
-      - name: Run unit suite shard ${{ matrix.shard }}/3
-        shell: pwsh
-        run: pnpm --filter @automovie/test unit --shard=${{ matrix.shard }}/3
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
-
+  # The build and test-build workflows check types and lints. This job only
+  # runs the tests, both from esbuild bundles. It keeps the job name `test`,
+  # the check the master ruleset requires.
   test:
-    needs: [scenarios, unit]
-    if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - name: Verify all test shards succeeded
-        shell: pwsh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install
+      - name: Run the scenarios
+        run: pnpm --filter @automovie/test esbuild
         env:
-          SCENARIOS_RESULT: ${{ needs.scenarios.result }}
-          UNIT_RESULT: ${{ needs.unit.result }}
-        run: |
-          Write-Output "scenarios=$env:SCENARIOS_RESULT unit=$env:UNIT_RESULT"
-          if ($env:SCENARIOS_RESULT -ne 'success' -or $env:UNIT_RESULT -ne 'success') {
-            Write-Error "One or more test shards failed (scenarios=$env:SCENARIOS_RESULT, unit=$env:UNIT_RESULT)."
-            exit 1
-          }
+          NODE_OPTIONS: --max-old-space-size=8192
+      - name: Run the unit suites
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: pnpm test:unit
