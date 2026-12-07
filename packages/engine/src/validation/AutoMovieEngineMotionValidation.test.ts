@@ -1,8 +1,18 @@
 import assert from "node:assert/strict";
 import { throwsError } from "@automovie/config";
-import type { AutoMovieInterpolation, IAutoMovieChannel, IAutoMovieClip, IAutoMovieConstraintViolation, IAutoMovieNodeChannel, IAutoMovieTrack } from "@automovie/interface";
+import type { AutoMovieInterpolation, AutoMovieViolationKind, IAutoMovieBeatEndActorState, IAutoMovieBeatEndState, IAutoMovieChannel, IAutoMovieClip, IAutoMovieConstraintViolation, IAutoMovieKeyframe, IAutoMovieMotion, IAutoMovieMountBinding, IAutoMovieNodeChannel, IAutoMovieTrack, IAutoMovieValidation, IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
+import { createSkeleton } from "../internal/test/archetypes/createSkeleton";
+import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
+import { validationHasNoWarnings } from "../internal/test/archetypes/validationHasNoWarnings";
+import { validationHasWarning } from "../internal/test/archetypes/validationHasWarning";
+import { createValidMotion } from "../internal/test/engine/createValidMotion";
+import { IDENTITY_TRANSFORM } from "../internal/test/engine/IDENTITY_TRANSFORM";
+import { joint } from "../internal/test/engine/joint";
+import { keyframe } from "../internal/test/engine/keyframe";
+import { makeExpression } from "../internal/test/engine/makeExpression";
+import { makePose } from "../internal/test/engine/makePose";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineMotionValidation } from "./AutoMovieEngineMotionValidation";
 
@@ -249,5 +259,304 @@ describe("AutoMovieEngineMotionValidation.validateClipArtifact track shapes", ()
     );
     assert.ok(issues(zero).some((i) => i.path === "$input.clip.duration") &&
         AutoMovieEngineSequence.prepareSampleClip(zero).sample(0.5).length === 1, "zero span is readable before artifact admission");
+  });
+});
+
+describe("AutoMovieEngineMotionValidation.validateContinuity", (): void => {
+  /**
+   * `validateContinuity` compares a beat's opening state with the previous beat's
+   * end state; drift is advisory (a cut may intend a jump), only a nonsensical
+   * tolerance is an error.
+   *
+   * Fixture: one-actor end states, the actor at x along the floor facing +z,
+   * mounted on the horse's spine where stated.
+   *
+   * Scenarios:
+   *
+   * 1. The same position, facing and mount passes with no warning at all.
+   * 2. A 1 m drift warns at `...[node=hero].transform.translation`; facing +x
+   *    instead of +z at `...facing`; a dropped mount, another parent and another
+   *    bone each at `...[node=rider].mount`; an actor missing from the opening at
+   *    `$input.opening.actors`.
+   * 3. A 3 m drift under tolerance 5 passes quietly.
+   * 4. Position tolerance -1 and facing tolerance 400 degrees are range findings at
+   *    their option paths.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Covers advisory position, facing, mount and membership drift, along with explicit tolerances and invalid options.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls validateContinuity on typed adjacent actor records with held or changed position, facing and mount. It tests the warning paths separately from invalid limits.
+   * @evidence contracts/development/testing.md#independent-expectations The authored positions differ by known floor distances and +X differs from +Z. Matching mount requires the same parent and bone. A three-metre shift is within the explicit five-metre limit.
+   */
+  test("validateContinuity compares a beat's opening state with the previous beat's end state; drift is advisory (a cut may intend a jump), only a nonsensical tolerance is an error", (): void => {
+    const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+    const saddle: IAutoMovieMountBinding = { parent: "horse", bone: "spine" };
+    function actor(
+      node: string,
+      x: number = 0,
+      facing: IAutoMovieVector3 = forward,
+      mount: IAutoMovieMountBinding | null = null,
+    ): IAutoMovieBeatEndActorState {
+      return {
+        node,
+        transform: { ...IDENTITY_TRANSFORM, translation: { x, y: 0, z: 0 } },
+        facing,
+        pose: null,
+        motion: null,
+        time: 0,
+        gaitPhase: null,
+        rootVelocity: null,
+        footPlants: null,
+        mount,
+      };
+    }
+    function state(a: IAutoMovieBeatEndActorState): IAutoMovieBeatEndState {
+      return {
+        beat: "b",
+        shot: "shot:b",
+        actors: [a],
+      };
+    }
+    function compare(
+      previous: IAutoMovieBeatEndActorState,
+      opening: IAutoMovieBeatEndActorState,
+      options: { positionTolerance?: number; facingToleranceDeg?: number } = {},
+    ): IAutoMovieValidation {
+      return AutoMovieEngineMotionValidation.validateContinuity({
+        previous: state(previous),
+        opening: state(opening),
+        ...options,
+      });
+    }
+
+    // 1.
+    assert.deepEqual(compare(
+        actor("rider", 2, forward, saddle),
+        actor("rider", 2, forward, saddle),
+      ), { success: true }, "clean");
+
+    // 2.
+    const base: string = "$input.opening.actors";
+    for (const [label, result, path] of [
+      [
+        "drift",
+        compare(actor("hero", 0), actor("hero", 1)),
+        `${base}[node=hero].transform.translation`,
+      ],
+      [
+        "facing",
+        compare(actor("hero"), actor("hero", 0, { x: 1, y: 0, z: 0 })),
+        `${base}[node=hero].facing`,
+      ],
+      [
+        "dropped",
+        compare(actor("rider", 0, forward, saddle), actor("rider")),
+        `${base}[node=rider].mount`,
+      ],
+      [
+        "reparented",
+        compare(
+          actor("rider", 0, forward, saddle),
+          actor("rider", 0, forward, { parent: "cart", bone: "spine" }),
+        ),
+        `${base}[node=rider].mount`,
+      ],
+      [
+        "rebound",
+        compare(
+          actor("rider", 0, forward, saddle),
+          actor("rider", 0, forward, { parent: "horse", bone: "hips" }),
+        ),
+        `${base}[node=rider].mount`,
+      ],
+      ["missing", compare(actor("hero"), actor("extra")), base],
+    ] satisfies [string, IAutoMovieValidation, string][])
+      assert.ok(validationHasWarning(label, result, "physics", path), label);
+
+    // 3.
+    assert.ok(validationHasNoWarnings(
+        "tolerant",
+        compare(actor("hero", 0), actor("hero", 3), { positionTolerance: 5 }),
+      ), "tolerant");
+
+    // 4.
+    assert.ok(hasViolation(
+        compare(actor("hero", 0), actor("hero", 9), { positionTolerance: -1 }),
+        "range",
+        "$input.positionTolerance",
+      ), "negative position tolerance");
+    assert.ok(hasViolation(
+        compare(actor("hero"), actor("hero"), { facingToleranceDeg: 400 }),
+        "range",
+        "$input.facingToleranceDeg",
+      ), "facing tolerance 400");
+  });
+});
+
+describe("AutoMovieEngineMotionValidation.validateMotion", (): void => {
+  /**
+   * `validateMotion` admits a clip on its rig and names the clock, easing,
+   * identity or key content that fails.
+   *
+   * Fixture: the valid two-key elbow clip on the standard skeleton.
+   *
+   * Scenarios:
+   *
+   * 1. Clock: keys at 0 and 1 of a 1 s clip pass; no key and one key fail at
+   *    `$input.keyframes`, duration 0 at `$input.duration`, a key at 2 at
+   *    `[1].time`, a repeated 0.5 at `[2].time` (temporal).
+   * 2. Easing: linear with Bezier controls, and cubic without them, are type
+   *    findings at `.bezier`; cubic X -1 or 2 (either X control) a range finding;
+   *    X in [0, 1] with Y -2 and 3 passes.
+   * 3. Identity: repeat and no repetition pass; another rig is a type finding at
+   *    `$input.skeleton`.
+   * 4. Keys: another pose rig (type, `[0].pose.skeleton`), elbow flexion 175 (rom,
+   *    `[1].pose`), jaw weight 1.5 (range, `[1].expression`) and a shoulder
+   *    turning 170 degrees in 0.1 s (temporal, `.pose`) fail; a joint first
+   *    introduced by the second key passes.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Covers clip clock limits, easing metadata, loop acceptance, pose or expression faults and new-joint behavior.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls validateMotion on a named two-key elbow clip with one authored clock, identity, easing, joint or expression variation per case.
+   * @evidence contracts/development/testing.md#independent-expectations Times zero and one bound the valid clock and repeated or late keys are explicit. Bezier X stays in [0, 1] while Y may overshoot. Elbow ROM and the 170-degree turn over 0.1 seconds expose separate pose decisions.
+   */
+  test("validateMotion admits a clip on its rig and names the clock, easing, identity or key content that fails", (): void => {
+    const motion: IAutoMovieMotion = createValidMotion();
+    const skeleton = createSkeleton();
+    function validate(change: Partial<IAutoMovieMotion>): IAutoMovieValidation {
+      return AutoMovieEngineMotionValidation.validateMotion({
+        skeleton,
+        motion: { ...motion, ...change },
+      });
+    }
+    function refused(
+      label: string,
+      change: Partial<IAutoMovieMotion>,
+      kind: AutoMovieViolationKind,
+      path: string,
+    ): void {
+      const result: IAutoMovieValidation = validate(change);
+      assert.ok(!result.success && hasViolation(result, kind, path), label);
+    }
+    function clock(duration: number, times: number[]): Partial<IAutoMovieMotion> {
+      return {
+        duration,
+        keyframes: times.map((time: number) => keyframe(time, makePose([]))),
+      };
+    }
+    function eased(
+      patch: Partial<IAutoMovieKeyframe>,
+    ): Partial<IAutoMovieMotion> {
+      return {
+        keyframes: [{ ...motion.keyframes[0]!, ...patch }, motion.keyframes[1]!],
+      };
+    }
+
+    // 1.
+    assert.deepEqual(validate(clock(1, [0, 1])).success, true, "endpoints");
+    for (const [duration, times, path] of [
+      [1, [], "$input.keyframes"],
+      [1, [0], "$input.keyframes"],
+      [0, [0, 1], "$input.duration"],
+      [1, [0, 2], "$input.keyframes[1].time"],
+      [1, [0, 0.5, 0.5], "$input.keyframes[2].time"],
+    ] satisfies [number, number[], string][])
+      refused(
+        `clock ${duration}/${times}`,
+        clock(duration, times),
+        "temporal",
+        path,
+      );
+
+    // 2.
+    refused(
+      "linear controls",
+      eased({ easing: "linear", bezier: [0, 0, 1, 1] }),
+      "type",
+      ".bezier",
+    );
+    refused(
+      "cubic without controls",
+      eased({ easing: "cubicBezier", bezier: null }),
+      "type",
+      ".bezier",
+    );
+    for (const index of [0, 2])
+      for (const outside of [-1, 2]) {
+        const bezier: [number, number, number, number] = [0, 0, 1, 1];
+        bezier[index] = outside;
+        refused(
+          `x ${index} = ${outside}`,
+          eased({ easing: "cubicBezier", bezier }),
+          "range",
+          ".bezier",
+        );
+      }
+    assert.deepEqual(validate(eased({ easing: "cubicBezier", bezier: [0, -2, 1, 3] })).success, true, "y overshoot");
+
+    // 3.
+    for (const loop of ["repeat", "none"] as const)
+      assert.deepEqual(validate({ loop }).success, true, `loop ${loop}`);
+    refused(
+      "other rig",
+      { skeleton: skeleton.id + "-other" },
+      "type",
+      "$input.skeleton",
+    );
+
+    // 4.
+    const origin: IAutoMovieKeyframe = keyframe(
+      0,
+      makePose([joint("leftLowerArm", { flexion: 0 })]),
+    );
+    for (const [keyframes, kind, path] of [
+      [
+        [
+          { ...origin, pose: { ...origin.pose, skeleton: "other" } },
+          motion.keyframes[1]!,
+        ],
+        "type",
+        "$input.keyframes[0].pose.skeleton",
+      ],
+      [
+        [
+          origin,
+          keyframe(1, makePose([joint("leftLowerArm", { flexion: 175 })])),
+        ],
+        "rom",
+        "keyframes[1].pose",
+      ],
+      [
+        [
+          origin,
+          keyframe(
+            1,
+            origin.pose,
+            "linear",
+            makeExpression("happy", 0.5, [{ channel: "jawOpen", weight: 1.5 }]),
+          ),
+        ],
+        "range",
+        "keyframes[1].expression",
+      ],
+      [
+        [
+          keyframe(0, makePose([joint("leftUpperArm", { flexion: 0 })])),
+          keyframe(0.1, makePose([joint("leftUpperArm", { flexion: 170 })])),
+        ],
+        "temporal",
+        ".pose",
+      ],
+    ] satisfies [IAutoMovieKeyframe[], AutoMovieViolationKind, string][])
+      assert.ok(hasViolation(validate({ keyframes }), kind, path), path);
+    assert.deepEqual(validate({
+        keyframes: [
+          origin,
+          keyframe(
+            1,
+            makePose([
+              joint("leftLowerArm", { flexion: 30 }),
+              joint("leftUpperArm", { flexion: 20 }),
+            ]),
+          ),
+        ],
+      }).success, true, "new joint");
   });
 });

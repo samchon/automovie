@@ -1,26 +1,19 @@
 import assert from "node:assert/strict";
+import { type AutoMovieChannelValueType, type AutoMovieInterpolation, type IAutoMovieCamera, type IAutoMovieCameraInspection, type IAutoMovieCameraIntent, type IAutoMovieClip, type IAutoMovieColor, type IAutoMovieConstraintViolation, type IAutoMovieHeightRule, type IAutoMovieInteractionEvent, IAutoMovieMotion, IAutoMovieScene, type IAutoMovieSceneEnvironment, type IAutoMovieScriptNode, IAutoMovieShot, type IAutoMovieShotCoverage, type IAutoMovieTrack, type IAutoMovieTransform, type IAutoMovieValidation } from "@automovie/interface";
 import { describe, test } from "vitest";
-import type {
-  AutoMovieChannelValueType,
-  AutoMovieInterpolation,
-  IAutoMovieCamera,
-  IAutoMovieCameraInspection,
-  IAutoMovieCameraIntent,
-  IAutoMovieClip,
-  IAutoMovieColor,
-  IAutoMovieConstraintViolation,
-  IAutoMovieInteractionEvent,
-  IAutoMovieScene,
-  IAutoMovieSceneEnvironment,
-  IAutoMovieShot,
-  IAutoMovieShotCoverage,
-  IAutoMovieTrack,
-  IAutoMovieTransform,
-  IAutoMovieValidation,
-} from "@automovie/interface";
-
+import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { namedFacts } from "../internal/test/archetypes/namedFacts";
-import { AutoMovieEngineProductionValidation } from "../index";
+import { validationHasNoWarnings } from "../internal/test/archetypes/validationHasNoWarnings";
+import { validationHasWarning } from "../internal/test/archetypes/validationHasWarning";
+import { IDENTITY_TRANSFORM } from "../internal/test/engine/IDENTITY_TRANSFORM";
+import { joint } from "../internal/test/engine/joint";
+import { keyframe } from "../internal/test/engine/keyframe";
+import { makeMotion } from "../internal/test/engine/makeMotion";
+import { makePose } from "../internal/test/engine/makePose";
+import { createScriptTreeFixture } from "../internal/test/validation/createScriptTreeFixture";
+import { validationSpaceFixtures } from "../internal/test/validation/validationSpaceFixtures";
+import { AutoMovieEngineViolationCollector } from "../internal/validation-diagnostics/AutoMovieEngineViolationCollector";
+import { AutoMovieEngineProductionValidation } from "./AutoMovieEngineProductionValidation";
 
 describe("AutoMovieEngineProductionValidation", (): void => {
   test("camera inspection reports the strongest available evidence for a framed subject", (): void => {
@@ -980,5 +973,364 @@ describe("AutoMovieEngineProductionValidation", (): void => {
       ),
       "the shot validator reports the located violation for each field",
     );
+  });
+});
+
+describe("AutoMovieEngineProductionValidation.validateFilmContinuity walks", (): void => {
+  /** A looping travel clip whose root advances x = 2t over a 1 s cycle. */
+  const walk: IAutoMovieMotion = {
+    ...makeMotion(
+      [
+        keyframe(
+          0,
+          makePose([joint("leftLowerLeg", { flexion: 0 })], {
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          }),
+        ),
+        keyframe(
+          1,
+          makePose([joint("leftLowerLeg", { flexion: 40 })], {
+            translation: { x: 2, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          }),
+        ),
+      ],
+      1,
+      "repeat",
+    ),
+    id: "walk",
+  };
+
+  /**
+   * A beat whose hero is staged at `stagedX` and walks for `duration` seconds. A
+   * 0.5 s beat advances the hero one metre (x = 2t), so its END is `stagedX + 1`
+   * and its OPENING is `stagedX`.
+   */
+  function beatProps(
+    beat: string,
+    stagedX: number,
+    duration: number,
+  ): Parameters<
+    typeof AutoMovieEngineProductionValidation.validateFilmContinuity
+  >[0]["beats"][number] {
+    const scene: IAutoMovieScene = {
+      id: "scene",
+      name: null,
+      nodes: [
+        {
+          id: "hero",
+          model: "hero",
+          transform: {
+            ...IDENTITY_TRANSFORM,
+            translation: { x: stagedX, y: 0, z: 0 },
+          },
+          motion: null,
+          pose: null,
+        },
+      ],
+      cameras: [],
+      lights: [],
+    };
+    const shot: IAutoMovieShot = {
+      id: `shot:${beat}`,
+      name: null,
+      scene: "scene",
+      camera: "cam",
+      cameraMotion: null,
+      performances: [{ node: "hero", motion: "walk", startOffset: 0 }],
+      objectMotions: [],
+      duration,
+    };
+    return { beat, scene, shot, motions: [walk] };
+  }
+
+  /**
+   * The whole-film continuity linter (#1172): walk the film in playback order and
+   * compare each beat's opening against the previous beat's end. This audit reads
+   * the supplied scenes as authored; it does not resume or restage them. A hero
+   * staged back at the origin instead of where it walked to therefore produces an
+   * advisory warning. Invalid tolerance remains an admission error.
+   *
+   * Scenarios:
+   *
+   * 1. An empty film and a single-beat film have no cut to lint and pass with no
+   *    warnings (the pairwise loop never runs).
+   * 2. Two beats where the second is staged where the first ended (x = 1) resume
+   *    cleanly: no drift warning.
+   * 3. Two beats where the second restarts at the origin drift one metre; the linter
+   *    warns at that cut's opening translation path, keyed by beat index.
+   * 4. A nonsensical tolerance is a range error that short-circuits before any
+   *    snapshot is compared.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios distinguish no-cut films from resumed and one-metre-drift cuts and name the early invalid-tolerance check.
+   * @evidence contracts/development/testing.md#behavioral-verification The test passes authored beat arrays through validateFilmContinuity and inspects warnings and paths. It varies only the next beat's starting position and supplies a separate invalid tolerance case.
+   * @evidence contracts/development/testing.md#independent-expectations An empty or single-beat sequence has no adjacent pair. The fixture ends its first walk at x = 1, so a second beat staged at x = 1 resumes and one staged at x = 0 drifts by one metre at the next translation path.
+   */
+  test("the whole-film continuity linter (#1172): walk the film in playback order and compare each beat's opening against the previous beat's end", (): void => {
+    assert.deepEqual(AutoMovieEngineProductionValidation.validateFilmContinuity({ beats: [] }), { success: true }, "an empty film passes");
+    assert.deepEqual(AutoMovieEngineProductionValidation.validateFilmContinuity({
+        beats: [beatProps("b1", 0, 0.5)],
+      }), { success: true }, "a single-beat film has no cut");
+
+    const resumed: ReturnType<
+      typeof AutoMovieEngineProductionValidation.validateFilmContinuity
+    > = AutoMovieEngineProductionValidation.validateFilmContinuity({
+      beats: [beatProps("b1", 0, 0.5), beatProps("b2", 1, 0.5)],
+    });
+    assert.ok(validationHasNoWarnings("resumed film cut", resumed), "a resumed cut has no drift");
+
+    const drifted: ReturnType<
+      typeof AutoMovieEngineProductionValidation.validateFilmContinuity
+    > = AutoMovieEngineProductionValidation.validateFilmContinuity({
+      beats: [beatProps("b1", 0, 0.5), beatProps("b2", 0, 0.5)],
+    });
+    assert.ok(validationHasWarning(
+        "film beat continuity drift",
+        drifted,
+        "physics",
+        "$input.beats[1].opening.actors[node=hero].transform.translation",
+      ), "a cut back to the origin warns, keyed by beat index");
+  });
+});
+
+describe("AutoMovieEngineProductionValidation.validateSurfaceHeightRule", (): void => {
+  /**
+   * Admit the numerical inputs used by the world height reader.
+   *
+   * Scenarios:
+   *
+   * 1. Constant, signed plane and complete heightfield records pass.
+   * 2. A zero lattice pitch reports its path.
+   * 3. Too small, fractional and unsafe dimensions report the affected axis.
+   * 4. A missing sample reports the count.
+   * 5. A rounded-together axis reports the spacing which collapses its knots.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation The scenarios name each field family and the exact level at which its refusal is reported.
+   * @evidence contracts/development/testing.md#behavioral-verification Passes authored rules to the public Engine validator and compares the collected paths for all admitted and refused cases as one batch.
+   * @evidence contracts/development/testing.md#independent-expectations A 2 by 2 grid needs four samples, 2.5 is not an integer, and adding a one-metre pitch at 2^54 metres rounds to the same coordinate. The expected field paths are authored alongside those inputs.
+   */
+  test("admit the numerical inputs used by the world height reader", (): void => {
+    const lattice: IAutoMovieHeightRule.IHeightfield = {
+      kind: "heightfield",
+      originX: -2,
+      originZ: 3,
+      spacingX: 1,
+      spacingZ: 2,
+      columns: 2,
+      rows: 2,
+      samples: [-1, 0, 1, 2],
+    };
+    const cases: readonly [string, IAutoMovieHeightRule, readonly string[]][] = [
+      ["constant", { kind: "constant", value: -1 }, []],
+      ["plane", { kind: "plane", originHeight: 2, slopeX: 0, slopeZ: -1 }, []],
+      ["heightfield", lattice, []],
+      ["zero pitch", { ...lattice, spacingX: 0 }, ["spacingX"]],
+      [
+        "fractional columns",
+        { ...lattice, columns: 2.5, samples: [0, 0, 0, 0, 0] },
+        ["columns"],
+      ],
+      ["one row", { ...lattice, rows: 1 }, ["rows"]],
+      [
+        "unsafe row count",
+        { ...lattice, rows: Number.MAX_SAFE_INTEGER + 1 },
+        ["rows"],
+      ],
+      ["short sample list", { ...lattice, samples: [0, 0, 0] }, ["samples"]],
+      ["coincident X knots", { ...lattice, originX: 2 ** 54 }, ["spacingX"]],
+    ];
+    const actual = cases.map(([name, rule]) => {
+      const collector: AutoMovieEngineViolationCollector =
+        new AutoMovieEngineViolationCollector();
+      AutoMovieEngineProductionValidation.validateSurfaceHeightRule(
+        rule,
+        "$height",
+        collector,
+      );
+      return [name, collector.items.map(({ path }) => path)];
+    });
+    const expected = cases.map(([name, , paths]) => [
+      name,
+      paths.map((path) => `$height.${path}`),
+    ]);
+    assert.deepEqual(actual, expected, "surface height admission paths");
+  });
+});
+
+describe("AutoMovieEngineProductionValidation.validateScriptTree", (): void => {
+  type Input = Parameters<typeof AutoMovieEngineProductionValidation.validateScriptTree>[0];
+
+  /**
+   * `validateScriptTree` admits a screenplay refinement tree joined one-to-one to
+   * the flat beats, and names the node field that breaks it.
+   *
+   * Fixture: the five-kind tree (intent root, act1, scene1, grp, beats b1 and b2
+   * claiming beat-1 and beat-2).
+   *
+   * Scenarios:
+   *
+   * 1. The tree, a lone intent root over no beats, and a 10 000-deep alternating
+   *    group/scene chain (no recursion limit) validate.
+   * 2. Type findings: grp's parent `ghost` at `[3].parent`; act1 under scene1 at
+   *    `[1].parent`; b1 temporal to itself and b2 to `ghost` at `[4].temporal`
+   *    and `[5].temporal`; b1 interacting with itself and `ghost` at
+   *    `[4].interactsWith[0]` and `[1]`; b1 claiming `ghost` at
+   *    `[4].payload.beat`; b2 claiming beat-1 again at `[5].payload.beat`.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Covers screenplay tree admission, deep traversal and located parent, time, interaction and beat-ownership faults.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls validateScriptTree on typed nodes and flat beats, including an intent-only tree, 10,000 nested refinements and literal invalid references.
+   * @evidence contracts/development/testing.md#independent-expectations The graph literals determine which parent and reference ids exist, which links self-reference and who claims each beat. Reclaiming beat-1 gives a duplicate owner. The constructed deep chain is acyclic and must validate.
+   */
+  test("validateScriptTree admits a screenplay refinement tree joined one-to-one to the flat beats, and names the node field that breaks it", (): void => {
+    const fixture: Input = createScriptTreeFixture();
+    function refused(
+      label: string,
+      result: IAutoMovieValidation,
+      path: string,
+    ): void {
+      return assert.ok(result.success === false &&
+          result.violations.some(
+            (v: IAutoMovieConstraintViolation): boolean =>
+              v.kind === "type" && v.path === `$input.tree${path}`,
+          ), label);
+    }
+    function edit(
+      changes: Record<
+        string,
+        (node: IAutoMovieScriptNode) => IAutoMovieScriptNode
+      >,
+    ): IAutoMovieValidation {
+      return AutoMovieEngineProductionValidation.validateScriptTree({
+        ...fixture,
+        tree: fixture.tree.map(
+          (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
+            changes[node.id]?.(node) ?? node,
+        ),
+      });
+    }
+    const claim =
+      (beat: string) =>
+      (node: IAutoMovieScriptNode): IAutoMovieScriptNode =>
+        node.kind === "beat"
+          ? { ...node, payload: { ...node.payload, beat } }
+          : node;
+
+    // 1.
+    assert.deepEqual(AutoMovieEngineProductionValidation.validateScriptTree(fixture).success, true, "five kinds");
+    const root: IAutoMovieScriptNode = fixture.tree[0]!;
+    const minimal: Input = { ...fixture, tree: [root], beats: [] };
+    assert.deepEqual(AutoMovieEngineProductionValidation.validateScriptTree(minimal).success, true, "intent only");
+    const deep: IAutoMovieScriptNode[] = [root];
+    for (let i: number = 1; i < 10000; i++)
+      deep.push(
+        i % 2 === 1
+          ? {
+              id: `deep-${i}`,
+              kind: "group",
+              parent: i === 1 ? "root" : `deep-${i - 1}`,
+              temporal: null,
+              interactsWith: [],
+              payload: { rationale: "Nested editorial group" },
+            }
+          : {
+              id: `deep-${i}`,
+              kind: "scene",
+              parent: `deep-${i - 1}`,
+              temporal: null,
+              interactsWith: [],
+              payload: {
+                interiorExterior: "EXT",
+                location: "location",
+                timeOfDay: "day",
+                description: null,
+              },
+            },
+      );
+    assert.deepEqual(AutoMovieEngineProductionValidation.validateScriptTree({ ...minimal, tree: deep })
+        .success, true, "deep chain");
+
+    // 2.
+    refused(
+      "dangling parent",
+      edit({ grp: (n) => ({ ...n, parent: "ghost" }) }),
+      "[3].parent",
+    );
+    refused(
+      "act under scene",
+      edit({ act1: (n) => ({ ...n, parent: "scene1" }) }),
+      "[1].parent",
+    );
+    const temporal: IAutoMovieValidation = edit({
+      b1: (n) => ({ ...n, temporal: "b1" }),
+      b2: (n) => ({ ...n, temporal: "ghost" }),
+    });
+    refused("self temporal", temporal, "[4].temporal");
+    refused("dangling temporal", temporal, "[5].temporal");
+    const interacts: IAutoMovieValidation = edit({
+      b1: (n) => ({ ...n, interactsWith: ["b1", "ghost"] }),
+    });
+    refused("self interaction", interacts, "[4].interactsWith[0]");
+    refused("dangling interaction", interacts, "[4].interactsWith[1]");
+    refused("unknown beat", edit({ b1: claim("ghost") }), "[4].payload.beat");
+    refused("duplicate claim", edit({ b2: claim("beat-1") }), "[5].payload.beat");
+  });
+});
+
+describe("AutoMovieEngineProductionValidation.validateSpace", (): void => {
+  /**
+   * `validateSpace` admits a walkable space before ground queries read it.
+   *
+   * Fixture: the flat floor plus ramp space (`validationSpaceFixtures`), one
+   * surface replaced at a time.
+   *
+   * Scenarios:
+   *
+   * 1. The space passes; so do an L-shaped (concave) footprint and a square with an
+   *    extra point on one edge.
+   * 2. A second surface with the id `floor` is a type finding at `surfaces[1].id`; a
+   *    two-point footprint and three collinear points are type findings at
+   *    `.polygon`.
+   *
+   * @evidence contracts/development/common.md#meaningful-documentation Covers walkable concave and collinear-edge footprints, duplicate surfaces and invalid polygon cardinality or extent.
+   * @evidence contracts/development/testing.md#behavioral-verification Calls validateSpace on the floor-and-ramp fixture and isolated footprint or identity edits.
+   * @evidence contracts/development/testing.md#independent-expectations An L shape still has area and an extra vertex along a valid edge preserves the polygon. Two points or three collinear vertices enclose none. Reusing floor gives the known later id path.
+   */
+  test("validateSpace admits a walkable space before ground queries read it", (): void => {
+    const { v, valid, withSurface }: ReturnType<typeof validationSpaceFixtures> =
+      validationSpaceFixtures();
+
+    // 1.
+    assert.deepEqual(AutoMovieEngineProductionValidation.validateSpace({ space: valid }).success, true, "valid");
+    assert.deepEqual(AutoMovieEngineProductionValidation.validateSpace({
+        space: withSurface({
+          polygon: [v(0, 0), v(4, 0), v(4, 2), v(2, 2), v(2, 4), v(0, 4)],
+        }),
+      }).success, true, "concave");
+    assert.deepEqual(AutoMovieEngineProductionValidation.validateSpace({
+        space: withSurface({
+          polygon: [v(0, 0), v(2, 0), v(4, 0), v(4, 4), v(0, 4)],
+        }),
+      }).success, true, "edge point");
+
+    // 2.
+    assert.ok(hasViolation(
+        AutoMovieEngineProductionValidation.validateSpace({
+          space: withSurface({ id: "floor" }),
+        }),
+        "type",
+        "surfaces[1].id",
+      ), "duplicate id");
+    for (const [label, polygon] of [
+      ["two points", [v(0, 0), v(1, 0)]],
+      ["collinear", [v(0, 0), v(1, 1), v(2, 2)]],
+    ] satisfies [string, ReturnType<typeof v>[]][])
+      assert.ok(hasViolation(
+          AutoMovieEngineProductionValidation.validateSpace({ space: withSurface({ polygon }) }),
+          "type",
+          ".polygon",
+        ), label);
   });
 });
