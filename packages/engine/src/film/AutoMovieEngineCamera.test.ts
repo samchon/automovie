@@ -1433,17 +1433,20 @@ describe("AutoMovieEngineCamera.prepareResolveCameraAt", (): void => {
           () => intersects(resolved, ORIGIN, { x: 0, y: HEIGHT, z: 0 }),
         ]),
       ), { wide: true, full: true, medium: true, close: true }, "every shot size reads a correctly staged subject");
-    assert.deepEqual(namedFacts(
+    assert.deepEqual(
+      Object.fromEntries(
         framed.map(([name, resolved]) => [
           name,
-          () =>
-            intersects(
-              resolved,
-              { x: 1_000, y: 0, z: 0 },
-              { x: 1_000, y: HEIGHT, z: 0 },
-            ),
+          intersects(
+            resolved,
+            { x: 1_000, y: 0, z: 0 },
+            { x: 1_000, y: HEIGHT, z: 0 },
+          ),
         ]),
-      ), { wide: false, full: false, medium: false, close: false }, "a displaced subject reads at no shot size");
+      ),
+      { wide: false, full: false, medium: false, close: false },
+      "a displaced subject reads at no shot size",
+    );
 
     function groundOnly(resolved: IAutoMovieResolvedCamera): boolean {
       const projection: ReturnType<typeof AutoMovieEngineProjection.projectToNdc> =
@@ -1455,32 +1458,32 @@ describe("AutoMovieEngineCamera.prepareResolveCameraAt", (): void => {
         Math.abs(projection.ndcY) <= 1
       );
     }
-    assert.deepEqual(namedFacts(
-        framed.map(([name, resolved]) => [name, () => groundOnly(resolved)]),
-      ), { wide: true, full: true, medium: false, close: false }, "the ground point alone is what the cropped shot sizes exclude");
+    assert.deepEqual(
+      Object.fromEntries(
+        framed.map(([name, resolved]) => [name, groundOnly(resolved)]),
+      ),
+      { wide: true, full: true, medium: false, close: false },
+      "the ground point alone is what the cropped shot sizes exclude",
+    );
 
     const wide: IAutoMovieResolvedCamera = framed[0]![1];
     const behind: number = wide.position.z + 1;
-    assert.deepEqual(namedFacts([
-        [
-          "behindTheLens",
-          (): boolean =>
-            intersects(
-              wide,
-              { x: 0, y: 0, z: behind },
-              { x: 0, y: HEIGHT, z: behind },
-            ),
-        ],
-        [
-          "beyondFar",
-          (): boolean =>
-            intersects(
-              wide,
-              { x: 0, y: 0, z: -1_000 },
-              { x: 0, y: HEIGHT, z: -1_000 },
-            ),
-        ],
-      ]), { behindTheLens: false, beyondFar: false }, "depth bounds still refuse a subject the frame cannot show");
+    assert.deepEqual(
+      {
+        behindTheLens: intersects(
+          wide,
+          { x: 0, y: 0, z: behind },
+          { x: 0, y: HEIGHT, z: behind },
+        ),
+        beyondFar: intersects(
+          wide,
+          { x: 0, y: 0, z: -1_000 },
+          { x: 0, y: HEIGHT, z: -1_000 },
+        ),
+      },
+      { behindTheLens: false, beyondFar: false },
+      "depth bounds still refuse a subject the frame cannot show",
+    );
 
     // Fixed horizontal segments distinguish body-height intersection from a
     // segment far above the frame without assuming a particular clipping branch.

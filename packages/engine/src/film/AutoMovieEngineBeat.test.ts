@@ -1005,6 +1005,22 @@ describe("AutoMovieEngineBeat.resolveBeatEnd", (): void => {
 });
 
 describe("AutoMovieEngineBeat.resolveBeatOpening", (): void => {
+  const scene: IAutoMovieScene = {
+    id: "scene",
+    name: null,
+    nodes: [
+      {
+        id: "hero",
+        model: "hero",
+        transform: IDENTITY_TRANSFORM,
+        motion: null,
+        pose: null,
+      },
+    ],
+    cameras: [],
+    lights: [],
+  };
+
   /** A looping travel clip whose root advances x = 2t over a 1 s cycle. */
   const walk: IAutoMovieMotion = {
     ...makeMotion(
@@ -1086,6 +1102,22 @@ describe("AutoMovieEngineBeat.resolveBeatOpening", (): void => {
 });
 
 describe("AutoMovieEngineBeat.resolveBeatEnd", (): void => {
+  const scene: IAutoMovieScene = {
+    id: "scene",
+    name: null,
+    nodes: [
+      {
+        id: "hero",
+        model: "hero",
+        transform: IDENTITY_TRANSFORM,
+        motion: null,
+        pose: null,
+      },
+    ],
+    cameras: [],
+    lights: [],
+  };
+
   function withCycle(gaitCycle: IAutoMovieGaitCycle): IAutoMovieMotion {
     return {
       ...makeMotion(

@@ -1,4 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
 import { AutoMovieEngineCurve } from "../../../index";

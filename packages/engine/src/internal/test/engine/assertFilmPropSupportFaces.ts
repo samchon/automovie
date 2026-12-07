@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
 import type {
   IAutoMovieBuiltSurface,
   IAutoMoviePropBox,

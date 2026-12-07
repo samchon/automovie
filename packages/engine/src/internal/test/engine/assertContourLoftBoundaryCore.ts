@@ -1,4 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
 import type {
   AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,

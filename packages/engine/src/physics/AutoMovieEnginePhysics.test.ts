@@ -45,7 +45,6 @@ import {
   AutoMovieEnginePhysicalGeometry,
   AutoMovieEnginePhysicalHull,
   AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEnginePhysicalHullFaces as H,
   AutoMovieEnginePhysicalPlayback as Playback,
   AutoMovieEnginePhysicalSimulation,
   AutoMovieEnginePhysicalSimulation as Simulation,
@@ -2143,8 +2142,8 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
     const original: IAutoMovieVector3[] = source.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
     );
-    const reflected: IAutoMovieVector3[] = H.mirrorX(source);
-    const another: IAutoMovieVector3[] = H.mirrorX(source);
+    const reflected: IAutoMovieVector3[] = AutoMovieEnginePhysicalHullFaces.mirrorX(source);
+    const another: IAutoMovieVector3[] = AutoMovieEnginePhysicalHullFaces.mirrorX(source);
     assert.ok(reflected !== source &&
         reflected !== another &&
         reflected.length === source.length &&
@@ -2159,7 +2158,7 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
             ) &&
             vclose(source[i]!, original[i]!, 0),
         ), "reflection owns fresh coordinates while preserving source geometry");
-    const hull: IAutoMoviePhysicalHullFaces.IHull = H.build(reflected);
+    const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build(reflected);
     assert.ok(hull.faces.length === 6 &&
         hull.vertices.length === 8 &&
         vclose(
@@ -2215,7 +2214,7 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
     );
 
     for (const point of another) point.x *= 2;
-    const edited: IAutoMoviePhysicalHullFaces.IHull = H.build(another);
+    const edited: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build(another);
     assert.ok(edited.faces.length === 6 &&
         edited.vertices.length === 8 &&
         vclose(
@@ -2230,7 +2229,7 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
       { x: -4, y: 0.5, z: 4 },
       { x: 25 / 12, y: 25 / 12, z: 32 / 12 },
     );
-    const restored: IAutoMovieVector3[] = H.mirrorX(source);
+    const restored: IAutoMovieVector3[] = AutoMovieEnginePhysicalHullFaces.mirrorX(source);
     mass(
       restored,
       24,
@@ -2243,7 +2242,7 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
     const changedSource: IAutoMovieVector3[] = original.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
     );
-    const independent: IAutoMovieVector3[] = H.mirrorX(changedSource);
+    const independent: IAutoMovieVector3[] = AutoMovieEnginePhysicalHullFaces.mirrorX(changedSource);
     changedSource[0]!.x = -100;
     assert.ok(independent.every((point: IAutoMovieVector3, i: number): boolean =>
         vclose(
@@ -2258,14 +2257,14 @@ describe("AutoMovieEnginePhysics.hullMass", (): void => {
       { x: -2, y: 0.5, z: 4 },
       { x: 13 / 12, y: 20 / 12, z: 25 / 12 },
     );
-    const flat: IAutoMovieVector3[] = H.mirrorX([
+    const flat: IAutoMovieVector3[] = AutoMovieEnginePhysicalHullFaces.mirrorX([
       { x: 1, y: -1, z: 0 },
       { x: 3, y: -1, z: 0 },
       { x: 3, y: 2, z: 0 },
       { x: 1, y: 2, z: 0 },
       { x: 2, y: 0.5, z: 0 },
     ]);
-    assert.deepEqual(H.build(flat).faces, [], "reflected flat points gain no fictitious face");
+    assert.deepEqual(AutoMovieEnginePhysicalHullFaces.build(flat).faces, [], "reflected flat points gain no fictitious face");
     assert.ok(throwsError(
         (): ReturnType<typeof AutoMovieEnginePhysics.hullMass> =>
           AutoMovieEnginePhysics.hullMass(flat),

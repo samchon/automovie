@@ -1,4 +1,5 @@
 import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
 import type {
   IAutoMovieBuiltElement,
   IAutoMovieBuiltSurface,
