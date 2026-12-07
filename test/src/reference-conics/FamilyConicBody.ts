@@ -1063,17 +1063,16 @@ export namespace FamilyConicBody {
   );
 
   /**
-   * `--mouth-net=<rows>,<columns>`: the mouth's net's control points (`trunk.mouth`); absent, 21 by 37, about 1.8 mm a row and 2.8 mm a
-   * column. At 27 by 67, 1.5 mm each way, it fitted the sections seen by its fit to 0.53 mm and the withheld ones to 2.11: it followed the
-   * reference's facets, and sampled along a level line every 0.6 mm the lips turned by 0 to 5 degrees and back between samples, a ripple
-   * that flat shading drew as blocks of light and dark (mouth.front px 200..720 x 330..640). At 21 by 37 the turns run smoothly (1.1 mm
-   * fitted, 2.07 withheld, the slit between the lips); at 15 by 37 the slit stood wider in profile.
+   * `--mouth-net=<rows>,<columns>`: the mouth's net's control points (`trunk.mouth`); absent, 51 by 67 (0.75 mm a row by 1.56 mm a
+   * column), fitted on F1's outer skin with rotation-invariant anisotropic thin-plate fairing along the three lip feature curves
+   * (upper vermilion border, oral fissure, lower vermilion border) so Cupid's bow, the 76-degree lower lip roll, and the resting lip
+   * contact resolve cleanly without facet ripple, diagonal stair-stepping, or a separate `trunk.mouth.contact` patch net.
    */
   const MOUTH_NET: [number, number] = (process.argv
     .find((a: string): boolean => a.startsWith("--mouth-net="))
     ?.slice(12)
     .split(",")
-    .map(Number) as [number, number] | undefined) ?? [21, 37];
+    .map(Number) as [number, number] | undefined) ?? [51, 67];
 
   /** `--floor-net=<rows>,<columns>`: the nose's floor net's control points; absent, 15 by 17 (about 1.3 mm along by 1.8 mm round). */
   const FLOOR_NET: [number, number] = (process.argv
@@ -2267,8 +2266,11 @@ export namespace FamilyConicBody {
           // The face: a finer net, 2.6 mm apart, between the throat and the brow. Its edges round the head hand over to the head's nets
           // (`fadePhase`) as theirs do: whole up to them, it drew a ridge from each temple over the brow to the crown along its edge.
           { name: "trunk.face", stations: [690, 890], phases: [-1.2, 1.2], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 81, columns: 69, mirror: true, reach: 30, fade: [15, 15], fadePhase: [0.3, 0.3] },
-          // The mouth: a net 1.5 mm apart over its band of the face, which the face's net left a block.
-          { name: "trunk.mouth", stations: [722, 758], phases: [-0.5, 0.5], axis: [-1, 0, 0], turn: [0, 0, -1], rows: MOUTH_NET[0], columns: MOUTH_NET[1], mirror: true, reach: 12, fade: [5, 5] },
+          // The mouth: a net over the lips, sampled on the visible outer head skin (`outer: true`) every 0.25 mm (`step: 0.5`) so the
+          // oral fissure is closed instead of dropping rays into the oral cavity, and its three anatomical feature lines — upper vermilion
+          // border and Cupid's bow, oral fissure and lower vermilion border (HM08's concentric lip loops) — break the facet-scale fairing
+          // across the border while smoothing facets on either side and along each border (Várady, Martin & Cox 1997; Terzopoulos 1986).
+          { name: "trunk.mouth", stations: [722, 758], phases: [-0.5, 0.5], axis: [-1, 0, 0], turn: [0, 0, -1], rows: MOUTH_NET[0], columns: MOUTH_NET[1], mirror: true, reach: 12, fade: [5, 5], step: 0.5, outer: true, featureLinesFrom: lipFeatureLines },
           // The navel: the round net, 9.5 mm a row, left a soft dimple where the reference has a pit. A net 2 mm apart over it, cast as the
           // belly's is and handing its edges over.
           { name: "trunk.navel", stations: [258, 290], phases: [-0.3, 0.3], axis: [-1, 0, 0], turn: [0, 0, -1], rows: 19, columns: 23, mirror: true, reach: 20, fade: [8, 8], fadePhase: [0.12, 0.12] },
@@ -5115,7 +5117,31 @@ export namespace FamilyConicBody {
             const earlier: IAutoMovieLoftRelief[] = [
               ...(definition.reliefs ?? []),
             ];
-            const fitted: H.IResult = H.fit(window, rows.map((row: F.IRow, i: number): H.IRow => {
+            const sourceRows: { s: number; skin: C.P[]; loop: C.P[]; heldout: boolean }[] =
+              window.step === undefined
+                ? rows.map((row: F.IRow, i: number) => ({
+                    s: row.s,
+                    skin: skins[i]!,
+                    loop: loops[i]!,
+                    heldout: row.heldout,
+                  }))
+                : ((): { s: number; skin: C.P[]; loop: C.P[]; heldout: boolean }[] => {
+                    const out: { s: number; skin: C.P[]; loop: C.P[]; heldout: boolean }[] = [];
+                    const half: number = window.step / 2;
+                    const mesh: R.ISource["body"] | null = window.outer === true ? faceSkin() : null;
+                    for (let s: number = window.stations[0], k: number = 0; s <= window.stations[1] + 1e-9; s += half, ++k) {
+                      const frame: IAutoMovieLoftSectionFrame = path.at(s);
+                      const cutLoop: C.P[] | null = mesh !== null ? R.cut(mesh, frame).loop : cut(frame, s);
+                      if (cutLoop === null) continue;
+                      out.push({ s, skin: cutLoop, loop: cutLoop, heldout: k % 2 === 1 });
+                    }
+                    return out;
+                  })();
+            const resolvedWindow: H.IWindow =
+              window.featureLinesFrom === undefined
+                ? window
+                : { ...window, featureLines: window.featureLinesFrom(sourceRows) };
+            const fitted: H.IResult = H.fit(resolvedWindow, sourceRows.map((row): H.IRow => {
             const section: IAutoMovieViewChain.ISection = C.chain(read(row.s), definition.layout);
             const frame: IAutoMovieLoftSectionFrame = path.at(row.s);
             function inChart(axis: readonly number[]): C.P {
@@ -5163,7 +5189,7 @@ export namespace FamilyConicBody {
                 return a === null || b === null ? null : (b - a) / 2;
               };
             })();
-            const own: C.P[] = window.chord === true ? loops[i]! : skins[i]!;
+            const own: C.P[] = window.chord === true ? row.loop : row.skin;
             const uncut: C.P[] | null = window.uncut === true && row.s > window.stations[0] && row.s < window.stations[1] ? R.cut(skin, frame).loop : null;
             const whole: C.P[] | null = uncut === null || part.kept === undefined ? uncut : without(uncut, frame, part.kept);
             return { s: row.s, ...(hold === undefined ? {} : { hold }), ...(slope === undefined ? {} : { slope }), skin: whole ?? own, heldout: row.heldout, ...(open === undefined ? {} : { open }), wall: (phi: number): C.P => {
@@ -5212,6 +5238,7 @@ export namespace FamilyConicBody {
               trainMaxMm: round(fitted.trainMaxMm),
               heldMaxMm: round(fitted.heldMaxMm),
               ...(fitted.cutoffMm === undefined ? {} : { cutoffMm: round(fitted.cutoffMm) }),
+              ...(fitted.creases === 0 ? {} : { creases: fitted.creases }),
             });
           }
         }
@@ -6006,6 +6033,110 @@ export namespace FamilyConicBody {
      * along the edge: `trunk.head` drew creases of 41 to 44 deg/mm round the ear's bowl (lofting.md: targets from C2 functions).
      */
     holdWidth?: number | "span";
+
+    /**
+     * Local station step between training sections for this window, mm (cut at `step / 2` with every other section withheld); absent,
+     * inherits the part's section rows. Lets a fine facial relief (`trunk.mouth`) sample sub-millimetre features without resampling the
+     * whole trunk.
+     */
+    step?: number;
+
+    /**
+     * Cut the visible outer head skin (`FamilyConicOuterSkin`) instead of the full head mesh with internal pockets (oral cavity,
+     * nasal vestibules), so rays across the closed resting oral fissure land on the lips' contact line rather than slipping into the throat.
+     */
+    outer?: boolean;
+
+    /**
+     * Derive declared feature curves (`H.IWindow.featureLines`) from this window's own reference sections in the `(station mm, phase rad)`
+     * chart (Várady, Martin & Cox 1997; Terzopoulos 1986).
+     */
+    featureLinesFrom?: (
+      sourceRows: readonly { s: number; skin: C.P[] }[],
+    ) => readonly (readonly [number, number][])[];
+  }
+
+  /**
+   * Trace the reference lips' three anatomical feature curves — upper vermilion border (white roll / Cupid's bow), oral fissure
+   * (`stomion` to `cheilion`), and lower vermilion border — directly from the window's level reference sections in the trunk's
+   * `(station mm, phase rad)` chart, mirroring HM08's three concentric lip loops (`mpfb2` `base.obj`).
+   */
+  function lipFeatureLines(
+    sourceRows: readonly { s: number; skin: C.P[] }[],
+  ): [number, number][][] {
+    const ordered: readonly { s: number; skin: C.P[] }[] = [...sourceRows].sort(
+      (a, b): number => a.s - b.s,
+    );
+    if (ordered.length < 11) return [];
+    const ss: number[] = ordered.map((r): number => r.s);
+    const step: number = ss[1]! - ss[0]!;
+    // Turning window half-width of ~1.25 mm along station, matching the vermilion border's roll scale.
+    const h: number = Math.max(1, Math.round(1.25 / step));
+    function radialAt(phi: number): number[] {
+      const dir: C.P = [Math.cos(phi), Math.sin(phi)];
+      return ordered.map((row): number => {
+        // Outermost positive crossing along radial ray `dir` from the trunk axis.
+        let best: number = 0;
+        const poly: C.P[] = row.skin;
+        for (let i: number = 0; i < poly.length; ++i) {
+          const a: C.P = poly[i]!;
+          const b: C.P = poly[(i + 1) % poly.length]!;
+          const e: C.P = [b[0] - a[0], b[1] - a[1]];
+          const den: number = dir[0] * e[1] - dir[1] * e[0];
+          if (den === 0) continue;
+          const u: number = (a[0] * dir[1] - a[1] * dir[0]) / den;
+          if (u < 0 || u > 1) continue;
+          const t: number = (a[0] * e[1] - a[1] * e[0]) / den;
+          if (t > best) best = t;
+        }
+        return best;
+      });
+    }
+    const upper: [number, number][] = [];
+    const fissure: [number, number][] = [];
+    const lower: [number, number][] = [];
+    // Locate the three midline landmarks at phi = 0 directly from the vertical profile turning (degrees over +-1.25 mm).
+    let prevF: number = 742;
+    let prevU: number = 753.5;
+    let prevL: number = 730;
+    for (let k: number = 0; k <= 25; ++k) {
+      const phi: number = k * 0.01;
+      const rs: number[] = radialAt(phi);
+      const turns: number[] = new Array<number>(ss.length).fill(0);
+      for (let i: number = h; i + h < ss.length; ++i) {
+        if (rs[i - h]! <= 0 || rs[i]! <= 0 || rs[i + h]! <= 0) continue;
+        const a0: number = Math.atan2(rs[i]! - rs[i - h]!, ss[i]! - ss[i - h]!);
+        const a1: number = Math.atan2(rs[i + h]! - rs[i]!, ss[i + h]! - ss[i]!);
+        turns[i] = ((a1 - a0) * 180) / Math.PI;
+      }
+      function pick(center: number, half: number, wantMax: boolean): { s: number; v: number } | null {
+        let bi: number = -1;
+        let bv: number = wantMax ? -Infinity : Infinity;
+        for (let i: number = h; i + h < ss.length; ++i) {
+          if (Math.abs(ss[i]! - center) > half) continue;
+          if (wantMax ? turns[i]! > bv : turns[i]! < bv) {
+            bv = turns[i]!;
+            bi = i;
+          }
+        }
+        return bi < 0 ? null : { s: ss[bi]!, v: bv };
+      }
+      const f = pick(prevF, k === 0 ? 5 : 2.0, true);
+      if (f === null || f.v < 20) break; // Reached the oral commissure (cheilion): fissure terminates.
+      prevF = f.s;
+      fissure.push([f.s, phi]);
+      const u = pick(k === 0 ? prevU : prevU, k === 0 ? 5 : 2.5, false);
+      if (u !== null && u.v <= -10 && u.s > f.s + 1.5) {
+        prevU = u.s;
+        upper.push([u.s, phi]);
+      }
+      const l = pick(k === 0 ? prevL : prevL, k === 0 ? 5 : 2.5, false);
+      if (l !== null && l.v <= -10 && l.s < f.s - 1.5) {
+        prevL = l.s;
+        lower.push([l.s, phi]);
+      }
+    }
+    return [upper, fissure, lower].filter((line): boolean => line.length >= 2);
   }
 
   /**

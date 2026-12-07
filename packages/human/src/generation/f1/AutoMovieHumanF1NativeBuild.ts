@@ -359,7 +359,6 @@ export namespace AutoMovieHumanF1NativeBuild {
       "trunk.face",
       "trunk.nasal-sidewalls",
       "trunk.mouth",
-      "trunk.mouth.contact",
       "trunk.eyes",
       "trunk.upper-lids",
       "trunk.superior-orbit",

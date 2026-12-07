@@ -67,7 +67,7 @@ The native thigh separation reads the source surface up to its knee site. It tra
 | Eyelid bands | `AutoMovieHumanF1EyelidPort` | F1 rim and orbital depths |
 | Orbital pockets | `AutoMovieHumanF1EyeConstruction` | F1 eye dimensions |
 | Globe profile | `AutoMovieHumanEyeGlobe` | Biometric cornea and sclera |
-| Resting lip contact | `trunk.mouth.contact` | F1 sagittal profiles |
+| Lips and resting lip contact | `trunk.mouth` | F1 outer skin with anisotropic lip feature-line fairing |
 | Every other net of the trunk, limbs, nose and ear | the families' `reliefs` | None yet: heights cast from f1, scaled with the site they lie on |
 
 With the original cutter course and 20 percent growth in both nasal calipers, the nostril cutters intersect the alar bands behind the intended openings. The native cutter advances along the head frame by 3 mm times the positive increase in the larger caliper ratio. It adds the same gain for depth growth that exceeds breadth growth. These F1 ESTIMATES give 0.6 mm at coupled 20 percent growth and 1.2 mm at depth-only 20 percent growth. At the latter input the original outward sill relief also folds across the retained nasal wall. Its amplitude fades linearly to zero as the depth ratio exceeds the breadth ratio by 0.2. The alar-groove profiles keep their original amplitudes. Independent nose and opening measurements are needed to qualify these controls across people. [Nasal projection, alar breadth and opening measurements](https://pmc.ncbi.nlm.nih.gov/articles/PMC5354252/).

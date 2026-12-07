@@ -101,6 +101,20 @@ export namespace FamilyConicRelief {
      * it, which left the shelf on the tape wall at 77 to 80 mm.
      */
     holdLanding?: boolean;
+
+    /**
+     * Declared anatomical feature curves (Várady, Martin & Cox 1997; Terzopoulos 1986;
+     * Weickert 1998): polylines `[[s, phi], ...]` in the window's `(station mm, phase rad)`
+     * chart where the reference skin turns sharply across the curve (such as the vermilion
+     * borders and oral fissure). When present, fairing integrates the rotation-invariant
+     * anisotropic B-spline thin-plate energy `w_t h_tt^2 + 2 w_nt h_nt^2 + w_n h_nn^2`
+     * over the window in physical mm coordinates: tangential curvature `h_tt` along each
+     * feature stays at full facet-scale cutoff, normal curvature `h_nn` across the curve
+     * relaxes smoothly to the spline's Nyquist roll scale `2 min(ds, du)`, and twist `h_nt`
+     * takes their geometric mean. When `mirror` is true, each polyline is reflected across
+     * the window's middle phase.
+     */
+    featureLines?: readonly (readonly [number, number][])[];
   }
 
   /** One observed section with the wall beneath it. */
@@ -167,6 +181,9 @@ export namespace FamilyConicRelief {
 
     /** The fairing's cutoff, mm: twice the reference's longest ripple under the window; absent where no cast crossed a facet. */
     cutoffMm?: number;
+
+    /** Quadrature samples relaxed anisotropically across declared feature lines (`IWindow.featureLines`). */
+    creases: number;
   }
 
   /** Least cosine between the relief axis and the wall's radial direction for a phase to be observed. */
@@ -508,10 +525,11 @@ export namespace FamilyConicRelief {
           : density * (cutoffMm / (2 * Math.PI * spacingMm)) ** 4,
       );
     }
+    const girthMm: number = girth();
     const along: number = weight(
       (window.stations[1] - window.stations[0]) / (R - 3),
     );
-    const across: number = weight(girth() / (Cn - 3));
+    const across: number = weight(girthMm / (Cn - 3));
     // The window's mean girth across its phases on the wall, mm, over the sections inside it.
     function girth(): number {
       if (window.girthMm !== undefined) return window.girthMm;
@@ -539,13 +557,208 @@ export namespace FamilyConicRelief {
       for (const [i, wi] of terms)
         for (const [j, wj] of terms) A[i]![j]! += fair * wi * wj;
     }
-    for (let r: number = 0; r < R; ++r)
-      for (let c: number = 0; c < Cn; ++c) {
-        if (r + 2 < R)
-          penalise([r * Cn + c, (r + 1) * Cn + c, (r + 2) * Cn + c], along);
-        if (c + 2 < Cn)
-          penalise([r * Cn + c, r * Cn + c + 1, r * Cn + c + 2], across);
+    // Declared feature lines (`IWindow.featureLines`): when absent, keep the fast discrete
+    // second-difference stencil; when present, integrate the rotation-invariant anisotropic
+    // B-spline thin-plate energy `w_t h_tt^2 + 2 w_nt h_nt^2 + w_n h_nn^2` in physical mm
+    // space (Terzopoulos 1986; Várady, Martin & Cox 1997; Weickert 1998) so diagonal curves
+    // stay glass-smooth along their tangent without stair-stepping or Gibbs ringing.
+    let creases: number = 0;
+    const hasFeatureLines: boolean =
+      window.featureLines !== undefined &&
+      window.featureLines.length > 0 &&
+      cutoffMm !== undefined &&
+      girthMm > 0;
+    if (!hasFeatureLines) {
+      for (let r: number = 0; r < R; ++r)
+        for (let c: number = 0; c < Cn; ++c) {
+          if (r + 2 < R)
+            penalise([r * Cn + c, (r + 1) * Cn + c, (r + 2) * Cn + c], along);
+          if (c + 2 < Cn)
+            penalise([r * Cn + c, r * Cn + c + 1, r * Cn + c + 2], across);
+        }
+    } else {
+      // Minimal isotropic floor on control differences to guarantee full rank even in clamped corners.
+      const floorFair: number = FAIR * density;
+      for (let r: number = 0; r < R; ++r)
+        for (let c: number = 0; c < Cn; ++c) {
+          if (r + 2 < R)
+            penalise(
+              [r * Cn + c, (r + 1) * Cn + c, (r + 2) * Cn + c],
+              floorFair,
+            );
+          if (c + 2 < Cn)
+            penalise(
+              [r * Cn + c, r * Cn + c + 1, r * Cn + c + 2],
+              floorFair,
+            );
+        }
+      const ds: number = (window.stations[1] - window.stations[0]) / (R - 3);
+      const du: number = girthMm / (Cn - 3);
+      const girthPerRad: number = girthMm / span;
+      const midPhase: number = (window.phases[0] + window.phases[1]) / 2;
+      // Feature segments in physical mm coordinates `(s, u = girthPerRad * phi)` with unit tangents.
+      const segs: {
+        s0: number;
+        u0: number;
+        ds: number;
+        du: number;
+        len2: number;
+        ts: number;
+        tu: number;
+      }[] = [];
+      const addPolyline = (line: readonly [number, number][]): void => {
+        for (let k: number = 0; k + 1 < line.length; ++k) {
+          const s0: number = line[k]![0];
+          const u0: number = girthPerRad * line[k]![1];
+          const dSegS: number = line[k + 1]![0] - s0;
+          const dSegU: number = girthPerRad * line[k + 1]![1] - u0;
+          const len2: number = dSegS * dSegS + dSegU * dSegU;
+          if (len2 <= 1e-12) continue;
+          const len: number = Math.sqrt(len2);
+          segs.push({
+            s0,
+            u0,
+            ds: dSegS,
+            du: dSegU,
+            len2,
+            ts: dSegS / len,
+            tu: dSegU / len,
+          });
+        }
+      };
+      for (const line of window.featureLines!) {
+        addPolyline(line);
+        if (window.mirror)
+          addPolyline(
+            line.map(([s, phi]: [number, number]): [number, number] => [
+              s,
+              2 * midPhase - phi,
+            ]),
+          );
       }
+      // Spline Nyquist scale: preserves anatomical rolls >= 2*L_feat at 94% while damping Gibbs ringing.
+      const cutIso: number = cutoffMm!;
+      const cutFeat: number = Math.min(cutIso, 2 * Math.min(ds, du));
+      const sigma: number = Math.max(ds, du);
+      const invTwoSigma2: number = 1 / (2 * sigma * sigma);
+      const gauss: readonly number[] = [
+        0.5 - 0.5 / Math.sqrt(3),
+        0.5 + 0.5 / Math.sqrt(3),
+      ];
+      const inv2Pi: number = 1 / (2 * Math.PI);
+      const invDs: number = 1 / ds;
+      const invDs2: number = invDs * invDs;
+      const invDu: number = 1 / du;
+      const invDu2: number = invDu * invDu;
+      const invDsDu: number = invDs * invDu;
+      // Precompute 1D B-spline value, 1st, and 2nd derivative arrays at the 2 Gauss points.
+      const b0: number[][] = gauss.map((f: number): number[] => [
+        (1 - f) ** 3 / 6,
+        (3 * f ** 3 - 6 * f ** 2 + 4) / 6,
+        (-3 * f ** 3 + 3 * f ** 2 + 3 * f + 1) / 6,
+        f ** 3 / 6,
+      ]);
+      const b1: number[][] = gauss.map((f: number): number[] => [
+        -((1 - f) ** 2) / 2,
+        (3 * f ** 2 - 4 * f) / 2,
+        (-3 * f ** 2 + 2 * f + 1) / 2,
+        f ** 2 / 2,
+      ]);
+      const b2: number[][] = gauss.map((f: number): number[] => [
+        1 - f,
+        3 * f - 2,
+        1 - 3 * f,
+        f,
+      ]);
+      const idxBuf: number[] = new Array<number>(16);
+      const ttBuf: number[] = new Array<number>(16);
+      const ntBuf: number[] = new Array<number>(16);
+      const nnBuf: number[] = new Array<number>(16);
+      for (let iu: number = 0; iu < R - 3; ++iu)
+        for (let iv: number = 0; iv < Cn - 3; ++iv)
+          for (let gu: number = 0; gu < 2; ++gu) {
+            const s: number = window.stations[0] + (iu + gauss[gu]!) * ds;
+            const bu0: number[] = b0[gu]!;
+            const bu1: number[] = b1[gu]!;
+            const bu2: number[] = b2[gu]!;
+            for (let gv: number = 0; gv < 2; ++gv) {
+              const u: number =
+                girthPerRad * window.phases[0] + (iv + gauss[gv]!) * du;
+              const bv0: number[] = b0[gv]!;
+              const bv1: number[] = b1[gv]!;
+              const bv2: number[] = b2[gv]!;
+              // Closest point on any declared feature segment in physical mm space.
+              let bestD2: number = Infinity;
+              let ts: number = 0;
+              let tu: number = 1;
+              for (let k: number = 0; k < segs.length; ++k) {
+                const seg = segs[k]!;
+                const q: number = Math.max(
+                  0,
+                  Math.min(
+                    1,
+                    ((s - seg.s0) * seg.ds + (u - seg.u0) * seg.du) / seg.len2,
+                  ),
+                );
+                const dx: number = s - (seg.s0 + q * seg.ds);
+                const dy: number = u - (seg.u0 + q * seg.du);
+                const d2: number = dx * dx + dy * dy;
+                if (d2 < bestD2) {
+                  bestD2 = d2;
+                  ts = seg.ts;
+                  tu = seg.tu;
+                }
+              }
+              const alpha: number = Math.exp(-bestD2 * invTwoSigma2);
+              if (alpha > 0.5) ++creases;
+              const cutN: number = cutIso - alpha * (cutIso - cutFeat);
+              const cutT: number = cutIso;
+              const cutNT: number = Math.sqrt(cutT * cutN);
+              const wt: number = 0.25 * density * (cutT * inv2Pi) ** 4;
+              const wn: number = 0.25 * density * (cutN * inv2Pi) ** 4;
+              const wnt2: number = 2 * 0.25 * density * (cutNT * inv2Pi) ** 4;
+              const ns: number = -tu;
+              const nu: number = ts;
+              const cTT_ss: number = ts * ts;
+              const cTT_su: number = 2 * ts * tu;
+              const cTT_uu: number = tu * tu;
+              const cNT_ss: number = ns * ts;
+              const cNT_su: number = ns * tu + nu * ts;
+              const cNT_uu: number = nu * tu;
+              const cNN_ss: number = ns * ns;
+              const cNN_su: number = 2 * ns * nu;
+              const cNN_uu: number = nu * nu;
+              let nActive: number = 0;
+              for (let a: number = 0; a < 4; ++a) {
+                const rowBase: number = (iu + a) * Cn + iv;
+                const u0v: number = bu0[a]!;
+                const u1v: number = bu1[a]!;
+                const u2v: number = bu2[a]!;
+                for (let bIdx: number = 0; bIdx < 4; ++bIdx) {
+                  const at: number = slot[rowBase + bIdx]!;
+                  if (at < 0) continue;
+                  const hss: number = u2v * bv0[bIdx]! * invDs2;
+                  const hsu: number = u1v * bv1[bIdx]! * invDsDu;
+                  const huu: number = u0v * bv2[bIdx]! * invDu2;
+                  idxBuf[nActive] = at;
+                  ttBuf[nActive] = cTT_ss * hss + cTT_su * hsu + cTT_uu * huu;
+                  ntBuf[nActive] = cNT_ss * hss + cNT_su * hsu + cNT_uu * huu;
+                  nnBuf[nActive] = cNN_ss * hss + cNN_su * hsu + cNN_uu * huu;
+                  ++nActive;
+                }
+              }
+              for (let p: number = 0; p < nActive; ++p) {
+                const rowA: number[] = A[idxBuf[p]!]!;
+                const wttP: number = wt * ttBuf[p]!;
+                const wntP: number = wnt2 * ntBuf[p]!;
+                const wnnP: number = wn * nnBuf[p]!;
+                for (let q: number = 0; q < nActive; ++q)
+                  rowA[idxBuf[q]!]! +=
+                    wttP * ttBuf[q]! + wntP * ntBuf[q]! + wnnP * nnBuf[q]!;
+              }
+            }
+          }
+    }
     for (let i: number = 0; i < unknowns; ++i) A[i]![i]! += 1e-9;
     const solved: number[] | null = F.solve(A, b);
     if (solved === null)
@@ -629,6 +842,7 @@ export namespace FamilyConicRelief {
       trainMaxMm,
       heldMaxMm,
       ...(cutoffMm === undefined ? {} : { cutoffMm }),
+      creases,
     };
   }
 
