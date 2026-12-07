@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { describe, test } from "vitest";
 import type {
+  IAutoMovieBuiltElement,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltFloatingBody,
+  IAutoMovieBuiltSupportSweepReport,
   IAutoMovieGeometry,
   IAutoMovieModel,
   IAutoMovieModelPart,
+  IAutoMoviePropSpec,
   IAutoMovieQuaternion,
   IAutoMovieSetPieceSupport,
   IAutoMovieStageSetPiece,
@@ -16,7 +21,10 @@ import { identity } from "../rotation/quaternion/identity";
 import { multiply } from "../rotation/quaternion/multiply";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { AutoMovieEngineSupportTolerance } from "../../architecture/AutoMovieEngineSupportTolerance";
+import { builtOpeningTestPartition } from "../test/engine/builtOpeningTestPartition";
 import { environmentSupportReport } from "./environmentSupportReport";
+import { environmentSupportSweep } from "./environmentSupportSweep";
 
 /*
  * Ported from the archetypes scenario `test_environment_support_report_faces`:
@@ -213,4 +221,64 @@ test("refuses a negative tolerance", () => {
     () => environmentSupportReport({ set: [], models: [], props: [], tolerance: -1e-3 }),
     RangeError,
   );
+});
+
+describe("environmentSupportReport placements and buildings", () => {
+  const SUNK_CRATE: IBox = { min: { x: -0.15, y: -0.05, z: -0.12 }, max: { x: 0.15, y: 0.4, z: 0.12 } };
+  const at = (node: string, id: string, y: number): IAutoMovieStageSetPiece => ({ node, model: id, position: { x: 0, y, z: 0 } });
+
+  test("a crate with no placement floats or sinks by its authored height plus its rest-box underside", () => {
+    const reads: Map<string, number> = new Map();
+    const models: IAutoMovieModel[] = [model("floor", FLOOR, reads), model("crate", [SUNK_CRATE], reads)];
+    for (const [y, status] of [[0.8, "floating"], [-0.3, "sunk"]] as const) {
+      const [, crate] = environmentSupportReport({ set: [at("floor", "floor", 0), at("crate", "crate", y)], models, props: [] });
+      assert.equal(crate!.status, status);
+      assert.ok(Math.abs(crate!.gap! - (y + SUNK_CRATE.min.y)) <= 1e-9, `gap ${crate!.gap}`);
+    }
+  });
+
+  test("a cup on a table rests on it, and a declared placement is not measured again", () => {
+    const reads: Map<string, number> = new Map();
+    const models: IAutoMovieModel[] = [model("floor", FLOOR, reads), model("table", TABLE, reads), model("cup", [CUP], reads)];
+    const set: IAutoMovieStageSetPiece[] = [at("floor", "floor", 0), at("table", "table", 0), at("cup", "cup", TOP)];
+    sits(environmentSupportReport({ set, models, props: [] }), "cup", "resting", "table", 0);
+    const declared: IAutoMoviePropSpec = {
+      node: "cup",
+      model: models[2]!,
+      articulation: null,
+      placement: {
+        relations: [{ kind: "on-support", target: { kind: "prop-affordance", prop: "table", affordance: "stack" } }],
+        footprint: null,
+        clearance: [],
+      },
+    };
+    assert.deepEqual(environmentSupportReport({ set, models, props: [declared] })[2], {
+      node: "cup",
+      status: "declared",
+      gap: null,
+      support: null,
+    });
+  });
+
+  test("a composed building's bodies each appear once with that building's own sweep verdict", () => {
+    const environment: IAutoMovieBuiltEnvironment = builtOpeningTestPartition();
+    const bodies: string[] = environment.elements
+      .filter((element: IAutoMovieBuiltElement): boolean => element.model !== null)
+      .map((element: IAutoMovieBuiltElement): string => `${environment.id}/${element.id}`);
+    assert.ok(bodies.length > 0);
+    const sweep: IAutoMovieBuiltSupportSweepReport = environmentSupportSweep({ environment, groundY: 0, tolerance: AutoMovieEngineSupportTolerance });
+    const floating: Set<string> = new Set(
+      sweep.floating
+        .filter((body: IAutoMovieBuiltFloatingBody): boolean => body.body.kind === "element")
+        .map((body: IAutoMovieBuiltFloatingBody): string => `${environment.id}/${body.body.id}`),
+    );
+    const report: IAutoMovieSetPieceSupport[] = environmentSupportReport({
+      set: bodies.map((node: string): IAutoMovieStageSetPiece => ({ node, model: "panel", position: { x: 0, y: 0, z: 0 } })),
+      models: environment.models,
+      props: [],
+      buildings: [{ environment, groundY: 0 }],
+    });
+    assert.deepEqual(report.map((entry: IAutoMovieSetPieceSupport): string => entry.node), bodies);
+    for (const entry of report) assert.equal(entry.status === "floating", floating.has(entry.node), entry.node);
+  });
 });
