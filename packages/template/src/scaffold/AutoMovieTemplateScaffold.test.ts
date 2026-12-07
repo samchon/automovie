@@ -1,10 +1,12 @@
-import { AutoMovieTemplateScaffold } from "@automovie/template";
-import { TestValidator } from "@nestia/e2e";
 import { slug } from "github-slugger";
 import type { Nodes, Root } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 import { toString as markdownText } from "mdast-util-to-string";
+import assert from "node:assert/strict";
 import path from "node:path";
+import { describe, test } from "vitest";
+
+import { AutoMovieTemplateScaffold } from "./AutoMovieTemplateScaffold";
 
 /**
  * Every relative Markdown link in the agents' instructions reaches a file, and
@@ -27,30 +29,30 @@ import path from "node:path";
  * @evidence contracts/development/testing.md#behavioral-verification Calls the scaffold for a standalone production and for a workspace with one member. Traverses the returned Markdown links from the generated AGENTS.md.
  * @evidence contracts/development/testing.md#independent-expectations Relative link targets and Markdown heading anchors must resolve in each installed file map. Every installed skill must be reachable from AGENTS.md without a cycle.
  */
-export function test_instructions_markdown_links(): void {
-  TestValidator.equals(
-    "navigation in a production",
-    instructionNavigation(
-      AutoMovieTemplateScaffold.create({ kind: "production", name: "links" }),
-    ),
-    [],
-  );
-  const workspace: Record<string, string> = {
-    ...AutoMovieTemplateScaffold.create({ kind: "workspace", name: "links" }),
-  };
-  for (const [file, text] of Object.entries(
-    AutoMovieTemplateScaffold.create({
-      kind: "workspace-production",
-      name: "member",
-    }),
-  ))
-    workspace[`movies/shorts/member/${file}`] = text;
-  TestValidator.equals(
-    "navigation in a workspace and its member",
-    instructionNavigation(workspace),
-    [],
-  );
-}
+describe("AutoMovieTemplateScaffold.create", (): void => {
+  test("installs instructions with no broken link, unreachable page or cycle in a production", (): void => {
+    assert.deepEqual(
+      instructionNavigation(
+        AutoMovieTemplateScaffold.create({ kind: "production", name: "links" }),
+      ),
+      [],
+    );
+  });
+
+  test("installs instructions with no broken link, unreachable page or cycle in a workspace and its member", (): void => {
+    const workspace: Record<string, string> = {
+      ...AutoMovieTemplateScaffold.create({ kind: "workspace", name: "links" }),
+    };
+    for (const [file, text] of Object.entries(
+      AutoMovieTemplateScaffold.create({
+        kind: "workspace-production",
+        name: "member",
+      }),
+    ))
+      workspace[`movies/shorts/member/${file}`] = text;
+    assert.deepEqual(instructionNavigation(workspace), []);
+  });
+});
 
 /** A tree of instruction files, with `/`-separated paths from its root. */
 interface ITree {
