@@ -33,4 +33,13 @@ export interface IHumanQuadraticWorkspaceFactor {
    * imposing Int32 limits on curvature storage.
    */
   forwardStart: Readonly<Float64Array>;
+
+  /** Reusable scratch for diagonal baselines during dependent-pivot checks. */
+  initial?: Float64Array;
+
+  /** Reusable scratch for nonzero off-diagonal offsets during Cholesky. */
+  offsets?: Int32Array;
+
+  /** Reusable scratch for nonzero off-diagonal terms during Cholesky. */
+  terms?: Float64Array;
 }

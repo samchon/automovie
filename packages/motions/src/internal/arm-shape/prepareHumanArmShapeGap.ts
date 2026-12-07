@@ -1,5 +1,13 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
+
+const SEGMENT_DISTANCE_BY_SHAPE: WeakMap<
+  IAutoMoviePhysicalShape,
+  ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>
+> = new WeakMap();
 
 /**
  * A segment's signed distance to one shape of a frame, metres, negative
@@ -14,9 +22,18 @@ export function prepareHumanArmShapeGap(
 ): AutoMovieEnginePhysics.ISegmentDistance {
   const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
   try {
-    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.shape)(
-      s.pose,
-    );
+    let reader:
+      | ReturnType<
+          typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+        >
+      | undefined = SEGMENT_DISTANCE_BY_SHAPE.get(s.shape);
+    if (reader === undefined) {
+      reader = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+        s.shape,
+      );
+      SEGMENT_DISTANCE_BY_SHAPE.set(s.shape, reader);
+    }
+    return reader(s.pose);
   } catch (error) {
     return (): never => {
       throw error;

@@ -28,12 +28,13 @@ export function humanHandShape(
       t: number,
     ): IAutoMovieMotionHumanPosture => {
       const weight: number = Math.min(1, Math.max(0, props.weight(t)));
+      const joints: IAutoMovieMotionHumanPosture["joints"] = {
+        ...posture.joints,
+      };
+      fingers(weight, posture.joints, joints);
       return {
         ...posture,
-        joints: {
-          ...posture.joints,
-          ...fingers(weight, posture.joints),
-        },
+        joints,
       };
     },
   };

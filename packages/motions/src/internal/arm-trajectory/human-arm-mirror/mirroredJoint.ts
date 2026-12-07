@@ -12,9 +12,15 @@ import { opposite as humanArmMirrorOpposite } from "./opposite";
 export function mirroredJoint(joint: IAutoMovieJointPose): IAutoMovieJointPose {
   const bone: AutoMovieHumanoidBone = humanArmMirrorOpposite(joint.bone);
   return bone !== joint.bone
-    ? { ...joint, bone }
+    ? {
+        bone,
+        flexion: joint.flexion,
+        abduction: joint.abduction,
+        twist: joint.twist,
+      }
     : {
-        ...joint,
+        bone: joint.bone,
+        flexion: joint.flexion,
         abduction: joint.abduction === null ? null : -joint.abduction,
         twist: joint.twist === null ? null : -joint.twist,
       };

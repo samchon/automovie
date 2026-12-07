@@ -11,22 +11,24 @@ import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceF
  */
 export function prepareHumanQuadraticSubstitute(
   factor: IHumanQuadraticWorkspaceFactor,
-): (b: Float64Array) => Float64Array {
+): (b: Float64Array, into?: Float64Array) => Float64Array {
   const n: number = factor.n;
   const u: Float64Array[] = factor.system;
   if (factor.band === 0)
-    return (b: Float64Array): Float64Array => {
-    const x: Float64Array = new Float64Array(n);
-    for (let i: number = 0; i < n; ++i) {
-      const diagonal: number = u[i]![0]!;
-      x[i] = b[i]! / diagonal / diagonal;
-    }
-    return x;
-  };
+    return (b: Float64Array, into?: Float64Array): Float64Array => {
+      const x: Float64Array = into ?? new Float64Array(n);
+      for (let i: number = 0; i < n; ++i) {
+        const diagonal: number = u[i]![0]!;
+        x[i] = b[i]! / diagonal / diagonal;
+      }
+      return x;
+    };
   const forward: Float64Array = factor.forward;
-  const starts: Readonly<Float64Array> = factor.forwardStart;
-  return (b: Float64Array): Float64Array => {
-    const x: Float64Array = new Float64Array(n);
+  const rawStarts: Readonly<Float64Array> = factor.forwardStart;
+  const starts: Int32Array = new Int32Array(n + 1);
+  for (let i: number = 0; i <= n; ++i) starts[i] = rawStarts[i]!;
+  return (b: Float64Array, into?: Float64Array): Float64Array => {
+    const x: Float64Array = into ?? new Float64Array(n);
     for (let i: number = 0; i < n; ++i) {
       let v: number = b[i]!;
       const start: number = starts[i]!;
@@ -39,8 +41,9 @@ export function prepareHumanQuadraticSubstitute(
     for (let i: number = n - 1; i >= 0; --i) {
       const row: Float64Array = u[i]!;
       let v: number = x[i]!;
-      const end: number = i + row.length;
-      for (let t: number = i + 1; t < end; ++t) v -= row[t - i]! * x[t]!;
+      const rowLen: number = row.length;
+      for (let offset: number = 1; offset < rowLen; ++offset)
+        v -= row[offset]! * x[i + offset]!;
       x[i] = v / row[0]!;
     }
     return x;

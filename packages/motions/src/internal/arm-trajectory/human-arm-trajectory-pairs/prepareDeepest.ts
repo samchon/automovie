@@ -1,4 +1,3 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import { type IPlacedHumanArmColliders, prepareFixedArmCollisionSolid, prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
@@ -75,6 +74,22 @@ export function prepareDeepest(
   const upper: number = readHumanArmExcessBucket(a, "upper");
   const lower: number = readHumanArmExcessBucket(a, "lower");
   const hand: number = readHumanArmExcessBucket(a, "hand");
+  const certifyByOffset: Map<
+    number,
+    ReturnType<typeof prepareHumanLinkCertificateCertify>
+  > = new Map();
+  function certifierOf(
+    offset: number,
+  ): ReturnType<typeof prepareHumanLinkCertificateCertify> {
+    let certifier:
+      | ReturnType<typeof prepareHumanLinkCertificateCertify>
+      | undefined = certifyByOffset.get(offset);
+    if (certifier === undefined) {
+      certifier = prepareHumanLinkCertificateCertify(offset);
+      certifyByOffset.set(offset, certifier);
+    }
+    return certifier;
+  }
   const exactAt: (k: number) => (index: number) => boolean =
     humanArmTrajectoryOverlapPrepareExact(c, a);
   return (
@@ -115,6 +130,20 @@ export function prepareDeepest(
         ];
       },
     );
+    const nearCount: number = near.length;
+    const nearCx: Float64Array = new Float64Array(nearCount);
+    const nearCy: Float64Array = new Float64Array(nearCount);
+    const nearCz: Float64Array = new Float64Array(nearCount);
+    const nearR: Float64Array = new Float64Array(nearCount);
+    for (let nIdx: number = 0; nIdx < nearCount; ++nIdx) {
+      const s: IAutoMovieMotionHumanArmGeometry.IShape = near[nIdx]!.shape;
+      nearCx[nIdx] = s.centre.x;
+      nearCy[nIdx] = s.centre.y;
+      nearCz[nIdx] = s.centre.z;
+      nearR[nIdx] = s.radius;
+    }
+    const maxZeroFloor: number = Math.max(0, floor);
+    const negCut: number = -cut;
     return (
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
       stop?: (short: number) => boolean,
@@ -122,46 +151,72 @@ export function prepareDeepest(
       colliders?: IPlacedHumanArmColliders,
     ): IHumanArmTrajectoryPairsPair[] => {
       const out: IHumanArmTrajectoryPairsPair[] = [];
-      for (const link of links(placed, colliders)) {
+      const placedProbes: IAutoMovieMotionHumanArmGeometry.IPlaced["probes"] =
+        placed.probes;
+      const linkList: IHumanArmTrajectoryLinksLink[] = links(placed, colliders);
+      for (let lIdx: number = 0; lIdx < linkList.length; ++lIdx) {
+        const link: IHumanArmTrajectoryLinksLink = linkList[lIdx]!;
         const bucket: number =
-      link.owner === "upper" ? upper : link.owner === "lower" ? lower : hand;
+          link.owner === "upper"
+            ? upper
+            : link.owner === "lower"
+              ? lower
+              : hand;
+        const relatedRow: readonly boolean[] | undefined =
+          frame.related[link.part];
+        const lcx: number = link.centre.x;
+        const lcy: number = link.centre.y;
+        const lcz: number = link.centre.z;
+        const lr: number = link.radius;
+        const linkProbes: readonly number[] = link.probes;
+        const linkProbeCount: number = linkProbes.length;
+        const firstProbe: number = linkProbes[0]!;
+        const certifier:
+          | ReturnType<typeof prepareHumanLinkCertificateCertify>
+          | undefined =
+          certifies && link.solids.length !== 0
+            ? certifierOf(link.offset)
+            : undefined;
         let probeBox: HumanArmTrajectoryBox | undefined;
-        for (const { index: shape, shape: s, box, bounds, solid, query } of near) {
-          if (frame.related[link.part]?.[s.part] === true) continue;
+        for (let nIdx: number = 0; nIdx < nearCount; ++nIdx) {
+          const item: INear = near[nIdx]!;
+          const s: IAutoMovieMotionHumanArmGeometry.IShape = item.shape;
+          if (relatedRow?.[s.part] === true) continue;
+          const shape: number = item.index;
+          const scx: number = nearCx[nIdx]!;
+          const scy: number = nearCy[nIdx]!;
+          const scz: number = nearCz[nIdx]!;
+          const sr: number = nearR[nIdx]!;
 
-      // The part's screen: its probes' sphere against the shape's.
+          // The part's screen: its probes' sphere against the shape's.
           const apart: number =
-        AutoMovieEngineVector3.distance(link.centre, s.centre) -
-        link.radius -
-        s.radius;
+            distance3(lcx - scx, lcy - scy, lcz - scz) - lr - sr;
           if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
             note(excess, bucket, -1000 * apart);
             continue;
           }
 
-          const rested: boolean = c.rested(a, k, link.probes[0]!, s.bone);
+          const rested: boolean = c.rested(a, k, firstProbe, s.bone);
 
-      // The link pair's certificate: every allowance is no more than zero,
-      // so a bound past the cut leaves every probe of the pair beyond it.
+          // The link pair's certificate: every allowance is no more than zero,
+          // so a bound past the cut leaves every probe of the pair beyond it.
+          const bounds: HumanArmTrajectoryBox | undefined = item.bounds;
           if (bounds !== undefined && !rested) {
             const gap: number = humanArmTrajectoryBoxGap(
-              (probeBox ??= humanArmTrajectoryProbeBox(placed, link.probes)),
+              (probeBox ??= humanArmTrajectoryProbeBox(placed, linkProbes)),
               bounds,
             );
+            const solid: INear["solid"] = item.solid;
             const least: number =
-          gap > Math.max(0, floor)
-            ? gap
-            : solid === undefined || link.solids.length === 0
-              ? -Infinity
-              : prepareHumanLinkCertificateCertify(link.offset)(
-                  link.solids,
-                  solid(),
-                  floor,
-                );
+              gap > maxZeroFloor
+                ? gap
+                : solid === undefined || certifier === undefined
+                  ? -Infinity
+                  : certifier(link.solids, solid(), floor);
             if (least > floor) {
               const short: number = -1000 * least;
               out.push({
-                probe: link.probes[0]!,
+                probe: firstProbe,
                 shape,
                 short,
                 rested: false,
@@ -171,28 +226,33 @@ export function prepareDeepest(
               continue;
             }
           }
-      // The pair's deepest probe so far, the last of `out` once there is one.
+          // The pair's deepest probe so far, the last of `out` once there is one.
+          const box: (p: IAutoMovieVector3) => number = item.box;
+          const query: INear["query"] = item.query;
           let known: IHumanArmTrajectoryPairsPair | undefined;
-          for (const probe of link.probes) {
-            const [p, r]: readonly [IAutoMovieVector3, number] =
-          placed.probes[probe]!;
+          for (let pIdx: number = 0; pIdx < linkProbeCount; ++pIdx) {
+            const probe: number = linkProbes[pIdx]!;
+            const entry: readonly [IAutoMovieVector3, number] =
+              placedProbes[probe]!;
+            const p: IAutoMovieVector3 = entry[0];
+            const r: number = entry[1];
             const allowance: number = c.allowed(a, k, probe, shape);
 
-        // Two closed-form lower bounds on the probe's distance to the
-        // shape, the tighter kept: the shape's bounding sphere and the
-        // hull's box. A probe they show no deeper than the pair's deepest
-        // so far is not read exactly: it could not replace it (branch and
-        // bound).
+            // Two closed-form lower bounds on the probe's distance to the
+            // shape, the tighter kept: the shape's bounding sphere and the
+            // hull's box. A probe they show no deeper than the pair's deepest
+            // so far is not read exactly: it could not replace it (branch and
+            // bound).
             const bound: number =
-          1000 *
-          (allowance -
-            (Math.max(
-              AutoMovieEngineVector3.distance(p, s.centre) - s.radius,
-              box(p),
-            ) -
-              r));
+              1000 *
+              (allowance -
+                (Math.max(
+                  distance3(p.x - scx, p.y - scy, p.z - scz) - sr,
+                  box(p),
+                ) -
+                  r));
             if (known !== undefined && bound <= known.short) continue;
-            if (bound < -cut && !rested) {
+            if (bound < negCut && !rested) {
               note(excess, bucket, bound);
               if (known === undefined) {
                 known = { probe, shape, short: bound, rested: false };
@@ -216,4 +276,12 @@ export function prepareDeepest(
       return out;
     };
   };
+}
+
+/** Exact Euclidean norm matching AutoMovieEngineVector3.distance. */
+function distance3(dx: number, dy: number, dz: number): number {
+  const largest: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+  return largest > 0 && (largest < 2 ** -511 || largest > 2 ** 511)
+    ? Math.hypot(dx, dy, dz)
+    : Math.sqrt(dx * dx + dy * dy + dz * dz);
 }

@@ -52,6 +52,9 @@ export function prepareHumanQuadraticSystem(
       forward: new Float64Array(starts[n]!),
       forwardStart: starts,
       mayHaveNegativeZero,
+      initial: new Float64Array(n),
+      offsets: new Int32Array(band),
+      terms: new Float64Array(band),
     };
   };
 }

@@ -107,40 +107,38 @@ export function HumanArmTrajectoryAllowances(
   function give(still: boolean): number {
     return still ? 0 : HUMAN_ARM_TRAJECTORY_DEPTH;
   }
-  function corner(
-    frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-    probe: number,
-    part: number,
-  ): number {
-    const { segment, corner }: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
-      frame.surface[probe - HUMAN_ARM_SURFACE_PROBE]!;
-    // An object a hand holds is no part of the model (`prepareHumanArmFrame`):
-    // no reference depth lies between it and any segment.
-    if (segment >= model.parts.length || part >= model.parts.length) return 0;
-    return autoMovieMotionHumanAuditTangleModelReference(
-      model,
-      segment,
-      part,
-    )[corner]!;
-  }
+
+  const modelPartsLength: number = model.parts.length;
+  const modelBaseline: readonly Float64Array[] = model.baseline;
 
   // A probe belongs to the same arm segment against every collider at this
-  // waypoint. Resolve its segment once for both pair tables.
-  const probeSegments: Uint8Array[][] = points.map(
-    (point: IHumanArmTrajectoryWaypoint): Uint8Array[] =>
-      point.frames.map(
-        (frame: IAutoMovieMotionHumanArmGeometry.IFrame): Uint8Array => {
-          const segments: Uint8Array = new Uint8Array(
-            HUMAN_ARM_SURFACE_PROBE + frame.surface.length,
-          );
-          for (let probe: number = 0; probe < segments.length; ++probe)
-            segments[probe] = segmentIndex(
-              readHumanArmShapeSegment(frame, probe),
-            );
-          return segments;
-        },
-      ),
-  );
+  // waypoint. Resolve its segment once for both pair tables, reusing identical
+  // layouts across consecutive waypoints.
+  const waypointCount: number = points.length;
+  const armCount: number = problem.arms.length;
+  const probeSegments: Uint8Array[][] = new Array<Uint8Array[]>(waypointCount);
+  for (let k: number = 0; k < waypointCount; ++k) {
+    const pointFrames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
+      points[k]!.frames;
+    const row: Uint8Array[] = new Array<Uint8Array>(armCount);
+    for (let a: number = 0; a < armCount; ++a) {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = pointFrames[a]!;
+      if (
+        k > 0 &&
+        sameSurfaceOwners(points[k - 1]!.frames[a]!.surface, frame.surface)
+      ) {
+        row[a] = probeSegments[k - 1]![a]!;
+        continue;
+      }
+      const segments: Uint8Array = new Uint8Array(
+        HUMAN_ARM_SURFACE_PROBE + frame.surface.length,
+      );
+      for (let probe: number = 0; probe < segments.length; ++probe)
+        segments[probe] = segmentIndex(readHumanArmShapeSegment(frame, probe));
+      row[a] = segments;
+    }
+    probeSegments[k] = row;
+  }
   const rested: IHumanArmTrajectoryModelContext["rested"] = (
     a: number,
     k: number,
@@ -153,195 +151,271 @@ export function HumanArmTrajectoryAllowances(
   // pairs and their sweeps, `HumanArmTrajectoryPairs.deepest`,
   // `HumanArmTrajectorySweep.links`); an axis sphere's entry keeps the skin
   // and no reader asks for it.
-  const allowedTable: Float64Array[][] = points.map(
-    (point: IHumanArmTrajectoryWaypoint, k: number): Float64Array[] =>
-      point.frames.map(
-        (
-          frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-          a: number,
-        ): Float64Array => {
-          const shapes: number = frame.shapes.length;
-          const segments: Uint8Array = probeSegments[k]![a]!;
-          const out: Float64Array = new Float64Array(
-            segments.length * shapes,
-          ).fill(-skin);
-          const readDeclared: boolean = anyRests && sites[a]![k] !== undefined;
-          frame.shapes.forEach(
-            (
-              s: IAutoMovieMotionHumanArmGeometry.IShape,
-              shape: number,
-            ): void => {
-              const lower: boolean = restsOn(frame, s.part);
-              const kept: readonly number[] = readDeclared
-                ? [0, 1, 2].map((own: number): number =>
-                    give(declared(a, k, own, s.bone) || (own === 1 && lower)),
-                  )
-                : lower
-                  ? forearmRests
-                  : allSkin;
-              const body: boolean = s.part >= 0 && s.part < model.parts.length;
-              // External corners have no reference depth: without a rest,
-              // their collider probes keep the initial skin.
-              if (!body && kept === allSkin) return;
-              for (
-                let probe: number = HUMAN_ARM_SURFACE_PROBE;
-                probe < segments.length;
-                ++probe
-              )
-                out[probe * shapes + shape] =
-                  (body ? -corner(frame, probe, s.part) : 0) -
-                  kept[segments[probe]!]!;
-            },
-          );
-          return out;
-        },
-      ),
+  const allowedTable: Float64Array[][] = new Array<Float64Array[]>(
+    waypointCount,
   );
+  const allowedStrides: Int32Array[] = new Array<Int32Array>(waypointCount);
+  for (let k: number = 0; k < waypointCount; ++k) {
+    const pointFrames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
+      points[k]!.frames;
+    const row: Float64Array[] = new Array<Float64Array>(armCount);
+    const strides: Int32Array = new Int32Array(armCount);
+    for (let a: number = 0; a < armCount; ++a) {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = pointFrames[a]!;
+      const shapes: number = frame.shapes.length;
+      strides[a] = shapes;
+      if (
+        !anyRests &&
+        k > 0 &&
+        sameAllowedLayout(points[k - 1]!.frames[a]!, frame)
+      ) {
+        row[a] = allowedTable[k - 1]![a]!;
+        continue;
+      }
+      const segments: Uint8Array = probeSegments[k]![a]!;
+      const probeCount: number = segments.length;
+      const surface: IAutoMovieMotionHumanArmGeometry.IFrame["surface"] =
+        frame.surface;
+      const out: Float64Array = new Float64Array(probeCount * shapes).fill(
+        -skin,
+      );
+      const readDeclared: boolean = anyRests && sites[a]![k] !== undefined;
+      for (let shape: number = 0; shape < shapes; ++shape) {
+        const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
+        const lower: boolean = restsOn(frame, s.part);
+        const kept: readonly number[] = readDeclared
+          ? [
+              give(declared(a, k, 0, s.bone)),
+              give(declared(a, k, 1, s.bone) || lower),
+              give(declared(a, k, 2, s.bone)),
+            ]
+          : lower
+            ? forearmRests
+            : allSkin;
+        const body: boolean = s.part >= 0 && s.part < modelPartsLength;
+        // External corners have no reference depth: without a rest,
+        // their collider probes keep the initial skin.
+        if (!body && kept === allSkin) continue;
+        const k0: number = kept[0]!;
+        const k1: number = kept[1]!;
+        const k2: number = kept[2]!;
+        if (!body) {
+          for (
+            let probe: number = HUMAN_ARM_SURFACE_PROBE;
+            probe < probeCount;
+            ++probe
+          ) {
+            const seg: number = segments[probe]!;
+            out[probe * shapes + shape] =
+              0 - (seg === 0 ? k0 : seg === 1 ? k1 : k2);
+          }
+          continue;
+        }
+        const sPart: number = s.part;
+        let cachedSegment: number = -1;
+        let cachedRef: Float64Array | undefined;
+        for (
+          let probe: number = HUMAN_ARM_SURFACE_PROBE;
+          probe < probeCount;
+          ++probe
+        ) {
+          const entry: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
+            surface[probe - HUMAN_ARM_SURFACE_PROBE]!;
+          let refDepth: number = 0;
+          if (entry.segment < modelPartsLength) {
+            if (entry.segment !== cachedSegment) {
+              cachedSegment = entry.segment;
+              cachedRef = modelBaseline[cachedSegment * modelPartsLength + sPart];
+            }
+            refDepth = -cachedRef![entry.corner]!;
+          }
+          const seg: number = segments[probe]!;
+          out[probe * shapes + shape] =
+            refDepth - (seg === 0 ? k0 : seg === 1 ? k1 : k2);
+        }
+      }
+      row[a] = out;
+    }
+    allowedTable[k] = row;
+    allowedStrides[k] = strides;
+  }
   const allowed: IHumanArmTrajectoryModelContext["allowed"] = (
     a: number,
     k: number,
     probe: number,
     shape: number,
   ): number =>
-    allowedTable[k]![a]![probe * frames[a]![k]!.shapes.length + shape]!;
+    allowedTable[k]![a]![probe * allowedStrides[k]![a]! + shape]!;
 
   // Each probe of one arm against each collider of the other, both at
   // rest, by `probe * colliders + collider`.
-  const betweenTable: Float64Array[][] = points.map(
-    (point: IHumanArmTrajectoryWaypoint, k: number): Float64Array[] =>
-      point.frames.map(
-        (
-          frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-          a: number,
-        ): Float64Array => {
-          const theirs: IAutoMovieMotionHumanArmGeometry.IShape[] =
-            point.colliders[1 - a] ?? [];
-          const segments: Uint8Array = probeSegments[k]![a]!;
-          const out: Float64Array = new Float64Array(
-            segments.length * theirs.length,
-          );
-          theirs.forEach(
-            (
-              s: IAutoMovieMotionHumanArmGeometry.IShape,
-              shape: number,
-            ): void => {
-              const kept: readonly number[] =
-                anyRests && sites[a]![k] !== undefined
-                  ? [0, 1, 2].map((own: number): number =>
-                      give(declared(a, k, own, s.bone)),
-                    )
-                  : allSkin;
-              // Only the collider probes are read against the other arm
-              // (`HumanArmTrajectoryOverlap.crossing`).
-              for (
-                let probe: number = HUMAN_ARM_SURFACE_PROBE;
-                probe < segments.length;
-                ++probe
-              ) {
-                const slack: number = kept[segments[probe]!]!;
-                out[probe * theirs.length + shape] =
-                  -corner(frame, probe, s.part) - slack;
-              }
-            },
-          );
-          return out;
-        },
-      ),
+  const betweenTable: Float64Array[][] = new Array<Float64Array[]>(
+    waypointCount,
   );
+  const betweenStrides: Int32Array[] = new Array<Int32Array>(waypointCount);
+  for (let k: number = 0; k < waypointCount; ++k) {
+    const point: IHumanArmTrajectoryWaypoint = points[k]!;
+    const row: Float64Array[] = new Array<Float64Array>(armCount);
+    const strides: Int32Array = new Int32Array(armCount);
+    for (let a: number = 0; a < armCount; ++a) {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = point.frames[a]!;
+      const theirs: IAutoMovieMotionHumanArmGeometry.IShape[] =
+        point.colliders[1 - a] ?? [];
+      const theirsLength: number = theirs.length;
+      strides[a] = theirsLength;
+      if (
+        !anyRests &&
+        k > 0 &&
+        sameBetweenLayout(
+          points[k - 1]!.frames[a]!.surface,
+          frame.surface,
+          points[k - 1]!.colliders[1 - a] ?? [],
+          theirs,
+        )
+      ) {
+        row[a] = betweenTable[k - 1]![a]!;
+        continue;
+      }
+      const segments: Uint8Array = probeSegments[k]![a]!;
+      const probeCount: number = segments.length;
+      const surface: IAutoMovieMotionHumanArmGeometry.IFrame["surface"] =
+        frame.surface;
+      const out: Float64Array = new Float64Array(probeCount * theirsLength);
+      const readDeclared: boolean = anyRests && sites[a]![k] !== undefined;
+      for (let shape: number = 0; shape < theirsLength; ++shape) {
+        const s: IAutoMovieMotionHumanArmGeometry.IShape = theirs[shape]!;
+        const kept: readonly number[] = readDeclared
+          ? [
+              give(declared(a, k, 0, s.bone)),
+              give(declared(a, k, 1, s.bone)),
+              give(declared(a, k, 2, s.bone)),
+            ]
+          : allSkin;
+        const k0: number = kept[0]!;
+        const k1: number = kept[1]!;
+        const k2: number = kept[2]!;
+        const sPart: number = s.part;
+        const inModel: boolean = sPart < modelPartsLength;
+        let cachedSegment: number = -1;
+        let cachedRef: Float64Array | undefined;
+        // Only the collider probes are read against the other arm
+        // (`HumanArmTrajectoryOverlap.crossing`).
+        for (
+          let probe: number = HUMAN_ARM_SURFACE_PROBE;
+          probe < probeCount;
+          ++probe
+        ) {
+          const entry: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
+            surface[probe - HUMAN_ARM_SURFACE_PROBE]!;
+          let refDepth: number = 0;
+          if (inModel && entry.segment < modelPartsLength) {
+            if (entry.segment !== cachedSegment) {
+              cachedSegment = entry.segment;
+              cachedRef = modelBaseline[cachedSegment * modelPartsLength + sPart];
+            }
+            refDepth = -cachedRef![entry.corner]!;
+          }
+          const seg: number = segments[probe]!;
+          out[probe * theirsLength + shape] =
+            refDepth - (seg === 0 ? k0 : seg === 1 ? k1 : k2);
+        }
+      }
+      row[a] = out;
+    }
+    betweenTable[k] = row;
+    betweenStrides[k] = strides;
+  }
   const between: IHumanArmTrajectoryModelContext["between"] = (
     a: number,
     k: number,
     probe: number,
     shape: number,
   ): number =>
-    betweenTable[k]![a]![probe * points[k]!.colliders[1 - a]!.length + shape]!;
+    betweenTable[k]![a]![probe * betweenStrides[k]![a]! + shape]!;
 
   // Each body corner of the frame inside each of the arm's own collider
   // shapes, one entry per shape of each collider, by `shape * corners +
   // corner`, one table per arm and waypoint.
-  const insideTable: Float64Array[][] = frames.map(
-    (
-      armFrames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[],
-      a: number,
-    ): Float64Array[] =>
-      armFrames.reduce<Float64Array[]>(
-        (
-          tables: Float64Array[],
-          frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-          k: number,
-        ): Float64Array[] => {
-          // Without authored rests, these depths use the neutral model and
-          // the ordered corner/collider owners. The posed points may move.
-          if (
-            !anyRests &&
-            k > 0 &&
-            sameInsideLayout(armFrames[k - 1]!, frame)
-          )
-            return [...tables, tables[k - 1]!];
-          const corners: number = frame.body.length;
-          const shapes: number = frame.colliders.reduce(
-            (count: number, col: Collider): number => count + col.shapes.length,
-            0,
-          );
-          const out: Float64Array = new Float64Array(shapes * corners);
-          let offset: number = 0;
-          // Each segment's skin at each corner, where it is not the same at all.
-          const skins: readonly (readonly number[] | undefined)[] =
-            SEGMENTS.map(
-              (
-                own: HumanArmTrajectoryModelSegment,
-                s: number,
-              ): number[] | undefined =>
-                anyRests || (s === 1 && frame.resting.length !== 0)
-                  ? frame.body.map((body): number =>
-                      give(
-                        lying(a, k, own, body.bone) ||
-                          (s === 1 && restsOn(frame, body.part)),
-                      ),
-                    )
-                  : undefined,
-            );
-          for (const col of frame.colliders) {
-            if (col.shapes.length === 0) continue;
-            const slack: readonly number[] | undefined =
-              skins[col.owner === "upper" ? 0 : col.owner === "lower" ? 1 : 2];
-            frame.body.forEach(
-              (
-                body: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number],
-                i: number,
-              ): void => {
-                out[offset + i] =
-                  (body.part < model.parts.length &&
-                  col.part < model.parts.length
-                    ? -autoMovieMotionHumanAuditTangleModelReference(
-                        model,
-                        body.part,
-                        col.part,
-                      )[body.corner]!
-                    : 0) - (slack?.[i] ?? skin);
-              },
-            );
-            // The baseline and resting allowance belong to the collider's
-            // segment. Its shapes all read the same row.
-            for (let shape: number = 1; shape < col.shapes.length; ++shape)
-              out.copyWithin(
-                offset + shape * corners,
-                offset,
-                offset + corners,
-              );
-            offset += col.shapes.length * corners;
-          }
-          return [...tables, out];
-        },
-        [],
-      ),
+  const insideTable: Float64Array[][] = new Array<Float64Array[]>(
+    frames.length,
   );
+  const insideStrides: Int32Array[] = new Array<Int32Array>(frames.length);
+  for (let a: number = 0; a < frames.length; ++a) {
+    const armFrames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
+      frames[a]!;
+    const tables: Float64Array[] = new Array<Float64Array>(armFrames.length);
+    const strides: Int32Array = new Int32Array(armFrames.length);
+    for (let k: number = 0; k < armFrames.length; ++k) {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = armFrames[k]!;
+      const corners: number = frame.body.length;
+      strides[k] = corners;
+      // Without authored rests, these depths use the neutral model and
+      // the ordered corner/collider owners. The posed points may move.
+      if (!anyRests && k > 0 && sameInsideLayout(armFrames[k - 1]!, frame)) {
+        tables[k] = tables[k - 1]!;
+        continue;
+      }
+      let shapes: number = 0;
+      for (let cIdx: number = 0; cIdx < frame.colliders.length; ++cIdx)
+        shapes += frame.colliders[cIdx]!.shapes.length;
+      const out: Float64Array = new Float64Array(shapes * corners);
+      let offset: number = 0;
+      // Each segment's skin at each corner, where it is not the same at all.
+      const skins: (readonly number[] | undefined)[] = [
+        undefined,
+        undefined,
+        undefined,
+      ];
+      for (let s: number = 0; s < 3; ++s) {
+        if (anyRests || (s === 1 && frame.resting.length !== 0)) {
+          const own: HumanArmTrajectoryModelSegment = SEGMENTS[s]!;
+          const rowSkins: number[] = new Array<number>(corners);
+          for (let i: number = 0; i < corners; ++i) {
+            const bodyEntry: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number] =
+              frame.body[i]!;
+            rowSkins[i] = give(
+              lying(a, k, own, bodyEntry.bone) ||
+                (s === 1 && restsOn(frame, bodyEntry.part)),
+            );
+          }
+          skins[s] = rowSkins;
+        }
+      }
+      for (let cIdx: number = 0; cIdx < frame.colliders.length; ++cIdx) {
+        const col: Collider = frame.colliders[cIdx]!;
+        if (col.shapes.length === 0) continue;
+        const slack: readonly number[] | undefined =
+          skins[col.owner === "upper" ? 0 : col.owner === "lower" ? 1 : 2];
+        const colInModel: boolean = col.part < modelPartsLength;
+        for (let i: number = 0; i < corners; ++i) {
+          const bodyEntry: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number] =
+            frame.body[i]!;
+          out[offset + i] =
+            (colInModel && bodyEntry.part < modelPartsLength
+              ? -autoMovieMotionHumanAuditTangleModelReference(
+                  model,
+                  bodyEntry.part,
+                  col.part,
+                )[bodyEntry.corner]!
+              : 0) - (slack?.[i] ?? skin);
+        }
+        // The baseline and resting allowance belong to the collider's
+        // segment. Its shapes all read the same row.
+        for (let shape: number = 1; shape < col.shapes.length; ++shape)
+          out.copyWithin(offset + shape * corners, offset, offset + corners);
+        offset += col.shapes.length * corners;
+      }
+      tables[k] = out;
+    }
+    insideTable[a] = tables;
+    insideStrides[a] = strides;
+  }
   const inside: IHumanArmTrajectoryModelContext["inside"] = (
     a: number,
     k: number,
     at: number,
     shape: number,
-  ): number => insideTable[a]![k]![shape * frames[a]![k]!.body.length + at]!;
+  ): number => insideTable[a]![k]![shape * insideStrides[a]![k]! + at]!;
 
   // A grasp both hands share: on the hold a pair of segments each arm
   // declares is the grasp's contact, not a collision; as the hands close
@@ -522,31 +596,107 @@ function restsOn(
   return frame.resting.some((resting: number): boolean => resting === part);
 }
 
+/** Whether two frames share the same arm-segment owners for every surface probe. */
+function sameSurfaceOwners(
+  prior: IAutoMovieMotionHumanArmGeometry.IFrame["surface"],
+  current: IAutoMovieMotionHumanArmGeometry.IFrame["surface"],
+): boolean {
+  if (prior === current) return true;
+  if (prior.length !== current.length) return false;
+  for (let i: number = 0; i < current.length; ++i)
+    if (prior[i]!.owner !== current[i]!.owner) return false;
+  return true;
+}
+
+/** Whether two frames share identical surface probe segment/corner/owner layouts. */
+function sameSurfaceLayout(
+  prior: IAutoMovieMotionHumanArmGeometry.IFrame["surface"],
+  current: IAutoMovieMotionHumanArmGeometry.IFrame["surface"],
+): boolean {
+  if (prior === current) return true;
+  if (prior.length !== current.length) return false;
+  for (let i: number = 0; i < current.length; ++i) {
+    const a: IAutoMovieMotionHumanArmGeometry.IFrameProbe = prior[i]!;
+    const b: IAutoMovieMotionHumanArmGeometry.IFrameProbe = current[i]!;
+    if (a.owner !== b.owner || a.segment !== b.segment || a.corner !== b.corner)
+      return false;
+  }
+  return true;
+}
+
+/** Whether two frames share the exact inputs to `allowedTable` when `!anyRests`. */
+function sameAllowedLayout(
+  prior: IAutoMovieMotionHumanArmGeometry.IFrame,
+  frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+): boolean {
+  if (!sameSurfaceLayout(prior.surface, frame.surface)) return false;
+  if (prior.shapes.length !== frame.shapes.length) return false;
+  if (prior.resting.length !== frame.resting.length) return false;
+  for (let i: number = 0; i < frame.resting.length; ++i)
+    if (prior.resting[i] !== frame.resting[i]) return false;
+  for (let i: number = 0; i < frame.shapes.length; ++i)
+    if (prior.shapes[i]!.part !== frame.shapes[i]!.part) return false;
+  return true;
+}
+
+/** Whether two waypoints share the exact inputs to `betweenTable` when `!anyRests`. */
+function sameBetweenLayout(
+  priorSurface: IAutoMovieMotionHumanArmGeometry.IFrame["surface"],
+  surface: IAutoMovieMotionHumanArmGeometry.IFrame["surface"],
+  priorTheirs: readonly IAutoMovieMotionHumanArmGeometry.IShape[],
+  theirs: readonly IAutoMovieMotionHumanArmGeometry.IShape[],
+): boolean {
+  if (!sameSurfaceLayout(priorSurface, surface)) return false;
+  if (priorTheirs.length !== theirs.length) return false;
+  for (let i: number = 0; i < theirs.length; ++i)
+    if (priorTheirs[i]!.part !== theirs[i]!.part) return false;
+  return true;
+}
+
 /** The inputs to a body's corner reference depths, in table order. */
 function sameInsideLayout(
   prior: IAutoMovieMotionHumanArmGeometry.IFrame,
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
 ): boolean {
-  return (
-    prior.body.length === frame.body.length &&
-    prior.colliders.length === frame.colliders.length &&
-    frame.body.every((body, i): boolean => {
-      const previous = prior.body[i]!;
-      return (
-        body.part === previous.part &&
-        body.corner === previous.corner &&
-        restsOn(frame, body.part) === restsOn(prior, previous.part)
-      );
-    }) &&
-    frame.colliders.every((col, i): boolean => {
-      const previous = prior.colliders[i]!;
-      return (
-        col.part === previous.part &&
-        col.owner === previous.owner &&
-        col.shapes.length === previous.shapes.length
-      );
-    })
-  );
+  if (
+    prior.body.length !== frame.body.length ||
+    prior.colliders.length !== frame.colliders.length
+  )
+    return false;
+  const sameResting: boolean =
+    prior.resting.length === frame.resting.length &&
+    (prior.resting.length === 0 ||
+      prior.resting.every(
+        (part: number, i: number): boolean => part === frame.resting[i],
+      ));
+  if (prior.body !== frame.body || !sameResting) {
+    for (let i: number = 0; i < frame.body.length; ++i) {
+      const body: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number] =
+        frame.body[i]!;
+      const previous: IAutoMovieMotionHumanArmGeometry.IFrame["body"][number] =
+        prior.body[i]!;
+      if (
+        body.part !== previous.part ||
+        body.corner !== previous.corner ||
+        (!sameResting &&
+          restsOn(frame, body.part) !== restsOn(prior, previous.part))
+      )
+        return false;
+    }
+  }
+  if (prior.colliders !== frame.colliders) {
+    for (let i: number = 0; i < frame.colliders.length; ++i) {
+      const col: Collider = frame.colliders[i]!;
+      const previous: Collider = prior.colliders[i]!;
+      if (
+        col.part !== previous.part ||
+        col.owner !== previous.owner ||
+        col.shapes.length !== previous.shapes.length
+      )
+        return false;
+    }
+  }
+  return true;
 }
 
 /**

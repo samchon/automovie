@@ -9,7 +9,6 @@ import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceF
 import { prepareHumanQuadraticCurvature } from "./prepareHumanQuadraticCurvature";
 import { prepareHumanQuadraticInteriorSessionSave } from "./prepareHumanQuadraticInteriorSessionSave";
 import { prepareHumanQuadraticInteriorSessionUnscaled } from "./prepareHumanQuadraticInteriorSessionUnscaled";
-import { prepareHumanQuadraticRow } from "./prepareHumanQuadraticRow";
 import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
 import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
 
@@ -19,46 +18,246 @@ import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
  * reduced system until the residuals meet `ACCURACY` and hold through one
  * further Newton step.
  *
+ * All per-iteration vector and step buffers are preallocated once in the
+ * prepared workspace so predictor-corrector steps perform zero TypedArray
+ * allocations during the inner loop.
+ *
  * The reader takes the iterate and returns the end state, whether it met
  * `ACCURACY`, and the point it met it at.
  */
 export function prepareHumanQuadraticInteriorRun(
   scope: Pick<IHumanQuadraticInteriorRunScope, ScopeKey>,
 ): (start: IPoint) => IRun {
-  const { s, live, soft, free, pairs, fixed }: Pick<
+  const { s, live, soft, free, bound, pairs, fixed }: Pick<
     IHumanQuadraticInteriorRunScope,
     ScopeKey
   > = scope;
-  const { n, m, band, qNorm }: IHumanQuadraticBandScaled = s;
+  const {
+    n,
+    m,
+    band,
+    qNorm,
+    start: rowStart,
+    cols,
+    vals,
+    weight,
+    q,
+    singleton,
+    ordered,
+    factorOrder,
+  }: IHumanQuadraticBandScaled = s;
   const ends: number = live.length;
-  const rows: readonly ReturnType<typeof prepareHumanQuadraticRow>[] =
-    Array.from({ length: m }, (_: unknown, r: number) =>
-      prepareHumanQuadraticRow(s, r),
-    );
   const system: ReturnType<typeof prepareHumanQuadraticSystem> =
     prepareHumanQuadraticSystem(s, REGULAR);
-  const products: ReturnType<typeof prepareProducts> = prepareProducts(s);
-  const residuals: ReturnType<typeof prepareResiduals> = prepareResiduals(
-    scope,
-    products,
-  );
-  const direction: ReturnType<typeof prepareDirection> = prepareDirection(
-    scope,
-    products,
-  );
-  const longest: ReturnType<typeof prepareLongest> = prepareLongest(scope);
+  const curvature: ReturnType<typeof prepareHumanQuadraticCurvature> =
+    prepareHumanQuadraticCurvature(s);
   const save: ReturnType<typeof prepareHumanQuadraticInteriorSessionSave> =
     prepareHumanQuadraticInteriorSessionSave(s);
   const unscaled: ReturnType<
     typeof prepareHumanQuadraticInteriorSessionUnscaled
   > = prepareHumanQuadraticInteriorSessionUnscaled(s);
+
+  // Reusable per-solver scratch buffers (never aliased by returned snapshots).
+  const x: Float64Array = new Float64Array(n);
+  const t: Float64Array = new Float64Array(ends);
+  const lambda: Float64Array = new Float64Array(ends);
+  const e: Float64Array = new Float64Array(ends);
+  const nu: Float64Array = new Float64Array(ends);
+  const primal: Float64Array = new Float64Array(ends);
+  const excess: Float64Array = new Float64Array(ends);
+  const stiff: Float64Array = new Float64Array(ends);
+  const value: Float64Array = new Float64Array(m);
+  const dual: Float64Array = new Float64Array(n);
+  const pulled: Float64Array = new Float64Array(n);
+  const rho: Float64Array = new Float64Array(ends);
+  const rhs: Float64Array = new Float64Array(n);
+  const dx: Float64Array = new Float64Array(n);
+  const along: Float64Array = new Float64Array(m);
+  const dLambda: Float64Array = new Float64Array(ends);
+  const dT: Float64Array = new Float64Array(ends);
+  const dE: Float64Array = new Float64Array(ends);
+  const dNu: Float64Array = new Float64Array(ends);
+  const secondT: Float64Array = new Float64Array(ends);
+  const secondE: Float64Array = new Float64Array(ends);
+
+  const fixedVars: Int32Array = fixed.variables;
+  const fixedRows: Int32Array = fixed.rows;
+  const fixedCoeffs: Float64Array = fixed.coefficients;
+  const fixedCount: number = fixedVars.length;
+
+  // Compact active index lists in strictly increasing order to skip dead ends.
+  let liveCount: number = 0;
+  let boundCount: number = 0;
+  for (let j: number = 0; j < ends; ++j) {
+    if (live[j] === 0) continue;
+    ++liveCount;
+    if (free[j] === 0) ++boundCount;
+  }
+  const liveIndices: Int32Array = new Int32Array(liveCount);
+  const boundIndices: Int32Array = new Int32Array(boundCount);
+  let li: number = 0;
+  let bi: number = 0;
+  for (let j: number = 0; j < ends; ++j) {
+    if (live[j] === 0) continue;
+    liveIndices[li++] = j;
+    if (free[j] === 0) boundIndices[bi++] = j;
+  }
+  let liveRowCount: number = 0;
+  for (let r: number = 0; r < m; ++r)
+    if (live[2 * r] === 1 || live[2 * r + 1] === 1) ++liveRowCount;
+  const liveRows: Int32Array = new Int32Array(liveRowCount);
+  let ri: number = 0;
+  for (let r: number = 0; r < m; ++r)
+    if (live[2 * r] === 1 || live[2 * r + 1] === 1) liveRows[ri++] = r;
+
+  function productsInto(of: Float64Array, out: Float64Array): void {
+    for (let r: number = 0; r < m; ++r) {
+      let sum: number = 0;
+      const end: number = rowStart[r + 1]!;
+      for (let a: number = rowStart[r]!; a < end; ++a)
+        sum += vals[a]! * of[cols[a]!]!;
+      out[r] = sum;
+    }
+  }
+
+  function addRow(k: Float64Array[], r: number, w: number): void {
+    const single: number = singleton[r]!;
+    if (single >= 0) {
+      const coefficient: number = vals[single]!;
+      const column: number = cols[single]!;
+      const row: Float64Array = k[column]!;
+      row[0] = row[0]! + w * coefficient * coefficient;
+      return;
+    }
+    const begin: number = rowStart[r]!;
+    const end: number = rowStart[r + 1]!;
+    if (ordered[r] === 1) {
+      let first: number = begin;
+      for (let a: number = begin; a < end; ++a) {
+        const i: number = cols[a]!;
+        const row: Float64Array = k[i]!;
+        const weighted: number = w * vals[a]!;
+        while (cols[first]! < i) ++first;
+        for (let b: number = first; b < end; ++b) {
+          const offset: number = cols[b]! - i;
+          row[offset] = row[offset]! + weighted * vals[b]!;
+        }
+      }
+      return;
+    }
+    if (factorOrder !== undefined) {
+      const entries: Int32Array = factorOrder.entries;
+      const orderStart: number = factorOrder.start[r] ?? 0;
+      let first: number = begin;
+      for (let a: number = begin; a < end; ++a) {
+        const position: number = entries[orderStart + a - begin]!;
+        const i: number = cols[position]!;
+        const row: Float64Array = k[i]!;
+        const weighted: number = w * vals[position]!;
+        while (cols[entries[orderStart + first - begin]!]! < i) ++first;
+        for (let b: number = first; b < end; ++b) {
+          const other: number = entries[orderStart + b - begin]!;
+          const offset: number = cols[other]! - i;
+          row[offset] = row[offset]! + weighted * vals[other]!;
+        }
+      }
+      return;
+    }
+    for (let a: number = begin; a < end; ++a) {
+      const i: number = cols[a]!;
+      const row: Float64Array = k[i]!;
+      const weighted: number = w * vals[a]!;
+      for (let b: number = begin; b < end; ++b) {
+        const j: number = cols[b]!;
+        if (j < i) continue;
+        const offset: number = j - i;
+        row[offset] = row[offset]! + weighted * vals[b]!;
+      }
+    }
+  }
+
+  function solveDirection(
+    substitute: ReturnType<typeof prepareHumanQuadraticSubstitute>,
+    target: number,
+    hasSecond: boolean,
+  ): void {
+    for (let i: number = 0; i < n; ++i) rhs[i] = -dual[i]!;
+    for (let rIdx: number = 0; rIdx < liveRowCount; ++rIdx) {
+      const r: number = liveRows[rIdx]!;
+      let push: number = 0;
+      const base: number = 2 * r;
+      for (let side: number = 0; side < 2; ++side) {
+        const j: number = base + side;
+        if (live[j] === 0) continue;
+        let at: number = -primal[j]!;
+        if (free[j] === 0) {
+          const rc: number =
+            lambda[j]! * t[j]! - target + (hasSecond ? secondT[j]! : 0);
+          at += rc / lambda[j]!;
+        }
+        if (soft[j] === 1) {
+          const rs: number =
+            nu[j]! * e[j]! - target + (hasSecond ? secondE[j]! : 0);
+          at -= (rs + e[j]! * excess[j]!) / nu[j]!;
+        }
+        rho[j] = at;
+        push += (side === 0 ? 1 : -1) * stiff[j]! * at;
+      }
+      if (push === 0) continue;
+      const end: number = rowStart[r + 1]!;
+      for (let a: number = rowStart[r]!; a < end; ++a)
+        rhs[cols[a]!] = rhs[cols[a]!]! + vals[a]! * push;
+    }
+    // A fixed variable's identity row takes no step.
+    for (let f: number = 0; f < fixedCount; ++f) rhs[fixedVars[f]!] = 0;
+    substitute(rhs, dx);
+    productsInto(dx, along);
+    for (let idx: number = 0; idx < liveCount; ++idx) {
+      const j: number = liveIndices[idx]!;
+      const moved: number = (j & 1) === 0 ? along[j >> 1]! : -along[j >> 1]!;
+      const dl: number = stiff[j]! * (moved - rho[j]!);
+      dLambda[j] = dl;
+      if (free[j] === 1) continue;
+      const lj: number = lambda[j]!;
+      const tj: number = t[j]!;
+      const rc: number = lj * tj - target + (hasSecond ? secondT[j]! : 0);
+      dT[j] = (-rc - tj * dl) / lj;
+      if (soft[j] === 1) {
+        const nuj: number = nu[j]!;
+        const ej: number = e[j]!;
+        const rs: number = nuj * ej - target + (hasSecond ? secondE[j]! : 0);
+        const dnu: number = excess[j]! - dl;
+        dNu[j] = dnu;
+        dE[j] = (-rs - ej * dnu) / nuj;
+      }
+    }
+  }
+
+  function longestStep(): number {
+    let step: number = Infinity;
+    for (let idx: number = 0; idx < boundCount; ++idx) {
+      const j: number = boundIndices[idx]!;
+      if (dT[j]! < 0) step = Math.min(step, -t[j]! / dT[j]!);
+      if (dLambda[j]! < 0) step = Math.min(step, -lambda[j]! / dLambda[j]!);
+      if (soft[j] === 0) continue;
+      if (dE[j]! < 0) step = Math.min(step, -e[j]! / dE[j]!);
+      if (dNu[j]! < 0) step = Math.min(step, -nu[j]! / dNu[j]!);
+    }
+    return step;
+  }
+
+  let matrices: IHumanQuadraticWorkspaceFactor | undefined;
+  let substitute:
+    | ReturnType<typeof prepareHumanQuadraticSubstitute>
+    | undefined;
+
   return (start: IPoint): IRun => {
-    let { x, t, lambda, e, nu }: IPoint = start;
+    x.set(start.x);
+    t.set(start.t);
+    lambda.set(start.lambda);
+    e.set(start.e);
+    nu.set(start.nu);
     let fair: IAutoMovieMotionHumanQuadraticProgram.IState | undefined;
-    let matrices: IHumanQuadraticWorkspaceFactor | undefined;
-    let substitute:
-      | ReturnType<typeof prepareHumanQuadraticSubstitute>
-      | undefined;
 
     // The last iterate that met `ACCURACY`, with its point: the further
     // Newton steps below only confirm it, so where one of them is spoilt (a
@@ -84,9 +283,85 @@ export function prepareHumanQuadraticInteriorRun(
     // the iterate returned is the last one, tested as every other is.
     for (let it: number = 0; it <= ITERATIONS; ++it) {
       // The residuals of the unregularised conditions at the iterate.
-      const at: IResiduals = residuals({ x, t, lambda, e, nu });
-      lambda = at.lambda;
-      const { mu, stationary, missed, weighed }: IResiduals = at;
+      productsInto(x, value);
+      curvature(x, dual);
+      let curved: number = 0;
+      for (let i: number = 0; i < n; ++i) {
+        const d: number = dual[i]!;
+        curved = Math.max(curved, Math.abs(d));
+        dual[i] = d + q[i]!;
+      }
+      pulled.fill(0);
+      let gap: number = 0;
+      let missed: number = 0;
+      let weighed: number = 0;
+      let reached: number = 0;
+      for (let r: number = 0; r < m; ++r) {
+        const vr: number = value[r]!;
+        reached = Math.max(reached, Math.abs(vr));
+        let multiplier: number = 0;
+        const base: number = 2 * r;
+        for (let side: number = 0; side < 2; ++side) {
+          const j: number = base + side;
+          if (live[j] === 0) continue;
+          const c: number = side === 0 ? vr : -vr;
+          const lj: number = lambda[j]!;
+          multiplier += side === 0 ? lj : -lj;
+          if (free[j] === 1) {
+            const p: number = c - bound[j]!;
+            primal[j] = p;
+            missed = Math.max(missed, Math.abs(p));
+            stiff[j] = 1 / EQUAL;
+            continue;
+          }
+          const tj: number = t[j]!;
+          const ej: number = e[j]!;
+          const p: number = c - ej + tj - bound[j]!;
+          primal[j] = p;
+          missed = Math.max(missed, Math.abs(p));
+          gap += lj * tj;
+          if (soft[j] === 1) {
+            // The excess's stationarity, against its own terms: its
+            // rounding grows with the weight.
+            const wr: number = weight[r]!;
+            const nuj: number = nu[j]!;
+            const ex: number = wr - lj - nuj;
+            excess[j] = ex;
+            weighed = Math.max(
+              weighed,
+              Math.abs(ex) / Math.max(1, wr + lj + nuj),
+            );
+            gap += nuj * ej;
+            stiff[j] = 1 / (tj / lj + ej / nuj);
+          } else {
+            stiff[j] = 1 / (tj / lj + 0);
+          }
+        }
+        if (multiplier === 0) continue;
+        const end: number = rowStart[r + 1]!;
+        for (let a: number = rowStart[r]!; a < end; ++a)
+          pulled[cols[a]!] = pulled[cols[a]!]! + vals[a]! * multiplier;
+      }
+      // A fixed variable's row draws what cancels the rest of its
+      // stationarity, its multiplier read from that pull, which joins the
+      // others in the scale stationarity is read against.
+      for (let f: number = 0; f < fixedCount; ++f) {
+        const i: number = fixedVars[f]!;
+        const pull: number = -(dual[i]! + pulled[i]!);
+        lambda[2 * fixedRows[f]!] = pull / fixedCoeffs[f]!;
+        pulled[i] = pulled[i]! + pull;
+      }
+      let stationary: number = 0;
+      let drawn: number = 0;
+      for (let i: number = 0; i < n; ++i) {
+        const p: number = pulled[i]!;
+        drawn = Math.max(drawn, Math.abs(p));
+        const di: number = dual[i]! + p;
+        dual[i] = di;
+        stationary = Math.max(stationary, Math.abs(di));
+      }
+      const mu: number = pairs === 0 ? 0 : gap / pairs;
+
       // Only a step whose readings all stay below infinity continues. A
       // diverged step's own 0 / 0 or Infinity - Infinity stiffness reads no
       // value at all, which this bound refuses as well.
@@ -96,17 +371,16 @@ export function prepareHumanQuadraticInteriorRun(
         weighed < Infinity &&
         mu < Infinity;
       if (!readable) return kept ?? { state: undefined, converged: false };
-      function within(accuracy: number): boolean {
-        return (
-          stationary <= accuracy * Math.max(1, at.curved, at.drawn, qNorm) &&
-          missed <= accuracy * Math.max(1, at.reached) &&
-          weighed <= accuracy &&
-          mu <= accuracy
-        );
-      }
-      if (within(ACCURACY)) {
+      const stationaryScale: number = Math.max(1, curved, drawn, qNorm);
+      const reachedScale: number = Math.max(1, reached);
+      if (
+        stationary <= ACCURACY * stationaryScale &&
+        missed <= ACCURACY * reachedScale &&
+        weighed <= ACCURACY &&
+        mu <= ACCURACY
+      ) {
         kept = {
-          state: unscaled(x, at.value, lambda),
+          state: unscaled(x, value, lambda),
           converged: true,
           point: save(x, t, lambda, e, nu),
         };
@@ -115,333 +389,88 @@ export function prepareHumanQuadraticInteriorRun(
 
       // The last iterate within the accepted accuracy is kept, should the
       // solve end short of the accuracy it aims at.
-      if (kept === undefined && within(ACCEPTED))
-        fair = unscaled(x, at.value, lambda);
+      if (
+        kept === undefined &&
+        stationary <= ACCEPTED * stationaryScale &&
+        missed <= ACCEPTED * reachedScale &&
+        weighed <= ACCEPTED &&
+        mu <= ACCEPTED
+      )
+        fair = unscaled(x, value, lambda);
       if (it === ITERATIONS) break;
 
       // Refill the band consumed in place by the preceding factorization
       // (LAPACK 6ec7f2bc, DPBTF2 and DPBTRS). Cholesky overwrites the packed
       // forward rows before either predictor or corrector reads them.
       matrices = system(matrices);
-      for (let r: number = 0; r < m; ++r) {
-        const both: number = at.stiff[2 * r]! + at.stiff[2 * r + 1]!;
-        if (both > 0) rows[r]!(matrices.system, both);
+      const kRows: Float64Array[] = matrices.system;
+      for (let rIdx: number = 0; rIdx < liveRowCount; ++rIdx) {
+        const r: number = liveRows[rIdx]!;
+        const both: number = stiff[2 * r]! + stiff[2 * r + 1]!;
+        if (both > 0) addRow(kRows, r, both);
       }
       // A fixed variable's row and column are the identity's: the factor
       // keeps them so, and the step leaves the variable where it is held.
-      for (let f: number = 0; f < fixed.variables.length; ++f) {
-        const i: number = fixed.variables[f]!;
-        const row: Float64Array = matrices.system[i]!;
+      for (let f: number = 0; f < fixedCount; ++f) {
+        const i: number = fixedVars[f]!;
+        const row: Float64Array = kRows[i]!;
         row.fill(0);
         row[0] = 1;
         for (let j: number = Math.max(0, i - band); j < i; ++j)
-          matrices.system[j]![i - j] = 0;
+          kRows[j]![i - j] = 0;
       }
       // A row whose radicand falls under the rounding of its own inner
       // product (Higham 2002, section 3.1: w terms carry w machine epsilons)
       // is dependent, and its pivot is skipped (Wright 1999).
       factorHumanQuadraticBand(matrices, (band + 1) * Number.EPSILON);
       substitute ??= prepareHumanQuadraticSubstitute(matrices);
-      const point: IPoint = { x, t, lambda, e, nu };
 
       // The predictor, and the centring its longest step asks for.
-      let step: IStep = direction(point, at, substitute, 0, undefined);
+      solveDirection(substitute, 0, false);
       if (pairs !== 0 && mu > 0) {
-        const affine: number = Math.min(1, longest(point, step));
+        const affine: number = Math.min(1, longestStep());
         let left: number = 0;
-        const second: ISecond = {
-          t: new Float64Array(ends),
-          e: new Float64Array(ends),
-        };
-        for (let j: number = 0; j < ends; ++j) {
-          if (live[j] === 0 || free[j] === 1) continue;
-          left +=
-            (lambda[j]! + affine * step.lambda[j]!) *
-            (t[j]! + affine * step.t[j]!);
-          second.t[j] = step.lambda[j]! * step.t[j]!;
+        for (let idx: number = 0; idx < boundCount; ++idx) {
+          const j: number = boundIndices[idx]!;
+          const dl: number = dLambda[j]!;
+          const dt: number = dT[j]!;
+          left += (lambda[j]! + affine * dl) * (t[j]! + affine * dt);
+          secondT[j] = dl * dt;
           if (soft[j] === 0) continue;
-          left +=
-            (nu[j]! + affine * step.nu[j]!) * (e[j]! + affine * step.e[j]!);
-          second.e[j] = step.nu[j]! * step.e[j]!;
+          const dn: number = dNu[j]!;
+          const de: number = dE[j]!;
+          left += (nu[j]! + affine * dn) * (e[j]! + affine * de);
+          secondE[j] = dn * de;
         }
         const centring: number = (left / pairs / mu) ** 3;
-        step = direction(point, at, substitute, centring * mu, second);
+        solveDirection(substitute, centring * mu, true);
       }
 
       // One step for every variable, short of the boundary.
-      const length: number = Math.min(1, BOUNDARY * longest(point, step));
+      const length: number = Math.min(1, BOUNDARY * longestStep());
       if (length <= LEAST) return kept ?? { state: fair, converged: false };
       let far: number = 0;
       let size: number = 1;
-      x = x.map((v: number, i: number): number => v + length * step.x[i]!);
       for (let i: number = 0; i < n; ++i) {
-        far = Math.max(far, Math.abs(step.x[i]!));
-        size = Math.max(size, Math.abs(x[i]!));
+        const stepX: number = dx[i]!;
+        const nextX: number = x[i]! + length * stepX;
+        x[i] = nextX;
+        far = Math.max(far, Math.abs(stepX));
+        size = Math.max(size, Math.abs(nextX));
       }
       moved = (length * far) / size;
       // An end that is not live takes no step.
-      lambda = lambda.map((v: number, j: number): number =>
-        live[j] === 0 ? v : v + length * step.lambda[j]!,
-      );
-      t = t.map((v: number, j: number): number =>
-        live[j] === 0 || free[j] === 1 ? v : v + length * step.t[j]!,
-      );
-      e = e.map((v: number, j: number): number =>
-        live[j] === 0 || free[j] === 1 || soft[j] === 0
-          ? v
-          : v + length * step.e[j]!,
-      );
-      nu = nu.map((v: number, j: number): number =>
-        live[j] === 0 || free[j] === 1 || soft[j] === 0
-          ? v
-          : v + length * step.nu[j]!,
-      );
+      for (let idx: number = 0; idx < liveCount; ++idx) {
+        const j: number = liveIndices[idx]!;
+        lambda[j] = lambda[j]! + length * dLambda[j]!;
+        if (free[j] === 1) continue;
+        t[j] = t[j]! + length * dT[j]!;
+        if (soft[j] === 0) continue;
+        e[j] = e[j]! + length * dE[j]!;
+        nu[j] = nu[j]! + length * dNu[j]!;
+      }
     }
     return kept ?? { state: fair, converged: false };
-  };
-}
-
-/**
- * Prepare each row's product with a vector of the variables.
- */
-function prepareProducts({
-  m,
-  start,
-  cols,
-  vals,
-}: IHumanQuadraticBandScaled): (of: Float64Array) => Float64Array {
-  return (of: Float64Array): Float64Array => {
-    const out: Float64Array = new Float64Array(m);
-    for (let r: number = 0; r < m; ++r) {
-      let sum: number = 0;
-      const end: number = start[r + 1]!;
-      for (let a: number = start[r]!; a < end; ++a)
-        sum += vals[a]! * of[cols[a]!]!;
-      out[r] = sum;
-    }
-    return out;
-  };
-}
-
-/**
- * Prepare the residuals of the unregularised conditions at an iterate.
- */
-function prepareResiduals(
-  {
-    s,
-    live,
-    soft,
-    free,
-    bound,
-    pairs,
-    fixed,
-  }: Pick<IHumanQuadraticInteriorRunScope, ScopeKey>,
-  products: ReturnType<typeof prepareProducts>,
-): (point: IPoint) => IResiduals {
-  const { n, m, start, cols, vals, weight, q }: IHumanQuadraticBandScaled = s;
-  const curvature: ReturnType<typeof prepareHumanQuadraticCurvature> =
-    prepareHumanQuadraticCurvature(s);
-  return ({ x, t, lambda, e, nu }: IPoint): IResiduals => {
-    const primal: Float64Array = new Float64Array(live.length);
-    const excess: Float64Array = new Float64Array(live.length);
-    const stiff: Float64Array = new Float64Array(live.length);
-    const value: Float64Array = products(x);
-    const dual: Float64Array = new Float64Array(n);
-    curvature(x, dual);
-    let curved: number = 0;
-    for (let i: number = 0; i < n; ++i) {
-      curved = Math.max(curved, Math.abs(dual[i]!));
-      dual[i] = dual[i]! + q[i]!;
-    }
-    const pulled: Float64Array = new Float64Array(n);
-    let gap: number = 0;
-    let missed: number = 0;
-    let weighed: number = 0;
-    let reached: number = 0;
-    for (let r: number = 0; r < m; ++r) {
-      reached = Math.max(reached, Math.abs(value[r]!));
-      let multiplier: number = 0;
-      for (let side: number = 0; side < 2; ++side) {
-        const j: number = 2 * r + side;
-        if (live[j] === 0) continue;
-        const c: number = side === 0 ? value[r]! : -value[r]!;
-        multiplier += side === 0 ? lambda[j]! : -lambda[j]!;
-        if (free[j] === 1) {
-          primal[j] = c - bound[j]!;
-          missed = Math.max(missed, Math.abs(primal[j]!));
-          stiff[j] = 1 / EQUAL;
-          continue;
-        }
-        primal[j] = c - e[j]! + t[j]! - bound[j]!;
-        missed = Math.max(missed, Math.abs(primal[j]!));
-        gap += lambda[j]! * t[j]!;
-        if (soft[j] === 1) {
-          // The excess's stationarity, against its own terms: its
-          // rounding grows with the weight.
-          excess[j] = weight[r]! - lambda[j]! - nu[j]!;
-          weighed = Math.max(
-            weighed,
-            Math.abs(excess[j]!) /
-              Math.max(1, weight[r]! + lambda[j]! + nu[j]!),
-          );
-          gap += nu[j]! * e[j]!;
-        }
-        stiff[j] =
-          1 / (t[j]! / lambda[j]! + (soft[j] === 1 ? e[j]! / nu[j]! : 0));
-      }
-      if (multiplier === 0) continue;
-      const end: number = start[r + 1]!;
-      for (let a: number = start[r]!; a < end; ++a)
-        pulled[cols[a]!] = pulled[cols[a]!]! + vals[a]! * multiplier;
-    }
-    // A fixed variable's row draws what cancels the rest of its
-    // stationarity, its multiplier read from that pull, which joins the
-    // others in the scale stationarity is read against.
-    const multipliers: Float64Array = Float64Array.from(lambda);
-    for (let f: number = 0; f < fixed.variables.length; ++f) {
-      const i: number = fixed.variables[f]!;
-      const pull: number = -(dual[i]! + pulled[i]!);
-      multipliers[2 * fixed.rows[f]!] = pull / fixed.coefficients[f]!;
-      pulled[i] = pulled[i]! + pull;
-    }
-    let stationary: number = 0;
-    let drawn: number = 0;
-    for (let i: number = 0; i < n; ++i) {
-      drawn = Math.max(drawn, Math.abs(pulled[i]!));
-      dual[i] = dual[i]! + pulled[i]!;
-      stationary = Math.max(stationary, Math.abs(dual[i]!));
-    }
-    return {
-      lambda: multipliers,
-      value,
-      dual,
-      primal,
-      excess,
-      stiff,
-      curved,
-      drawn,
-      reached,
-      stationary,
-      missed,
-      weighed,
-      mu: pairs === 0 ? 0 : gap / pairs,
-    };
-  };
-}
-
-/**
- * Prepare the step for a centring of the products.
- *
- * The reader takes the iterate, its residuals, its factor's substitution, the
- * products' target and, where added, the predictor's products. It computes
- * `rho` per end, solves the reduced system, then each end's own steps.
- */
-function prepareDirection(
-  {
-    s,
-    live,
-    soft,
-    free,
-    fixed,
-  }: Pick<IHumanQuadraticInteriorRunScope, ScopeKey>,
-  products: ReturnType<typeof prepareProducts>,
-): (
-  point: IPoint,
-  at: IResiduals,
-  substitute: ReturnType<typeof prepareHumanQuadraticSubstitute>,
-  target: number,
-  second: ISecond | undefined,
-) => IStep {
-  const { m, start, cols, vals }: IHumanQuadraticBandScaled = s;
-  const ends: number = live.length;
-  return (
-    { t, lambda, e, nu }: IPoint,
-    { dual, primal, excess, stiff }: IResiduals,
-    substitute: ReturnType<typeof prepareHumanQuadraticSubstitute>,
-    target: number,
-    second: ISecond | undefined,
-  ): IStep => {
-    const rho: Float64Array = new Float64Array(ends);
-    const rhs: Float64Array = dual.map((v: number): number => -v);
-    for (let r: number = 0; r < m; ++r) {
-      let push: number = 0;
-      for (let side: number = 0; side < 2; ++side) {
-        const j: number = 2 * r + side;
-        if (live[j] === 0) continue;
-        let at: number = -primal[j]!;
-        if (free[j] === 0) {
-          const rc: number =
-            lambda[j]! * t[j]! -
-            target +
-            (second === undefined ? 0 : second.t[j]!);
-          at += rc / lambda[j]!;
-        }
-        if (soft[j] === 1) {
-          const rs: number =
-            nu[j]! * e[j]! - target + (second === undefined ? 0 : second.e[j]!);
-          at -= (rs + e[j]! * excess[j]!) / nu[j]!;
-        }
-        rho[j] = at;
-        push += (side === 0 ? 1 : -1) * stiff[j]! * at;
-      }
-      if (push === 0) continue;
-      const end: number = start[r + 1]!;
-      for (let a: number = start[r]!; a < end; ++a)
-        rhs[cols[a]!] = rhs[cols[a]!]! + vals[a]! * push;
-    }
-    // A fixed variable's identity row takes no step.
-    for (let f: number = 0; f < fixed.variables.length; ++f)
-      rhs[fixed.variables[f]!] = 0;
-    const dx: Float64Array = substitute(rhs);
-    const along: Float64Array = products(dx);
-    const dLambda: Float64Array = new Float64Array(ends);
-    const dT: Float64Array = new Float64Array(ends);
-    const dE: Float64Array = new Float64Array(ends);
-    const dNu: Float64Array = new Float64Array(ends);
-    for (let j: number = 0; j < ends; ++j) {
-      if (live[j] === 0) continue;
-      const moved: number = (j & 1) === 0 ? along[j >> 1]! : -along[j >> 1]!;
-      dLambda[j] = stiff[j]! * (moved - rho[j]!);
-      if (free[j] === 1) continue;
-      const rc: number =
-        lambda[j]! * t[j]! - target + (second === undefined ? 0 : second.t[j]!);
-      dT[j] = (-rc - t[j]! * dLambda[j]!) / lambda[j]!;
-      if (soft[j] === 1) {
-        const rs: number =
-          nu[j]! * e[j]! - target + (second === undefined ? 0 : second.e[j]!);
-        dNu[j] = excess[j]! - dLambda[j]!;
-        dE[j] = (-rs - e[j]! * dNu[j]!) / nu[j]!;
-      }
-    }
-    return { x: dx, t: dT, lambda: dLambda, e: dE, nu: dNu };
-  };
-}
-
-/**
- * Prepare the longest step keeping every slack and multiplier nonnegative.
- *
- * The reader takes the iterate and its step, and returns Infinity where no
- * component falls.
- */
-function prepareLongest({
-  live,
-  soft,
-  free,
-}: Pick<IHumanQuadraticInteriorRunScope, ScopeKey>): (
-  point: IPoint,
-  step: IStep,
-) => number {
-  return ({ t, lambda, e, nu }: IPoint, d: IStep): number => {
-    let step: number = Infinity;
-    for (let j: number = 0; j < live.length; ++j) {
-      if (live[j] === 0 || free[j] === 1) continue;
-      if (d.t[j]! < 0) step = Math.min(step, -t[j]! / d.t[j]!);
-      if (d.lambda[j]! < 0) step = Math.min(step, -lambda[j]! / d.lambda[j]!);
-      if (soft[j] === 0) continue;
-      if (d.e[j]! < 0) step = Math.min(step, -e[j]! / d.e[j]!);
-      if (d.nu[j]! < 0) step = Math.min(step, -nu[j]! / d.nu[j]!);
-    }
-    return step;
   };
 }
 
@@ -507,7 +536,7 @@ const ACCEPTED: number = 1e-6;
 type ScopeKey = "s" | "live" | "soft" | "free" | "bound" | "pairs" | "fixed";
 
 /**
- * An iterate, and the step from one.
+ * An iterate supplied to a solve run.
  */
 interface IPoint {
   x: Float64Array;
@@ -515,35 +544,6 @@ interface IPoint {
   lambda: Float64Array;
   e: Float64Array;
   nu: Float64Array;
-}
-
-type IStep = IPoint;
-
-/**
- * The predictor's products, added by the corrector.
- */
-interface ISecond {
-  t: Float64Array;
-  e: Float64Array;
-}
-
-/**
- * An iterate's residuals, its fixed variables' multipliers among the others.
- */
-interface IResiduals {
-  lambda: Float64Array;
-  value: Float64Array;
-  dual: Float64Array;
-  primal: Float64Array;
-  excess: Float64Array;
-  stiff: Float64Array;
-  curved: number;
-  drawn: number;
-  reached: number;
-  stationary: number;
-  missed: number;
-  weighed: number;
-  mu: number;
 }
 
 /**

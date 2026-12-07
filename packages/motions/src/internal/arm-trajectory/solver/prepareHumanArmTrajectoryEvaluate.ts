@@ -318,9 +318,54 @@ export function prepareHumanArmTrajectoryEvaluate(
       };
     }
     // The objective's terms and the violations noted, each in its reading's
-    // order, and added up once they are all read.
+    // order, tallied inline so passing checks (`excess <= 0`) allocate neither
+    // note objects nor formatting closures.
     let objective: number = 0;
-    const notes: INote[] = [];
+    let violation: number = 0;
+    let worst: IHumanArmTrajectoryModelWorst = {
+      value: 0,
+      what: "",
+      axis: "region",
+      at: 0,
+      term: "",
+    };
+    let placement: IHumanArmTrajectoryModelWorst = worst;
+    const failing: boolean[] = new Array<boolean>(n).fill(false);
+    const bearing: (IBearing | undefined)[] = [];
+    function record(
+      excess: number,
+      term: HumanArmTrajectoryEvaluateNoteTerm,
+      at: number,
+      other: number,
+      slack: number,
+      what: () => string,
+    ): void {
+      violation += excess;
+      const value: number = excess - slack;
+      if (
+        term !== "site" &&
+        term !== "limit" &&
+        value > (bearing[at]?.value ?? -Infinity)
+      )
+        bearing[at] = { value, what };
+      if (value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+        failing[at] = true;
+        if (other >= 0) failing[other] = true;
+      }
+      const over: boolean = value > worst.value;
+      const placing: boolean = term !== "speed" && value > placement.value;
+      if (!over && !placing) return;
+      const noted: IHumanArmTrajectoryModelWorst = {
+        value,
+        what: what(),
+        at,
+        term,
+        axis:
+          term === "speed" ? "duration" : term === "limit" ? "target" : "region",
+      };
+      if (over) worst = noted;
+      if (placing) placement = noted;
+    }
     const pairs: IHumanArmTrajectoryModelEvaluation["pairs"] = x.map(
       (): IHumanArmTrajectoryModelEvaluation["pairs"][number] => [],
     );
@@ -371,7 +416,8 @@ export function prepareHumanArmTrajectoryEvaluate(
       for (let k: number = 0; k + 1 < n; ++k) {
         const dt: number = times[k + 1]! - times[k]!;
         const limit: number = stepLimit(k);
-        for (const { probe, path } of probes) {
+        for (let pIdx: number = 0; pIdx < probes.length; ++pIdx) {
+          const { probe, path }: ISpeedProbe = probes[pIdx]!;
           // A probe's travel is read against the arm's own base, so a carried
           // body's travel is never charged to the arm (`prepareReadHumanArmTravelStep`).
           const step: number =
@@ -385,15 +431,17 @@ export function prepareHumanArmTrajectoryEvaluate(
           // The path objective uses the elbow and wrist, whose travel also
           // bounds speed. Read every contributing probe just once.
           if (path) objective += HUMAN_ARM_TRAJECTORY_LENGTH * step * step;
-          notes.push({
-            excess: step - limit,
-            term: "speed",
-            at: k,
-            other: k + 1,
-            slack: 0,
-            what: () =>
-              `probe ${probe} moves ${(step / dt / 1000).toFixed(2)} m/s at ${times[k]!.toFixed(3)} s`,
-          });
+          const speedExcess: number = step - limit;
+          if (speedExcess > 0)
+            record(
+              speedExcess,
+              "speed",
+              k,
+              k + 1,
+              0,
+              (): string =>
+                `probe ${probe} moves ${(step / dt / 1000).toFixed(2)} m/s at ${times[k]!.toFixed(3)} s`,
+            );
         }
         // The collider probes swept from a read waypoint to the next.
         const next: number = following[k]!;
@@ -406,23 +454,36 @@ export function prepareHumanArmTrajectoryEvaluate(
                   colliders(a, at),
                 );
         // Placed over the trajectory's nearest step.
-        for (const sweep of sweeps)
-          notes.push(
-            sweptNote(sweep, sweep.from, sweep.other, sweep.from, a, k),
-          );
+        for (let sIdx: number = 0; sIdx < sweeps.length; ++sIdx) {
+          const sweep: IHumanArmTrajectorySweepSwept = sweeps[sIdx]!;
+          const short: number = 1000 * (sweep.lower - sweep.clear);
+          if (short > 0)
+            record(
+              short,
+              "swept",
+              sweep.from,
+              sweep.other,
+              0,
+              (): string =>
+                `${namePair(a, k, sweep.probe, sweep.shape)} swept ${short.toFixed(1)} mm deep after ${times[sweep.from]!.toFixed(3)} s`,
+            );
+        }
         swept[a]![k] = sweeps;
       }
       for (let k: number = 1; k < n; ++k) {
         if (!inner(k)) continue;
         // The ranges at every frame, the trajectory between knots included.
-        notes.push({
-          excess: excess(arm[k]!),
-          term: "range",
-          at: k,
-          other: -1,
-          slack: 0,
-          what: () => `a coordinate out of its range at ${times[k]!.toFixed(3)} s`,
-        });
+        const rangeExcess: number = excess(arm[k]!);
+        if (rangeExcess > 0)
+          record(
+            rangeExcess,
+            "range",
+            k,
+            -1,
+            0,
+            (): string =>
+              `a coordinate out of its range at ${times[k]!.toFixed(3)} s`,
+          );
         const task: IHeldSite | undefined = held[k];
         if (task !== undefined) {
           const { site, limits, locate, pad, held: heldAt }: IHeldSite = task;
@@ -451,52 +512,57 @@ export function prepareHumanArmTrajectoryEvaluate(
             prepareHumanArmSurfaceLift(at)(touch);
           lifts[a]![k] = surface;
           const lift: number = 1000 * (surface?.metres ?? 0);
-          notes.push({
-            excess: slide - 1000 * site.disc,
-            term: "site",
-            at: k,
-            other: -1,
-            slack: 0,
-            what: () =>
-              `the hand ${slide.toFixed(1)} mm off its site along the surface at ${times[k]!.toFixed(3)} s, beyond the region's ${(1000 * site.disc).toFixed(0)} mm`,
-          });
+          const siteExcess: number = slide - 1000 * site.disc;
+          if (siteExcess > 0)
+            record(
+              siteExcess,
+              "site",
+              k,
+              -1,
+              0,
+              (): string =>
+                `the hand ${slide.toFixed(1)} mm off its site along the surface at ${times[k]!.toFixed(3)} s, beyond the region's ${(1000 * site.disc).toFixed(0)} mm`,
+            );
           objective += HUMAN_ARM_TRAJECTORY_SITE * slide * slide;
           // A touch is met exactly (`HUMAN_ARM_TRAJECTORY_TOUCH`): its whole miss, across the
           // surface and along it, past that fails the waypoint.
           if (site.touch === true) {
             const miss: number = AutoMovieEngineVector3.length(off);
             if (miss > HUMAN_ARM_TRAJECTORY_TOUCH)
-              notes.push({
-                excess: miss,
-                term: "site",
-                at: k,
-                other: -1,
-                slack:
-                  HUMAN_ARM_TRAJECTORY_TOUCH - HUMAN_ARM_TRAJECTORY_TOLERANCE,
-                what: () =>
+              record(
+                miss,
+                "site",
+                k,
+                -1,
+                HUMAN_ARM_TRAJECTORY_TOUCH - HUMAN_ARM_TRAJECTORY_TOLERANCE,
+                (): string =>
                   `the hand ${miss.toFixed(3)} mm off its touch at ${times[k]!.toFixed(3)} s`,
-              });
+              );
           }
-          notes.push({
-            excess: -lift,
-            term: "lift",
-            at: k,
-            other: -1,
-            slack: 0,
-            what: () =>
-              `the hand ${(-lift).toFixed(1)} mm inside its site at ${times[k]!.toFixed(3)} s`,
-          });
+          if (-lift > 0)
+            record(
+              -lift,
+              "lift",
+              k,
+              -1,
+              0,
+              (): string =>
+                `the hand ${(-lift).toFixed(1)} mm inside its site at ${times[k]!.toFixed(3)} s`,
+            );
           objective += HUMAN_ARM_TRAJECTORY_LIFT * lift * lift;
-          for (const limit of limits(at, placed[a]![k]!))
-            notes.push({
-              excess: limit.distance - limit.allowance,
-              term: "limit",
-              at: k,
-              other: -1,
-              slack: 0,
-              what: () =>
-                `a task point ${limit.distance.toFixed(1)} mm off its asked place at ${times[k]!.toFixed(3)} s`,
-            });
+          for (const limit of limits(at, placed[a]![k]!)) {
+            const limitExcess: number = limit.distance - limit.allowance;
+            if (limitExcess > 0)
+              record(
+                limitExcess,
+                "limit",
+                k,
+                -1,
+                0,
+                (): string =>
+                  `a task point ${limit.distance.toFixed(1)} mm off its asked place at ${times[k]!.toFixed(3)} s`,
+              );
+          }
           if (site.rotation !== undefined) {
             // Read off the asked rotation turned by the hand's twist about the
             // site's free axis, where it has one (`HumanArmTrajectoryPairs.prepareHeld`).
@@ -505,30 +571,24 @@ export function prepareHumanArmTrajectoryEvaluate(
               placed[a]![k]!.hand,
             );
             objective += HUMAN_ARM_TRAJECTORY_ROTATION * turned * turned;
-            // A site that declares its contact's freedom holds the hand's frame
-            // in every other turn (`HumanArmTrajectoryTerms.TURN`): a turn past it fails the waypoint,
-            // read where it moves the hand's far end, a hand's length out, so
-            // its excess is in the model's millimetres and is refused exactly
-            // past `HumanArmTrajectoryTerms.TURN`. A site with no declared freedom only weighs its
-            // turn in the objective above, as the arm's comfort may trade it.
-            // A site that rides another arm takes that arm's turn and is not
-            // held here.
             if (
               site.freedom !== undefined &&
               site.on === undefined &&
               turned > AutoMovieEngineRomTolerance
-            )
-              notes.push({
-                excess: lever * turned,
-                term: "site",
-                at: k,
-                other: -1,
-                slack:
+            ) {
+              const turnExcess: number = lever * turned;
+              if (turnExcess > 0)
+                record(
+                  turnExcess,
+                  "site",
+                  k,
+                  -1,
                   lever * AutoMovieEngineRomTolerance -
-                  HUMAN_ARM_TRAJECTORY_TOLERANCE,
-                what: () =>
-                  `the hand turned ${turned.toFixed(2)}° off its site's attitude at ${times[k]!.toFixed(3)} s`,
-              });
+                    HUMAN_ARM_TRAJECTORY_TOLERANCE,
+                  (): string =>
+                    `the hand turned ${turned.toFixed(2)}° off its site's attitude at ${times[k]!.toFixed(3)} s`,
+                );
+            }
           }
         }
         // Only the pairs the merit and the convex model can use are read
@@ -546,30 +606,34 @@ export function prepareHumanArmTrajectoryEvaluate(
           known?.embedded ??
           (reads[k] === true ? embeddedAt[k]!(placed[a]![k]!, undefined, colliders(a, k)) : []);
         pairs[a]![k] = { deepest, embedded };
-        for (const pair of deepest) {
-          notes.push({
-            excess: pair.short,
-            term: "probe",
-            at: k,
-            other: -1,
-            slack: HUMAN_ARM_TRAJECTORY_SKIN,
-            what: () =>
-              `${namePair(a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep at ${times[k]!.toFixed(3)} s`,
-          });
+        for (let pIdx: number = 0; pIdx < deepest.length; ++pIdx) {
+          const pair: IHumanArmTrajectoryPairsPair = deepest[pIdx]!;
+          if (pair.short > 0)
+            record(
+              pair.short,
+              "probe",
+              k,
+              -1,
+              HUMAN_ARM_TRAJECTORY_SKIN,
+              (): string =>
+                `${namePair(a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep at ${times[k]!.toFixed(3)} s`,
+            );
           // A declared rest is drawn to where its segments meet.
           if (pair.rested)
             objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
         }
-        for (const pair of embedded) {
-          notes.push({
-            excess: pair.short,
-            term: "embedded",
-            at: k,
-            other: -1,
-            slack: HUMAN_ARM_TRAJECTORY_SKIN,
-            what: () =>
-              `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone} at ${times[k]!.toFixed(3)} s`,
-          });
+        for (let eIdx: number = 0; eIdx < embedded.length; ++eIdx) {
+          const pair: IHumanArmTrajectoryOverlapEmbedded = embedded[eIdx]!;
+          if (pair.short > 0)
+            record(
+              pair.short,
+              "embedded",
+              k,
+              -1,
+              HUMAN_ARM_TRAJECTORY_SKIN,
+              (): string =>
+                `the body's ${pair.bone} ${pair.short.toFixed(1)} mm inside the arm's ${pair.shape.bone} at ${times[k]!.toFixed(3)} s`,
+            );
           if (pair.rested)
             objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
         }
@@ -591,8 +655,20 @@ export function prepareHumanArmTrajectoryEvaluate(
             pairs[a]!,
             readCurve,
           );
-          for (const sweep of found)
-            notes.push(sweptNote(sweep, k, next, k, a, k));
+          for (let fIdx: number = 0; fIdx < found.length; ++fIdx) {
+            const sweep: IHumanArmTrajectorySweepSwept = found[fIdx]!;
+            const short: number = 1000 * (sweep.lower - sweep.clear);
+            if (short > 0)
+              record(
+                short,
+                "swept",
+                k,
+                next,
+                0,
+                (): string =>
+                  `${namePair(a, k, sweep.probe, sweep.shape)} swept ${short.toFixed(1)} mm deep after ${times[k]!.toFixed(3)} s`,
+              );
+          }
           swept[a]![k] = [...swept[a]![k]!, ...found];
         }
       }
@@ -605,164 +681,47 @@ export function prepareHumanArmTrajectoryEvaluate(
           (reads[k] === true
             ? crossings[k]!(placed[0]![k]!, placed[1]![k]!, undefined, [colliders(0, k), colliders(1, k)])
             : []);
-        for (const pair of crossing[k]!) {
-          notes.push({
-            excess: pair.short,
-            term: "crossing",
-            at: k,
-            other: -1,
-            slack: HUMAN_ARM_TRAJECTORY_SKIN,
-            what: () =>
-              `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone} at ${times[k]!.toFixed(3)} s`,
-          });
+        const crossingList: IHumanArmTrajectoryModelEvaluation["crossing"][number] =
+          crossing[k]!;
+        for (let cIdx: number = 0; cIdx < crossingList.length; ++cIdx) {
+          const pair: IHumanArmTrajectoryModelEvaluation["crossing"][number][number] =
+            crossingList[cIdx]!;
+          if (pair.short > 0)
+            record(
+              pair.short,
+              "crossing",
+              k,
+              -1,
+              HUMAN_ARM_TRAJECTORY_SKIN,
+              (): string =>
+                `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone} at ${times[k]!.toFixed(3)} s`,
+            );
           if (pair.rested)
             objective += HUMAN_ARM_TRAJECTORY_LIFT * pair.short * pair.short;
         }
       }
+    function heldWorst(
+      w: IHumanArmTrajectoryModelWorst,
+    ): IHumanArmTrajectoryModelWorst {
+      const by: IBearing | undefined =
+        w.term === "site" || w.term === "limit" ? bearing[w.at] : undefined;
+      return by === undefined
+        ? w
+        : { ...w, what: `${w.what}, held off by ${by.what()}` };
+    }
     return {
       placed,
       objective,
-      ...tally(notes, n),
+      violation,
+      worst: heldWorst(worst),
+      placement: heldWorst(placement),
+      failing,
       pairs,
       lifts,
       swept,
       crossing,
     };
   };
-
-  // A sweep past its bound as a violation: it is placed over a step, said after
-  // a waypoint and its shape named at the interval's first.
-  function sweptNote(
-    sweep: IHumanArmTrajectorySweepSwept,
-    at: number,
-    other: number,
-    after: number,
-    a: number,
-    k: number,
-  ): INote {
-    const short: number = 1000 * (sweep.lower - sweep.clear);
-    return {
-      excess: short,
-      term: "swept",
-      at,
-      other,
-      slack: 0,
-      what: () =>
-        `${namePair(a, k, sweep.probe, sweep.shape)} swept ${short.toFixed(1)} mm deep after ${times[after]!.toFixed(3)} s`,
-    };
-  }
-}
-
-/**
- * A reading's violations added up in the order they were noted.
- */
-function tally(
-  notes: readonly INote[],
-  n: number,
-): Pick<
-  IHumanArmTrajectoryModelEvaluation,
-  "violation" | "worst" | "placement" | "failing"
-> {
-  let violation: number = 0;
-  let worst: IHumanArmTrajectoryModelWorst = {
-    value: 0,
-    what: "",
-    axis: "region",
-    at: 0,
-    term: "",
-  };
-  // The worst of every term but the speed (`HumanArmTrajectoryModel.IEvaluation.placement`).
-  let placement: IHumanArmTrajectoryModelWorst = worst;
-  const failing: boolean[] = new Array<boolean>(n).fill(false);
-  // What else bears at each waypoint, read when a site is missed there: the
-  // term that keeps the hand off its site.
-  const bearing: (IBearing | undefined)[] = [];
-  for (const { excess, term, at, other, slack, what } of notes) {
-    if (excess <= 0) continue;
-    violation += excess;
-    // A clearance miss refuses past its allowance, which keeps a margin below
-    // the audit's own skin (`HUMAN_ARM_TRAJECTORY_SKIN`).
-    const value: number = excess - slack;
-    if (
-      term !== "site" &&
-      term !== "limit" &&
-      value > (bearing[at]?.value ?? -Infinity)
-    )
-      bearing[at] = { value, what };
-    if (value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-      failing[at] = true;
-      if (other >= 0) failing[other] = true;
-    }
-    const over: boolean = value > worst.value;
-    const placing: boolean = term !== "speed" && value > placement.value;
-    if (!over && !placing) continue;
-    // A term's refusal axis: a speed asks for time, a task point names its
-    // target, every other term the region.
-    const noted: IHumanArmTrajectoryModelWorst = {
-      value,
-      what: what(),
-      at,
-      term,
-      axis:
-        term === "speed" ? "duration" : term === "limit" ? "target" : "region",
-    };
-    if (over) worst = noted;
-    if (placing) placement = noted;
-  }
-  // A missed site or task point names what kept the hand off it: an
-  // obstacle, a speed or another arm, as read at the same waypoint.
-  function held(
-    w: IHumanArmTrajectoryModelWorst,
-  ): IHumanArmTrajectoryModelWorst {
-    const by: IBearing | undefined =
-      w.term === "site" || w.term === "limit" ? bearing[w.at] : undefined;
-    return by === undefined
-      ? w
-      : { ...w, what: `${w.what}, held off by ${by.what()}` };
-  }
-  return {
-    violation,
-    worst: held(worst),
-    placement: held(placement),
-    failing,
-  };
-}
-
-/**
- * One violation a reading notes.
- */
-interface INote {
-  /**
-   * How far past its bound, millimetres or coordinate units; none at or below
-   * zero.
-   */
-  excess: number;
-
-  /**
-   * The term it breaks.
-   */
-  term: HumanArmTrajectoryEvaluateNoteTerm;
-
-  /**
-   * The waypoint it is placed at.
-   */
-  at: number;
-
-  /**
-   * The last waypoint of the interval that one starts; -1 for a reading at it
-   * alone.
-   */
-  other: number;
-
-  /**
-   * What the excess may be before it refuses.
-   */
-  slack: number;
-
-  /**
-   * Its words, read only for a refusal.
-   */
-  what: () => string;
 }
 
 /**

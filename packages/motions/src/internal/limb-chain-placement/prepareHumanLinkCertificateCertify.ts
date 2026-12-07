@@ -22,19 +22,27 @@ export function prepareHumanLinkCertificateCertify(
   shape: AutoMovieEnginePhysicsGjkTypes.ISolid,
   floor: number,
 ) => number {
+  let cachedFloor: number = NaN;
+  let cachedGjk:
+    | ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk>
+    | undefined;
   return (
     solids: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[],
     shape: AutoMovieEnginePhysicsGjkTypes.ISolid,
     floor: number,
   ): number => {
     if (solids.length === 0) return Infinity;
-    const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjk(
+    if (cachedGjk === undefined || !Object.is(floor, cachedFloor)) {
+      cachedFloor = floor;
+      cachedGjk = AutoMovieEnginePhysics.preparePhysicalShapeGjk(
         floor === -Infinity ? undefined : floor + offset,
       );
+    }
+    const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
+      cachedGjk;
     let least: number = Infinity;
-    for (const solid of solids) {
-      least = Math.min(least, gjk(solid, shape).lower - offset);
+    for (let i: number = 0; i < solids.length; ++i) {
+      least = Math.min(least, gjk(solids[i]!, shape).lower - offset);
       if (least < floor) return least;
     }
     return least;

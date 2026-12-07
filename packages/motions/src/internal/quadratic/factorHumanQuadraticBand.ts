@@ -44,14 +44,14 @@ export function factorHumanQuadraticBand(
     }
 
   const initial: Float64Array | undefined =
-    dependent === undefined ? undefined : new Float64Array(n);
+    dependent === undefined
+      ? undefined
+      : (matrices.initial ??= new Float64Array(n));
   if (initial !== undefined)
     for (let i: number = 0; i < n; ++i) initial[i] = k[i]![0]!;
 
-  const offsets: Int32Array = new Int32Array(band);
-  const terms: Float64Array = new Float64Array(band);
-  const updateContiguous: IHumanQuadraticCholeskyUpdate =
-    prepareUpdateContiguous(k);
+  const offsets: Int32Array = (matrices.offsets ??= new Int32Array(band));
+  const terms: Float64Array = (matrices.terms ??= new Float64Array(band));
   for (let i: number = 0; i < n; ++i) {
     const row: Float64Array = k[i]!;
     const diagonal: number = row[0]!;
@@ -63,7 +63,8 @@ export function factorHumanQuadraticBand(
 
     let count: number = 0;
     let nonfinite: boolean = false;
-    for (let d: number = 1; d < row.length; ++d) {
+    const rowLength: number = row.length;
+    for (let d: number = 1; d < rowLength; ++d) {
       const value: number = row[d]! / pivot;
       row[d] = value;
       forward[forwardStart[i + d + 1]! - d] = value;
@@ -72,7 +73,7 @@ export function factorHumanQuadraticBand(
       terms[count++] = value;
       // The quotient reads this factorisation's own updates, which can
       // overflow to an infinity and then, as Infinity - Infinity, to NaN.
-      if (!Number.isFinite(value)) nonfinite = true;
+      if (!(Math.abs(value) < Infinity)) nonfinite = true;
     }
 
     if (nonfinite) {
@@ -89,7 +90,15 @@ export function factorHumanQuadraticBand(
       count >= CONTIGUOUS_TERMS &&
       offsets[count - 1]! - offsets[0]! + 1 === count
     ) {
-      updateContiguous(row, i, offsets[0]!, offsets[count - 1]! + 1);
+      const first: number = offsets[0]!;
+      const end: number = offsets[count - 1]! + 1;
+      for (let d: number = first; d < end; ++d) {
+        const target: Float64Array = k[i + d]!;
+        const left: number = row[d]!;
+        const span: number = end - d;
+        for (let offset: number = 0; offset < span; ++offset)
+          target[offset] = target[offset]! - row[d + offset]! * left;
+      }
     } else {
       for (let x: number = 0; x < count; ++x) {
         const from: number = offsets[x]!;
@@ -105,32 +114,6 @@ export function factorHumanQuadraticBand(
   return matrices;
 }
 
-/** The same trailing update over consecutive nonzero offsets. */
-function prepareUpdateContiguous(
-  system: readonly Float64Array[],
-): IHumanQuadraticCholeskyUpdate {
-  return (
-    row: Float64Array,
-    pivot: number,
-    first: number,
-    end: number,
-  ): void => {
-    for (let d: number = first; d < end; ++d) {
-      const target: Float64Array = system[pivot + d]!;
-      const left: number = row[d]!;
-      for (let offset: number = 0; offset < end - d; ++offset)
-        target[offset] = target[offset]! - row[d + offset]! * left;
-    }
-  };
-}
-
-type IHumanQuadraticCholeskyUpdate = (
-  row: Float64Array,
-  pivot: number,
-  first: number,
-  end: number,
-) => void;
-
 /** Inner products for systems with negative zero in the off-diagonal band. */
 function factorWithSignedZeros(
   matrices: IHumanQuadraticWorkspaceFactor,
@@ -138,8 +121,8 @@ function factorWithSignedZeros(
 ): IHumanQuadraticWorkspaceFactor {
   const { n, band, system: k, forward, forwardStart }: IHumanQuadraticWorkspaceFactor = matrices;
   // A row's nonzero entries, packed in the order it finalizes them.
-  const nonzero: Int32Array = new Int32Array(band);
-  const terms: Float64Array = new Float64Array(band);
+  const nonzero: Int32Array = (matrices.offsets ??= new Int32Array(band));
+  const terms: Float64Array = (matrices.terms ??= new Float64Array(band));
   for (let i: number = 0; i < n; ++i) {
     const first: number = Math.max(0, i - band);
     const lower: number = forwardStart[i]!;
@@ -185,4 +168,4 @@ function factorWithSignedZeros(
 const SKIP: number = 1e32;
 
 /** The shortest contiguous run that updates the trailing rows directly. */
-const CONTIGUOUS_TERMS: number = 24;
+const CONTIGUOUS_TERMS: number = 4;

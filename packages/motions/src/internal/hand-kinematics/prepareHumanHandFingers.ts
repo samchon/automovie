@@ -25,15 +25,21 @@ export function prepareHumanHandFingers(
 ): (
   weight: number,
   held?: IAutoMovieMotionHumanPosture["joints"],
+  into?: IAutoMovieMotionHumanPosture["joints"],
 ) => IAutoMovieMotionHumanPosture["joints"] {
   const fingers: readonly IFinger[] = entries(side, shape, curl);
+  const count: number = fingers.length;
   return (
     weight: number,
     held: IAutoMovieMotionHumanPosture["joints"] = {},
+    into?: IAutoMovieMotionHumanPosture["joints"],
   ): IAutoMovieMotionHumanPosture["joints"] => {
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const { bone, asked, relaxed } of fingers) {
-      const from: number = held[bone]?.[0] ?? relaxed;
+    const joints: IAutoMovieMotionHumanPosture["joints"] = into ?? {};
+    for (let i: number = 0; i < count; ++i) {
+      const { bone, asked, relaxed }: IFinger = fingers[i]!;
+      const existing: readonly [number, number, number] | undefined =
+        held[bone];
+      const from: number = existing !== undefined ? existing[0] : relaxed;
       joints[bone] = [from + (asked - from) * weight, 0, 0];
     }
     return joints;
