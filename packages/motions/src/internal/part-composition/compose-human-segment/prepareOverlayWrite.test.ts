@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 import type {
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
 } from "@automovie/interface";
@@ -9,7 +10,10 @@ import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { prepareOverlayWrite } from "./prepareOverlayWrite";
 
 describe("prepareOverlayWrite", () => {
-  const body = await humanFixtureBody("m-average");
+  let body!: IAutoMovieMotionHumanBody;
+  beforeAll(async () => {
+    body = await humanFixtureBody("m-average");
+  });
   function added(flexion: number, start: number, end: number): IAutoMovieMotionHumanPreparedJoint {
     return {
       type: "joint",

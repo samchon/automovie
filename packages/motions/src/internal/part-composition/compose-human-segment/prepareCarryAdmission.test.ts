@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IAutoMoviePose } from "@automovie/interface";
+import type { IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
@@ -14,22 +14,26 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareCarryAdmission } from "./prepareCarryAdmission";
 
 describe("prepareCarryAdmission", () => {
-  const body = await humanFixtureBody("m-average");
   const pose: IAutoMoviePose = { skeleton: "human", root: null, joints: [] };
-  const bones = preparePoseBones(body, ["chest", "leftHand"])(pose);
-  const chest = bones[AutoMovieEngineBoneIndex.chest]!;
-  // The left hand where the pose leaves it, in the chest's frame.
-  const position = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(chest.worldRotation),
-    AutoMovieEngineVector3.subtract(
-      bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
-      chest.worldPosition,
-    ),
-  );
-  const admit = prepareCarryAdmission(body, [
-    { side: "left", carry: { frame: "chest" } },
-    { side: "right" },
-  ]);
+  let position!: IAutoMovieVector3;
+  let admit!: ReturnType<typeof prepareCarryAdmission>;
+  beforeAll(async () => {
+    const body = await humanFixtureBody("m-average");
+    const bones = preparePoseBones(body, ["chest", "leftHand"])(pose);
+    const chest = bones[AutoMovieEngineBoneIndex.chest]!;
+    // The left hand where the pose leaves it, in the chest's frame.
+    position = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(chest.worldRotation),
+      AutoMovieEngineVector3.subtract(
+        bones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+        chest.worldPosition,
+      ),
+    );
+    admit = prepareCarryAdmission(body, [
+      { side: "left", carry: { frame: "chest" } },
+      { side: "right" },
+    ]);
+  });
 
   test("admits a hand at its carried place", () => {
     admit("left", { frame: "chest", position }, pose);

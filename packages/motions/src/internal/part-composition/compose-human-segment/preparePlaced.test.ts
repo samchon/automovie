@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 import type {
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
@@ -12,7 +13,10 @@ import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody
 import { preparePlaced } from "./preparePlaced";
 
 describe("preparePlaced", () => {
-  const body = await humanFixtureBody("m-average");
+  let body!: IAutoMovieMotionHumanBody;
+  beforeAll(async () => {
+    body = await humanFixtureBody("m-average");
+  });
   const posture: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0.9, z: 0 },
     yaw: 0,

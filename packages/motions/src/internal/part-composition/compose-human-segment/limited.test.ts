@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanLimits } from "@automovie/interface";
+import { beforeAll, describe, test } from "vitest";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanLimits } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
@@ -19,7 +19,10 @@ const TIGHT: IAutoMovieMotionHumanLimits.IJoint = {
 };
 
 describe("limited", () => {
-  const body = await humanFixtureBody("m-average");
+  let body!: IAutoMovieMotionHumanBody;
+  beforeAll(async () => {
+    body = await humanFixtureBody("m-average");
+  });
 
   test("fits an unlimited action on its own body from its start", () => {
     const pieces = limited(body, { limits: [], end: 2 });
