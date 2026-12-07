@@ -1,7 +1,4 @@
 import type { IAutoMovieJointPose, IAutoMovieRestFrame } from "@automovie/interface";
-import { prepareClinicalAxis } from "../hinged-arm-fit/prepareClinicalAxis";
-import type { IKept } from "./IKept";
-import { prepareKept } from "./prepareKept";
 
 /**
  * A reader of whether the clamp left the asked reading as it is on every axis,
@@ -11,9 +8,17 @@ import { prepareKept } from "./prepareKept";
 export function prepareClampKeepsJointReading(
   frame: IAutoMovieRestFrame | undefined,
 ): (shown: IAutoMovieJointPose, raw: IAutoMovieJointPose) => boolean {
-  const flexion: IKept = prepareKept(prepareClinicalAxis(frame, "flexion"));
-  const abduction: IKept = prepareKept(prepareClinicalAxis(frame, "abduction"));
-  const twist: IKept = prepareKept(prepareClinicalAxis(frame, "twist"));
+  const fFrame = frame?.flexion;
+  const aFrame = frame?.abduction;
+  const tFrame = frame?.twist;
+  const zF: number =
+    fFrame !== undefined ? fFrame.sign * 0 + fFrame.neutral : 0;
+  const zA: number =
+    aFrame !== undefined ? aFrame.sign * 0 + aFrame.neutral : 0;
+  const zT: number =
+    tFrame !== undefined ? tFrame.sign * 0 + tFrame.neutral : 0;
   return (shown: IAutoMovieJointPose, raw: IAutoMovieJointPose): boolean =>
-    flexion(shown, raw) && abduction(shown, raw) && twist(shown, raw);
+    Math.abs((shown.flexion ?? zF) - (raw.flexion ?? zF)) <= 1e-9 &&
+    Math.abs((shown.abduction ?? zA) - (raw.abduction ?? zA)) <= 1e-9 &&
+    Math.abs((shown.twist ?? zT) - (raw.twist ?? zT)) <= 1e-9;
 }

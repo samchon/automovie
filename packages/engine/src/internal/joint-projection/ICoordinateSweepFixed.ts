@@ -14,4 +14,15 @@ export interface ICoordinateSweepFixed {
    * The projector's composer on the joint's basis and that frame.
    */
   compose: IJointComposer;
+
+  /**
+   * Optional zero-allocation composer writing directly into a flat buffer.
+   */
+  composeInto?: (
+    rows: Float64Array,
+    at: number,
+    flexion: number | null,
+    abduction: number | null,
+    twist: number | null,
+  ) => void;
 }

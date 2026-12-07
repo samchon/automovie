@@ -61,4 +61,29 @@ describe("prepareJointRotationCoefficientDots", () => {
   test("solves swivels only for a pair of mobile axes", () => {
     assert.equal(prepareJointRotationCoefficientDots(PROPS).swivels(REST, q(0, 0, 0, 1), q(0, 0, 0, 1)), null);
   });
+
+  test("fillMatrix matches dots[0,2,1,3] bit-for-bit including -0 and nullable immobile axes", () => {
+    const out: Float64Array = new Float64Array(4);
+    for (const props of [
+      PROPS,
+      { ...PROPS, mobile: ["flexion", "twist"] as const, fixed: { ...REST, abduction: 37.5 } },
+      { ...PROPS, immobile: ["flexion"] as const, fixed: { ...REST, flexion: 90 } },
+    ]) {
+      const read = prepareJointRotationCoefficientDots(props);
+      for (const ref of [REST, { ...REST, flexion: null }]) {
+        const dots = read(ref);
+        for (const target of [
+          q(0.25, -0.5, 0.75, -0.35),
+          q(-0, -0, -0, -0),
+          q(0, -0, 1, -0),
+        ]) {
+          read.fillMatrix(ref.flexion, ref.abduction, ref.twist, target.x, target.y, target.z, target.w, out);
+          assert.ok(Object.is(out[0], dots[0]!(target)));
+          assert.ok(Object.is(out[1], dots[2]!(target)));
+          assert.ok(Object.is(out[2], dots[1]!(target)));
+          assert.ok(Object.is(out[3], dots[3]!(target)));
+        }
+      }
+    }
+  });
 });

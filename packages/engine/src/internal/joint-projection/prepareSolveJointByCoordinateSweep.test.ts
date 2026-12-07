@@ -1,6 +1,14 @@
-import type { IAutoMovieJointPose, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieJointPose,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
+import { prepareClampJointRomValues } from "../joint-rom/prepareClampJointRomValues";
+import { prepareAdmitPreparedJointInto } from "../kinematics/forward-kinematics/prepareAdmitPreparedJointInto";
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import { prepareSolveJointByCoordinateSweep } from "./prepareSolveJointByCoordinateSweep";
@@ -50,5 +58,60 @@ describe("prepareSolveJointByCoordinateSweep", () => {
 
   test("leaves the reference when no coordinate can move", () => {
     assert.equal(solve({ local: LOCAL, raw: RAW, clamp: record(twistWithin(0, 0)), requested: false }), REFERENCE);
+  });
+
+  test("composeInto flat-buffer path and native skip state match baseline composer bit-for-bit without leakage", () => {
+    const constraint: IAutoMovieJointConstraint = {
+      flexion: { min: -60, max: 120 },
+      abduction: { min: -45, max: 90 },
+      twist: { min: -70, max: 70 },
+      swingDeg: 75,
+    };
+    const clampValues = prepareClampJointRomValues("leftUpperArm", constraint);
+    const nativeClamp: IJointClamp = declareOwnedClamp(
+      (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
+        clampValues(joint.flexion, joint.abduction, joint.twist, joint),
+      constraint,
+    );
+    const composeInto = prepareAdmitPreparedJointInto({
+      axes: DEFAULT_JOINT_AXES,
+      basis: DEFAULT_JOINT_AXES,
+      frame: undefined,
+    });
+    const scratch: Float64Array = new Float64Array(4);
+    const refCompose = (joint: Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">): IAutoMovieQuaternion => {
+      composeInto(scratch, 0, joint.flexion, joint.abduction, joint.twist);
+      return { x: scratch[0]!, y: scratch[1]!, z: scratch[2]!, w: scratch[3]! };
+    };
+    const baseline = prepareSolveJointByCoordinateSweep({ frame: undefined, compose: refCompose });
+    const fast = prepareSolveJointByCoordinateSweep({ frame: undefined, compose: refCompose, composeInto });
+    for (const raw of [
+      { bone: "leftUpperArm" as const, flexion: 110, abduction: 80, twist: 40 },
+      { bone: "leftUpperArm" as const, flexion: -50, abduction: -40, twist: -65 },
+      { bone: "leftUpperArm" as const, flexion: 110, abduction: 80, twist: 40 },
+    ]) {
+      const local: IAutoMovieQuaternion = refCompose(raw);
+      const ref: IAutoMovieJointPose = nativeClamp(raw);
+      const clampRec: IJointProjectionClamp = {
+        props: { clamp: nativeClamp },
+        initial: nativeClamp,
+        nativeInitial: true,
+        admit: (c, j) => c(j),
+        reference: ref,
+      };
+      const a = baseline({ local, raw, clamp: clampRec, requested: true });
+      const b = fast({ local, raw, clamp: clampRec, requested: true });
+      assert.ok("quaternion" in a && "quaternion" in b);
+      assert.ok(Object.is(b.joint.flexion, a.joint.flexion));
+      assert.ok(Object.is(b.joint.abduction, a.joint.abduction));
+      assert.ok(Object.is(b.joint.twist, a.joint.twist));
+      assert.ok(Object.is(b.quaternion.x, a.quaternion.x));
+      assert.ok(Object.is(b.quaternion.y, a.quaternion.y));
+      assert.ok(Object.is(b.quaternion.z, a.quaternion.z));
+      assert.ok(Object.is(b.quaternion.w, a.quaternion.w));
+      // Caller mutation of returned objects cannot leak into subsequent queries.
+      b.joint.flexion = 999;
+      b.quaternion.w = -999;
+    }
   });
 });
