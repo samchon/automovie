@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
+import { AutoMovieEngineTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -21,19 +18,13 @@ export function preparePosedHumanFrame({
 }: IAutoMovieMotionHumanBody): (
   posture: IAutoMovieMotionHumanPosture,
 ) => IAutoMoviePose {
-  const halfDegToRad: number = AutoMovieEngineQuaternion.DEG2RAD * 0.5;
   return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose => {
-    let rotation: IAutoMovieQuaternion;
-    if (posture.pitch === 0 && posture.roll === 0) {
-      if (posture.yaw === 0) {
-        rotation = { x: 0, y: 0, z: 0, w: 1 };
-      } else {
-        const half: number = posture.yaw * halfDegToRad;
-        rotation = { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
-      }
-    } else {
-      rotation = humanPostureHeading(posture);
-    }
+    const rotation: IAutoMovieQuaternion =
+      Object.is(posture.pitch, 0) &&
+      Object.is(posture.roll, 0) &&
+      Object.is(posture.yaw, 0)
+        ? { x: 0, y: 0, z: 0, w: 1 }
+        : humanPostureHeading(posture);
     const source: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
     const joints: IAutoMovieJointPose[] = [];
     for (const key in source) {

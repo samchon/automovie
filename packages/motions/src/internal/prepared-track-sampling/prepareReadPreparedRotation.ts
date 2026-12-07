@@ -32,9 +32,18 @@ export function prepareReadPreparedRotation(
     const oy: number = origins![oBase + 1]!;
     const oz: number = origins![oBase + 2]!;
     const ow: number = origins![oBase + 3]!;
-    if (vx === 0 && vy === 0 && vz === 0)
-      return { x: ox, y: oy, z: oz, w: ow };
-    const angle: number = Math.hypot(vx, vy, vz);
+    if (
+      Object.is(vx, 0) &&
+      Object.is(vy, 0) &&
+      Object.is(vz, 0) &&
+      ow >= 0
+    )
+      return { x: ox + 0, y: oy + 0, z: oz + 0, w: ow + 0 };
+    const largest: number = Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
+    const angle: number =
+      largest > 0 && (largest < 2 ** -511 || largest > 2 ** 511)
+        ? Math.hypot(vx, vy, vz)
+        : Math.sqrt(vx * vx + vy * vy + vz * vz);
     const half: number = angle / 2;
     const scale: number = angle > 1e-12 ? Math.sin(half) / angle : 0.5;
     const ex: number = vx * scale;

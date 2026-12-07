@@ -64,16 +64,16 @@ export function prepareLayPreparedRoot(
       const qy: number = q.y;
       const qz: number = q.z;
       const qw: number = q.w;
-      const ftx: number = 2 * qy;
-      const fty: number = -2 * qx;
-      const fx: number = qw * ftx - qz * fty;
-      const fy: number = qw * fty + qz * ftx;
-      const fz: number = 1 + qx * fty - qy * ftx;
-      const lty: number = 2 * qz;
-      const ltz: number = -2 * qy;
-      const lx: number = 1 + qy * ltz - qz * lty;
-      const ly: number = qw * lty - qx * ltz;
-      const lz: number = qw * ltz + qx * lty;
+      const ftx: number = 2 * (qy - qz * 0);
+      const fty: number = 2 * (qz * 0 - qx);
+      const fx: number = 0 + qw * ftx + (qy * 0 - qz * fty);
+      const fy: number = 0 + qw * fty + (qz * ftx - qx * 0);
+      const fz: number = 1 + qw * 0 + (qx * fty - qy * ftx);
+      const lty: number = 2 * (qz - qx * 0);
+      const ltz: number = 2 * (qx * 0 - qy);
+      const lx: number = 1 + qw * 0 + (qy * ltz - qz * lty);
+      const ly: number = 0 + qw * lty + (qz * 0 - qx * ltz);
+      const lz: number = 0 + qw * ltz + (qx * lty - qy * 0);
       const pitch: number =
         -Math.asin(Math.max(-1, Math.min(1, fy))) * degrees;
       if (Math.hypot(fx, fz) < GIMBAL)
@@ -84,9 +84,9 @@ export function prepareLayPreparedRoot(
           pitch,
           roll: 0,
         };
-      const utx: number = -2 * qz;
-      const utz: number = 2 * qx;
-      const uy: number = 1 + qz * utx - qx * utz;
+      const utx: number = 2 * (qy * 0 - qz);
+      const utz: number = 2 * (qx - qy * 0);
+      const uy: number = 1 + qw * 0 + (qz * utx - qx * utz);
       return {
         ...posture,
         root: position(t),
