@@ -26,9 +26,9 @@ dist/
 /examples/
 
 # Local reference experiment runner and captured artifacts.
-tooling/test-runner/src/executable/
-tooling/test-runner/.shots/
-tooling/test-runner/bin/
+test/src/executable/
+test/.shots/
+test/bin/
 
 # ttsx entry configurations left beside a package
 .ttsc/
