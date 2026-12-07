@@ -21,10 +21,7 @@
     "../packages/*/src/internal/test/**/*.tsx"
   ],
   "exclude": [
-    "src/engineNode.ts",
     "src/executable",
-    "src/integration/**/test_*.ts",
-    "src/integration/**/test_*.tsx",
     "../packages/*/src/**/test_*.test.ts",
     "../packages/*/src/**/test_*.test.tsx"
   ]

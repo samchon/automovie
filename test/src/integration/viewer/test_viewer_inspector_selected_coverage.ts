@@ -215,13 +215,15 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
     diagnostics: audit,
   };
   const stored = AutoMovieRenderCaptureRecord.observe(journal);
-  assert.equal(stored.success, true);
+  if (!stored.success)
+    throw new Error(`Expected observed record: ${stored.reason}`);
   assert.deepEqual(select(stored, ["actor"]), live);
   assert.strictEqual(stored.coverage, journal.diagnostics.coverage);
   const reloaded = AutoMovieRenderCaptureRecord.observe(
     JSON.parse(JSON.stringify(journal)),
   );
-  assert.equal(reloaded.success, true);
+  if (!reloaded.success)
+    throw new Error(`Expected observed record: ${reloaded.reason}`);
   assert.equal(
     JSON.stringify(select(reloaded, ["actor"])),
     JSON.stringify(live),
@@ -242,7 +244,8 @@ export async function test_viewer_inspector_selected_coverage(): Promise<void> {
     },
   };
   const legacy = AutoMovieRenderCaptureRecord.observe(legacyJournal);
-  assert.equal(legacy.success, true);
+  if (!legacy.success)
+    throw new Error(`Expected observed record: ${legacy.reason}`);
   assert.equal(select(legacy, ["actor"]).coverage.length, 0);
   assert.equal(select(legacy, ["actor"]).episodes.length, 1);
   const sample = legacyJournal.diagnostics.coverage[0]!;
