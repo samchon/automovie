@@ -20,10 +20,15 @@ export function registerTestModule(
         : next(resolved, context);
     },
   });
-  return { url, deregister: (): void => hooks.deregister() };
+  return {
+    url,
+    import: (): Promise<unknown> => import(url),
+    deregister: (): void => hooks.deregister(),
+  };
 }
 
 interface IRegisteredTestModule {
   url: string;
+  import(): Promise<unknown>;
   deregister(): void;
 }

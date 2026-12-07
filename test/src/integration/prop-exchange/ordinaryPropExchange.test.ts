@@ -63,7 +63,7 @@ async function loadOrdinaryPropExchange(): Promise<IOrdinaryPropExchangeModule> 
     outputFiles[0]!.text,
   );
   try {
-    return (await import(/* @vite-ignore */ mod.url)) as IOrdinaryPropExchangeModule;
+    return (await mod.import()) as IOrdinaryPropExchangeModule;
   } finally {
     mod.deregister();
   }
