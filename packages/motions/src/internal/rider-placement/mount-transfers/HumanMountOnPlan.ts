@@ -948,28 +948,36 @@ export function HumanMountOnPlan(
     hung === undefined || material === undefined
       ? []
       : (["left", "right"] as const).flatMap(
-          (side: AutoMovieHumanSide): IAutoMovieMotionPropDrive[] => [
-            ...hung.leathers[side].map(
-              (articulation: string): IAutoMovieMotionPropDrive =>
-                preparePrepareMountHangDrive(
-                  material.subject,
-                  articulation,
-                  [0, 0],
-                  duration,
-                  [hung.state[articulation]!, hung.state[articulation]!],
-                ),
-            ),
-            ...hung.irons[side].map(
-              (articulation: string): IAutoMovieMotionPropDrive =>
-                preparePrepareMountHangDrive(
-                  material.subject,
-                  articulation,
-                  [flight[side][0], landsAt(side)],
-                  duration,
-                  [0, hung.state[articulation]!],
-                ),
-            ),
-          ],
+          (side: AutoMovieHumanSide): IAutoMovieMotionPropDrive[] => {
+            const leaves: number = flight[side][0];
+            const lands: number = landsAt(side);
+            const hasFlight: boolean = lands > leaves;
+            return [
+              ...hung.leathers[side].map(
+                (articulation: string): IAutoMovieMotionPropDrive =>
+                  preparePrepareMountHangDrive(
+                    material.subject,
+                    articulation,
+                    [0, duration],
+                    duration,
+                    [hung.state[articulation]!, hung.state[articulation]!],
+                  ),
+              ),
+              ...hung.irons[side].map(
+                (articulation: string): IAutoMovieMotionPropDrive =>
+                  preparePrepareMountHangDrive(
+                    material.subject,
+                    articulation,
+                    hasFlight ? [leaves, lands] : [0, duration],
+                    duration,
+                    [
+                      hasFlight ? 0 : hung.state[articulation]!,
+                      hung.state[articulation]!,
+                    ],
+                  ),
+              ),
+            ];
+          },
         );
 
   // The swung legs and the hands are laid as trajectories over the climb (`HumanMountOnTrajectories`).
