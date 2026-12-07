@@ -55,6 +55,16 @@ describe("parseCaptionLanguage", (): void => {
       assert.equal(parseCaptionLanguage(tag), null, JSON.stringify(tag));
   });
 
+  test("places each subtag by its length and character class", (): void => {
+    // An eight-letter primary language and a six-character variant after a region are admitted.
+    for (const tag of ["abcdefgh", "art-lojbar", "en-US-999999", "en-a-bbb-u-co-phonebk"])
+      assert.equal(parseCaptionLanguage(tag)?.comparisonKey, tag.toLowerCase(), tag);
+    // A digit-led primary, a four-letter variant, three letters after a region,
+    // two digits as a region and a repeated singleton have no subtag slot.
+    for (const tag of ["1en", "de-DE-abcd-x-priv", "en-US-abc", "en-12", "en-u-aaa-u-bbb"])
+      assert.equal(parseCaptionLanguage(tag), null, tag);
+  });
+
   test("allows at most three extended language subtags", (): void => {
     assert.notEqual(parseCaptionLanguage("zh-aaa-bbb-ccc"), null);
     // A fourth three-letter subtag is neither an extlang, script, region nor variant.
