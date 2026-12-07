@@ -8,6 +8,7 @@
   },
   "scripts": {
     "lint": "ttsc --cache-dir node_modules/.cache/ttsc --noEmit -p tsconfig.json",
+    "watch": "ttsc --cache-dir node_modules/.cache/ttsc --noEmit --watch -p tsconfig.json",
     "format": "ttsc format --cache-dir node_modules/.cache/ttsc -p tsconfig.json",
     "evidence": "evidence",
     "test": "automovie test",

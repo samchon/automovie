@@ -32,6 +32,7 @@ Work from evidence and verify the result.
 - [Study skilled performance](.agents/skills/story/planning/research.md#performance-study) even when using installed motions.
   - Research other uncertainties and refer unresolved choices to the user.
 - Follow the [workflow](.agents/skills/development/workflow.md) for code: research, develop, then test the whole scope.
+- Keep at most one `ttsc --watch` (`pnpm run watch`) per repository or workspace; in a workspace, run it at the root.
 - Finish each inspection round before repairing its findings together by cause.
 - Inspect spatial detail on frames. Judge pace in continuous playback.
   - [Record the observers](.agents/skills/review/delivery-review.md#acceptance-record).

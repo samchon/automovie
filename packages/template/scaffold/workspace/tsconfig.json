@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "rewriteRelativeImportExtensions": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
+    "esModuleInterop": true,
+    "newLine": "lf",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "types": ["*", "vite/client"],
+    "noEmit": true,
+    "noEmitOnError": true,
+    "inlineSourceMap": true,
+    "inlineSources": true
+  },
+  "include": [
+    "lint.config.ts",
+    "movies/shorts/*/lint.config.ts",
+    "movies/shorts/*/evidence.config.ts",
+    "movies/shorts/*/vite.config.ts",
+    "movies/shorts/*/src",
+    "movies/shorts/*/test",
+    "movies/series/*/lint.config.ts",
+    "movies/series/*/evidence.config.ts",
+    "movies/series/*/vite.config.ts",
+    "movies/series/*/src",
+    "movies/series/*/test",
+    "packages/*/src",
+    "packages/*/test"
+  ]
+}

@@ -7,11 +7,18 @@
     "node": ">=22.23.2"
   },
   "scripts": {
-    "lint": "pnpm --recursive --if-present run lint",
+    "lint": "ttsc --cache-dir node_modules/.cache/ttsc --noEmit -p tsconfig.json",
+    "watch": "ttsc --cache-dir node_modules/.cache/ttsc --noEmit --watch -p tsconfig.json",
+    "format": "ttsc format --cache-dir node_modules/.cache/ttsc -p tsconfig.json",
     "evidence": "pnpm --recursive --if-present run evidence",
     "test": "pnpm --recursive --if-present run test"
   },
   "devDependencies": {
-    "automovie": "catalog:automovie"
+    "automovie": "catalog:automovie",
+    "@ttsc/lint": "catalog:",
+    "@types/node": "catalog:",
+    "ttsc": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }
