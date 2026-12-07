@@ -1,20 +1,25 @@
 import assert from "node:assert/strict";
 import {
   AutoMovieEngineKinematics,
+  AutoMovieEnginePhysicalGeometry,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieHumanBindBone,
+  IAutoMovieHumanBonePlacement,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanParameters,
   IAutoMovieHumanSkeleton,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieInspectionDiagnostics,
+  IAutoMoviePreparePhysicalGeometry,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieRenderHumanCartoon,
   AutoMovieRenderHumanPolygon,
+  AutoMovieRenderInspection,
 } from "@automovie/render";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -45,6 +50,18 @@ import { AutoMovieHumanCanonicalBody } from "./AutoMovieHumanCanonicalBody";
  *    crown, pitches only its jaw ring, encloses the neck pivot, and meets the
  *    upper ear ray at the profile's ear station; the eye attachment and the
  *    mouth contact share the head frame.
+ * 4. The average man's drawn chest, compressed 50 mm at rest, scales by
+ *    `(D - c) / D` front to back about its back, `D` the chest ring's diameter,
+ *    so its front comes in by the compression; every other part keeps unit
+ *    scale, and a pose without a compression restores the chest.
+ * 5. The average man drawn at rest with the profile `prepare` returns pairs none
+ *    of his own parts in a placed-scene collision check and reports one
+ *    excluded jointed-body row. Drawn without it, a pair of each kind the
+ *    profile excludes collides: the head and neck (a joint's two links), the
+ *    two thighs (a declared pair) and two toe phalanges (one segment). With
+ *    the profile, his right hand moved to the chest joint still penetrates the
+ *    chest past the 10 mm skin give, its witness on one drawn surface at the
+ *    measured depth from the other.
  *
  * Guards the forefoot rings that were centred on the midfoot joint and twice
  * the farther toe root's reach wide (m-average 8 mm over its input,
@@ -54,6 +71,8 @@ import { AutoMovieHumanCanonicalBody } from "./AutoMovieHumanCanonicalBody";
  *
  * @evidence contracts/development/testing.md#behavioral-verification Prepares real bodies from typed parameters, reads the drawn polygon's position buffers, the profile's foot and toe hulls, the engine's measure and surfaces of that rig and profile, and intersects rays with the drawn head mesh.
  * @evidence contracts/development/testing.md#independent-expectations Compares with the typed input lengths and breadths projected on the declared foot prior's own axes, with the joint positions of the jaw, eyes and head, and with the profile's ear station. Lengths allow single-precision vertices; breadths allow the polygon method's 2.5 percent, toe roots at joint centres inside the skin with round-girth radii.
+ * @evidence contracts/development/testing.md#behavioral-verification Poses the real drawing with and without a chest compression and reads its bound groups; observes the drawn meshes, with and without the prepared profile, through render's placed-scene collision check.
+ * @evidence contracts/development/testing.md#independent-expectations The chest's depth is its ring's diameter from the rest bones, so a scale about the joint plus a shift of half the compression keeps the back at `x - D / 2` and puts the front at `x + D / 2 - c`. The profile's 10 mm give bounds the confirmed depth, and closest points on the drawn triangles check the witness independently of the signed query.
  * @evidence contracts/development/common.md#meaningful-documentation Lists the stock and changed bodies, the geometry observed for each and the defects the foot readings guard.
  */
 describe("AutoMovieHumanCanonicalBody", (): void => {
@@ -174,7 +193,148 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
         assert.ok(Math.abs(anchors.mouth[0] - mouth.point.y) < 0.003, `${name} mouth attachment and contact share the head frame`);
       });
   });
+
+  test("a chest compression flattens the drawn chest about its back and moves nothing else", (): void => {
+    draw("m-average", M_AVERAGE.params, M_AVERAGE.mass, (_body, drawing, input): void => {
+      const placed: IAutoMovieHumanBonePlacement = input.posed.find((entry): boolean => entry.bone === "chest")!;
+      const depth: number = 2 * bone(input, "chest").radius;
+      const c: number = 0.05;
+      const x: number = placed.position[0];
+      const groups: readonly THREE.Object3D[] = drawing.bindings.get("chest")!;
+      assert.ok(groups.length > 0);
+
+      drawing.setPose({ posed: input.posed, compression: c });
+      for (const group of groups) {
+        const scale: number = group.scale.x;
+        assert.ok(Math.abs(scale - (depth - c) / depth) < ROUND_OFF, "the chest scales by (D - c) / D");
+        assert.deepEqual([group.scale.y, group.scale.z], [1, 1]);
+        assert.ok(Math.abs(group.position.x - (scale * depth) / 2 - (x - depth / 2)) < ROUND_OFF, "the chest keeps its back");
+        assert.ok(Math.abs(group.position.x + (scale * depth) / 2 - (x + depth / 2 - c)) < ROUND_OFF, "the chest front comes in by c");
+      }
+      for (const [id, targets] of drawing.bindings)
+        if (id !== "chest")
+          for (const group of targets) assert.deepEqual(group.scale.toArray(), [1, 1, 1], `${id} keeps unit scale`);
+
+      drawing.setPose({ posed: input.posed });
+      for (const group of groups) {
+        assert.equal(group.scale.x, 1, "a pose without a compression restores the chest");
+        assert.ok(Math.abs(group.position.x - x) < ROUND_OFF);
+      }
+    });
+  });
+
+  test("the prepared profile excludes the figure's own jointed pairs and still confirms a hand pressed into the chest", async (): Promise<void> => {
+    const body: IAutoMovieHumanCanonicalBody.IBody = AutoMovieHumanCanonicalBody.prepare(M_AVERAGE.params, {
+      id: "m-average",
+      mass: M_AVERAGE.mass,
+    });
+    const rest: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed"> = AutoMovieHumanCanonicalBody.display(body);
+    const geometry: IAutoMoviePreparePhysicalGeometry.IQueries = await AutoMovieEnginePhysicalGeometry.prepare();
+    function observe(
+      posed: readonly IAutoMovieHumanBonePlacement[],
+      profile: boolean,
+      inspect?: (drawing: AutoMovieRenderHumanPolygon.IDrawing, result: AutoMovieRenderInspection.IPlacedSceneCollisionResult) => void,
+    ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
+      const drawing: AutoMovieRenderHumanPolygon.IDrawing = AutoMovieRenderHumanPolygon.build(
+        { bones: rest.bones, posed: [...posed] },
+        profile ? { profile: body.profile } : {},
+      );
+      try {
+        const root: THREE.Scene = new THREE.Scene();
+        root.add(drawing.object);
+        root.updateMatrixWorld(true);
+        const result: AutoMovieRenderInspection.IPlacedSceneCollisionResult = AutoMovieRenderInspection.observePlacedSceneCollisions({
+          time: { filmTime: 0 },
+          layers: [{ id: "main", root, localSeconds: 0 }],
+          geometry,
+          limits: { comparisons: 1_000_000, posedVertices: 10_000_000, surfaceTriangles: 100_000_000, sweptCells: 1_000 },
+        });
+        inspect?.(drawing, result);
+        return result;
+      } finally {
+        drawing.dispose();
+      }
+    }
+    function pairs(result: AutoMovieRenderInspection.IPlacedSceneCollisionResult): string[] {
+      return result.findings.map((finding: IAutoMovieInspectionDiagnostics.IFinding): string =>
+        (finding.paths ?? [])
+          .map((path: string): string => path.split("human.polygon.").pop()!)
+          .sort((a: string, b: string): number => a.localeCompare(b))
+          .join(" | "),
+      );
+    }
+
+    // At rest with the profile.
+    const declared: AutoMovieRenderInspection.IPlacedSceneCollisionResult = observe(rest.posed, true);
+    assert.deepEqual(pairs(declared), [], "at rest with its profile, no pair of the figure's own parts is a finding");
+    assert.equal(
+      declared.coverage.filter((row): boolean => row.success === false && row.type === "excluded" && row.reason === "jointed-body").length,
+      1,
+      "the figure reports one excluded jointed-body row",
+    );
+
+    // At rest without the profile.
+    const undeclared: string[] = pairs(observe(rest.posed, false));
+    for (const [label, pair] of [
+      ["a joint's two links", "head.children[0] | neck.children[0]"],
+      ["a declared pair", "leftUpperLeg.children[0] | rightUpperLeg.children[0]"],
+      ["two parts of one segment", "leftToe4Proximal.children[0] | leftToe5Distal.children[0]"],
+    ] as const)
+      assert.ok(undeclared.includes(pair), `at rest without a profile, ${label} gives a finding (${pair})`);
+
+    // The right hand at the chest joint, with the profile.
+    const chest: IAutoMovieHumanBonePlacement = rest.posed.find((entry): boolean => entry.bone === "chest")!;
+    const reached: IAutoMovieHumanBonePlacement[] = rest.posed.map(
+      (entry: IAutoMovieHumanBonePlacement): IAutoMovieHumanBonePlacement =>
+        entry.bone === "rightHand" ? { ...entry, position: [...chest.position] } : entry,
+    );
+    observe(reached, true, (drawing, result): void => {
+      const prefix: string = "human.polygon/human.polygon.surface/human.polygon.";
+      const paths: string[] = [`${prefix}chest.children[0]`, `${prefix}rightHand.children[0]`];
+      const finding: IAutoMovieInspectionDiagnostics.IFinding | undefined = result.findings.find(
+        (entry): boolean => entry.key === JSON.stringify(["main", "frame", ...paths]),
+      );
+      assert.deepEqual(
+        [finding?.check, finding?.code, finding?.category, finding?.confidence, finding?.paths],
+        ["collision", "scene-penetration", "error", "confirmed", paths],
+        "the placed hand and chest of one actor give a confirmed error",
+      );
+      const { time, point, measurements } = finding!.witness;
+      const separation: IAutoMovieInspectionDiagnostics.IMeasurement | undefined = measurements?.find(
+        (entry): boolean => entry.name === "separation",
+      );
+      assert.equal(time?.filmTime, 0);
+      assert.equal(separation?.unit, "m");
+      assert.ok(typeof separation?.value === "number" && separation.value < -0.01, "the located sample exceeds the 10 mm skin give");
+      const witness: THREE.Vector3 = new THREE.Vector3(point!.x, point!.y, point!.z);
+      const chestDistance: number = distanceToSurface(drawing.parts.get("chest")!, witness);
+      const handDistance: number = distanceToSurface(drawing.parts.get("rightHand")!, witness);
+      assert.ok(Math.min(chestDistance, handDistance) < 1e-6, "one drawn surface contains the witness");
+      assert.ok(
+        Math.abs(Math.max(chestDistance, handDistance) + Number(separation!.value)) < 1e-6,
+        "the other drawn surface is one measured depth away",
+      );
+    });
+  });
 });
+
+/** Unsigned world-space distance to a polygon module's drawn triangles. */
+function distanceToSurface(mesh: THREE.Mesh, point: THREE.Vector3): number {
+  const indices: THREE.BufferAttribute = mesh.geometry.getIndex()!;
+  const triangle: THREE.Triangle = new THREE.Triangle();
+  const closest: THREE.Vector3 = new THREE.Vector3();
+  let squared: number = Infinity;
+  for (let i: number = 0; i < indices.count; i += 3) {
+    mesh.getVertexPosition(indices.getX(i), triangle.a).applyMatrix4(mesh.matrixWorld);
+    mesh.getVertexPosition(indices.getX(i + 1), triangle.b).applyMatrix4(mesh.matrixWorld);
+    mesh.getVertexPosition(indices.getX(i + 2), triangle.c).applyMatrix4(mesh.matrixWorld);
+    squared = Math.min(squared, triangle.closestPointToPoint(point, closest).distanceToSquared(point));
+  }
+  return Math.sqrt(squared);
+}
+
+/** Round-off of a few additions on metre-scale values. */
+const ROUND_OFF: number = 1e-12;
 
 /** The two feet of a person's parameters. */
 type IFeet = NonNullable<NonNullable<IAutoMovieHumanParameters["extremities"]>["feet"]>;
