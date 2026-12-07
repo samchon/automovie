@@ -1,0 +1,67 @@
+name: format
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: pwsh
+
+concurrency:
+  group: format-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Verify branch ref
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          if ($env:REF_TYPE -cne 'branch' -or [string]::IsNullOrWhiteSpace($env:REF_NAME)) {
+            throw 'Dispatch format.yml on a branch ref.'
+          }
+          $branch = git symbolic-ref --quiet --short HEAD
+          if ($LASTEXITCODE -ne 0 -or $branch -cne $env:REF_NAME) {
+            throw 'Refusing to format on a detached HEAD.'
+          }
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install --frozen-lockfile
+      - id: ttsc-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/ttsc
+          key: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm format
+      - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/ttsc
+          key: ${{ steps.ttsc-cache.outputs.cache-primary-key }}
+      - name: Commit and push formatting changes
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          git add -u -- . ':(exclude).github'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            Write-Output 'No formatting changes to commit.'
+            exit 0
+          }
+          if ($LASTEXITCODE -ne 1) { exit $LASTEXITCODE }
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'style: format workspace'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git push origin "HEAD:refs/heads/$($env:REF_NAME)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

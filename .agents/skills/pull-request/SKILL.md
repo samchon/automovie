@@ -27,10 +27,6 @@ While the current head's `test-run.yml` runs, prepare and commit the next batch 
 
 When CI is monitored, verify the required checks on the exact head. In an issue campaign, complete the [overall self-review](../review/SKILL.md#overall-self-review) on that head.
 
-Dispatch [merge.yml](../../../.github/workflows/merge.yml) from `master` with the pull request number. It runs `pnpm format`, commits formatting changes, and squash-merges the exact resulting head.
-
-Squash-merge through GitHub directly only for a documentation-only pull request.
-
-The workflow uses the `FORMAT_MERGE_TOKEN` repository secret so normal CI runs after its pushes. Give the token repository contents write and pull requests read access.
-
-Honor branch protection and report any block. After a merge, check out `master` and run `git pull --ff-only`.
+1. Dispatch [format.yml](../../../.github/workflows/format.yml) on the pull request branch with `gh workflow run format.yml --ref <branch>` and wait for it to succeed. Skip this step for a documentation-only pull request. The workflow runs `pnpm format` and pushes any diff as `style: format workspace` with `GITHUB_TOKEN`, so pull request CI does not re-run.
+2. Squash-merge the pull request with `gh pr merge <number> --squash` or the pull request merge tool so `master` push workflows, including website deployment, run normally. Honor branch protection and report any block.
+3. Check out `master` and run `git pull --ff-only`.
