@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPosture,
@@ -5,7 +7,6 @@ import type {
   IAutoMoviePoseRig,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareContinueHumanFrame } from "./prepareContinueHumanFrame";
 
 test("keeps the displayed instant and samples its continued fits from either side", () => {

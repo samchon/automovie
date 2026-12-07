@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IInspectorDiagnosticSeen } from "./IInspectorDiagnosticSeen";
 import { rememberInspectorDiagnosticSample } from "./rememberInspectorDiagnosticSample";
 

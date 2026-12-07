@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, describe, test } from "node:test";
+import { beforeAll, describe, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { stockInfant } from "../../../../../test/src/support/archetypes/fixtures/stockInfant";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { stockInfant } from "../test/archetypes/fixtures/stockInfant";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanObjectProp } from "../object-articulation/createHumanObjectProp";
@@ -23,7 +23,7 @@ describe("prepareHumanInfantCradle", () => {
   let body: IAutoMovieMotionHumanBody;
   // The infant in the right hand's grip at entry.
   let infant: IAutoMovieMotionHumanProp;
-  before(async () => {
+  beforeAll(async () => {
     body = await humanFixtureBody("m-average");
     const standing: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
     infant = createHumanObjectProp("infant", stockInfant(), {

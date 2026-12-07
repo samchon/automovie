@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { circleCrossings } from "./circleCrossings";
 
 test("returns an edge's two crossings in parameter order", () => {

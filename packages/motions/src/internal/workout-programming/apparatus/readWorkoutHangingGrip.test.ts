@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { exerciseKeyPosed } from "../../exercise-keys/exerciseKeyPosed";

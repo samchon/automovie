@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { indexSkeletonTopology } from "../../kinematics/forward-kinematics/indexSkeletonTopology";
 import { prepareChainFit } from "../../motion-chain/prepareChainFit";
 import { prepareResolvePose } from "../../pose-resolution/prepareResolvePose";

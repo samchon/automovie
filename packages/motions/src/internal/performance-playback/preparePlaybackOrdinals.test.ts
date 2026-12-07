@@ -1,5 +1,6 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { preparePlaybackOrdinals } from "./preparePlaybackOrdinals";
 
 /** Inclusive leaf ranges, each written under its index as the ordinal. */

@@ -1,5 +1,6 @@
-import { archetypeBoxCorners } from "../../../../../test/src/support/archetypes/archetypeBoxCorners";
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { archetypeBoxCorners } from "../test/archetypes/archetypeBoxCorners";
 import { appendArchetypeConvexCell } from "./appendArchetypeConvexCell";
 import { createArchetypeBuilderParts } from "./createArchetypeBuilderParts";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";

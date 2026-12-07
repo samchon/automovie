@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { EQUINE_LUNGE_WHIP_HANDLE } from "./EQUINE_LUNGE_WHIP_HANDLE";
 import { createLungeWhip } from "./createLungeWhip";
 

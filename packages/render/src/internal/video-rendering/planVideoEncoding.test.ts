@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMoviePlanVideoEncodingResult,
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { planVideoEncoding } from "./planVideoEncoding";
 
 function spec(fps: number, width: number = 64, height: number = 36): IAutoMovieRenderSpec {

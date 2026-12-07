@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { SWING_TWIST_REACH_MARGIN as M } from "./SWING_TWIST_REACH_MARGIN";
 import { swingsOfLatitude } from "./swingsOfLatitude";
 

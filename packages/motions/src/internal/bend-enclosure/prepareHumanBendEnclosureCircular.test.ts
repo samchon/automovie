@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanBendEnclosureCircular } from "./prepareHumanBendEnclosureCircular";
 
 test("measures the nearer end of a circular enclosure across zero degrees", (): void => {

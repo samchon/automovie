@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { motionClock } from "../phase-clock/motionClock";
 import { stretchHoldClockCompress } from "./stretchHoldClockCompress";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 test("collapses the whole grid cells inside the hold onto the first one", () => {
   // Step 0.5: the hold [1.2, 3.1] holds the whole cells from 1.5 to 3, so

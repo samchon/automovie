@@ -1,8 +1,9 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeAtm } from "../../architecture/AutoMovieArchetypeAtm";
 import { AutoMovieArchetypeMachine } from "../../architecture/AutoMovieArchetypeMachine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";

@@ -12,4 +12,4 @@ Ship `vite.config.ts` as a plain Vite config that imports nothing from AutoMovie
 
 ## Verify
 
-Run `pnpm --filter @automovie/template prepare` after a scaffold or shared-skill change. Run affected unit suites with `pnpm test` from this package, and run remaining legacy scaffold checks with `pnpm test:esbuild --include test_template_ test_instructions_markdown_links`. [Scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) · [Testing](../../.agents/skills/development/testing/running.md)
+Run `pnpm --filter @automovie/template prepare` after a scaffold or shared-skill change. Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/template test <path>` from the root. [Scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) · [Testing](../../.agents/skills/development/testing/running.md)

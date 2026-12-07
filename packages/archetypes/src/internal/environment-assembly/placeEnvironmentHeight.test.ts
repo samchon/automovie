@@ -1,8 +1,9 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieHeightRule, IAutoMovieTransform } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { placeEnvironmentHeight } from "./placeEnvironmentHeight";
 
 function frame(x: number, y: number, z: number, yaw: number): IAutoMovieTransform {

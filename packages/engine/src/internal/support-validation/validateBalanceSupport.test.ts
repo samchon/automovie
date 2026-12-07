@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBalanceSupportWindow,
@@ -9,8 +11,7 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { makeMotion } from "../../../../../test/src/support/engine/makeMotion";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { makeMotion } from "../test/engine/makeMotion";
 import { validateBalanceSupport } from "./validateBalanceSupport";
 
 function restAt(x: number, y: number, z: number): IAutoMovieTransform {

@@ -1,8 +1,9 @@
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
-import { contourStripOracle as O } from "../../../../../../test/src/support/engine/contourStripOracle";
-import { throwsError } from "../../../../../../test/src/support/throwsError";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { contourStripOracle as O } from "../../test/engine/contourStripOracle";
 import { tessellateContourStrip64 } from "./tessellateContourStrip64";
 
 describe("tessellateContourStrip64", () => {

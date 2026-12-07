@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieDrawCall,
   IAutoMovieDrawResult,
   IAutoMovieDrawnPicture,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieRenderDrawActivity } from "../../draw/IAutoMovieRenderDrawActivity";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import { drawSessionCall } from "./drawSessionCall";

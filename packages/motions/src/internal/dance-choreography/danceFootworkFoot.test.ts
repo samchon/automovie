@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanDanceFootKey } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { DANCE_FOOTWORK_BRUSH } from "./DANCE_FOOTWORK_BRUSH";
 import { danceFootworkFoot } from "./danceFootworkFoot";
 

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { surfaceSwimCycleInstants } from "./surfaceSwimCycleInstants";
 
 test("keeps each crawl entry and breath on its own cycle", () => {

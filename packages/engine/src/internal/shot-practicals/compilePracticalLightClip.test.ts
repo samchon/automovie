@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieAffordance,
   IAutoMovieClip,
@@ -7,7 +9,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { compilePracticalLightClip } from "./compilePracticalLightClip";
 
 type Input = Omit<IAutoMovieCompilePracticalLightMotion, "prop" | "objectMotions">;

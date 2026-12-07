@@ -19,15 +19,19 @@
   },
   "typesVersions": {
     "*": {
-      "compute": ["./src/compute.ts"],
-      "checks": ["./src/checks.ts"]
+      "compute": [
+        "./src/compute.ts"
+      ],
+      "checks": [
+        "./src/checks.ts"
+      ]
     }
   },
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
     "build": "ttsc --noEmit",
-    "test": "node --enable-source-maps ../test/unit.config.mts --package"
+    "test": "vitest run"
   },
   "author": "Samchon",
   "license": "MIT",
@@ -47,6 +51,7 @@
     "@types/node": "catalog:utils",
     "@types/three": "catalog:three",
     "ttsc": "catalog:samchon",
-    "typescript": "catalog:typescript"
+    "typescript": "catalog:typescript",
+    "vitest": "catalog:vite"
   }
 }

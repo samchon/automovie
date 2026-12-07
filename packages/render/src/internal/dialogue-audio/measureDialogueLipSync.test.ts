@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieDialogueMouthTrack,
@@ -5,8 +7,7 @@ import type {
   IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 
-import { createDialogueReceiptFixture } from "../../../../../test/src/support/engine/createDialogueReceiptFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { measureDialogueLipSync } from "./measureDialogueLipSync";
 
 /** Frame 0 silent, frame 1 full scale: 2,000 samples per frame at 24 fps. */

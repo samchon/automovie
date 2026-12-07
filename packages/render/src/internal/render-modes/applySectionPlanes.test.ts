@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSectionPlane } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieRenderSectionRenderer } from "../../scene/IAutoMovieRenderSectionRenderer";
 import { applySectionPlanes } from "./applySectionPlanes";
 

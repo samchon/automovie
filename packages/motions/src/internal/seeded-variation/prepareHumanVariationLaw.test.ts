@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareHumanVariationLaw } from "./prepareHumanVariationLaw";
 
 const range = (key: string, novice: number, elite: number): IAutoMovieMotionHumanVariation.IRange => ({

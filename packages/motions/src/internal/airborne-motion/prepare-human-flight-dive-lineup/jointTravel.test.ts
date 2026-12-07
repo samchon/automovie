@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { jointTravel } from "./jointTravel";
 
 const BASE = { root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {} };

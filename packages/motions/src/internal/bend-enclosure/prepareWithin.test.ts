@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareWithin } from "./prepareWithin";
 
 test("finds the angle itself inside the interval, both ends included", (): void => {

@@ -1,11 +1,10 @@
+import { nclose, qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieArchetypeDog, AutoMovieArchetypeHorse, AutoMovieArchetypeQuadruped, AutoMovieArchetypeQuadrupedEntity, type AutoMovieArchetype, AutoMovieArchetypeEquineGait, type AutoMovieArchetypeQuadrupedGait } from "@automovie/archetypes";
 import { AutoMovieEngineEntity, AutoMovieEngineMotionTrajectoryPlanner, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionChain, AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics, AutoMovieEngineWorld } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3, AutoMovieQuadrupedLink, IAutoMovieArticulatedRig, IAutoMovieEffector, IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionLegged, IAutoMovieMotionLeggedMoved, IAutoMovieMotionPose, IAutoMovieMotionTrajectory, IAutoMovieModel, IAutoMovieModelPart, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieMotionGround, IAutoMovieWorldGroundSample, IAutoMovieWorldSurface } from "@automovie/interface";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { move as leggedMove } from "./move";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert deep equality, naming the check. */
 function equals<T>(title: string, actual: T, expected: T): void {

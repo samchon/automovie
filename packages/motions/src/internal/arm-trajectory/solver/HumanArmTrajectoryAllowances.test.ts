@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanArmGeometry,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { ZERO } from "../../reference-frames/ZERO";

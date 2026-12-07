@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { createSwordArchetype } from "./createSwordArchetype";
 

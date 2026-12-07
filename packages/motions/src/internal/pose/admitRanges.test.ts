@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitRanges } from "./admitRanges";
 import { prepareViaPoints } from "./prepareViaPoints";

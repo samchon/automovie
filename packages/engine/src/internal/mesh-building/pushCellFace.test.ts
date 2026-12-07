@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieTessellation } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { pushCellFace } from "./pushCellFace";
 
 const MIN: readonly [number, number, number] = [0, 0, 0];

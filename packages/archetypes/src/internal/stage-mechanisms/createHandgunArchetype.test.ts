@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createHandgunArchetype } from "./createHandgunArchetype";
 
 const FRAMES = ["fullSize", "compact", "revolver", "flintlock"] satisfies ("fullSize" | "compact" | "revolver" | "flintlock")[];

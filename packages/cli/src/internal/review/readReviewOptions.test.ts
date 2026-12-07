@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
 import { REVIEW_OPTIONS } from "./REVIEW_OPTIONS";
 import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";

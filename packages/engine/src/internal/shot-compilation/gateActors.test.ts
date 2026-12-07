@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieActionCall, IAutoMovieEnginePerformShotGateContext } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gateActors } from "./gateActors";
 
 function check(action: { verb: string; actor: string | string[] }): [unknown, unknown][] {

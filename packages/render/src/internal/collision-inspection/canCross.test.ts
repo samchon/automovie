@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { canCross } from "./canCross";
 
 const box = { low: [0, 0, 0], high: [1, 1, 1] };

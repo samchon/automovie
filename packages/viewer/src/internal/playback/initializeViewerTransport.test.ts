@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTransport";
 import type { IViewerTransportInitial } from "./IViewerTransportInitial";
 import { initializeViewerTransport } from "./initializeViewerTransport";

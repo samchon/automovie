@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEnginePhysicsCache } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalProfile,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";

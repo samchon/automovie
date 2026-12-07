@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareRepresentative } from "./prepareRepresentative";
 
-test("prepareRepresentative", async (t) => {
+describe("prepareRepresentative", () => {
   // An action entered at 1 s that lasts 2 s and holds still from 0.5 s to
   // 1.5 s of its own clock.
   const still: IAutoMovieMotionHumanPreparedPosture = {
@@ -30,7 +31,7 @@ test("prepareRepresentative", async (t) => {
   };
   const joined = { tracks: [still], inputs: [] };
 
-  await t.test("represents a still second by the window's first and a late one by the end", () => {
+  test("represents a still second by the window's first and a late one by the end", () => {
     const at = prepareRepresentative(true, segment, joined);
     assert.equal(at(1.2), 1.2);
     assert.equal(at(1.5), 1.5);
@@ -40,12 +41,12 @@ test("prepareRepresentative", async (t) => {
     assert.equal(at(3.5), 3);
   });
 
-  await t.test("represents every second by itself while anything else moves the pose", () => {
+  test("represents every second by itself while anything else moves the pose", () => {
     const at = prepareRepresentative(false, segment, joined);
     for (const t of [1.2, 2, 3.5]) assert.equal(at(t), t);
   });
 
-  await t.test("represents nothing before a transition has decayed", () => {
+  test("represents nothing before a transition has decayed", () => {
     const at = prepareRepresentative(
       true,
       { ...segment, transition: { kind: "inertialize", duration: 1, cut: 1 } },
@@ -55,7 +56,7 @@ test("prepareRepresentative", async (t) => {
     assert.equal(at(3.5), 3);
   });
 
-  await t.test("holds no still window that anchors or joint limits shape", () => {
+  test("holds no still window that anchors or joint limits shape", () => {
     const anchored = prepareRepresentative(
       true,
       { ...segment, anchors: () => ({ carried: {} }) },

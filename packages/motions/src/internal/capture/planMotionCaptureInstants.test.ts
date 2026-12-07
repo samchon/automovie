@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanPlanMotionCaptureInstants } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { planMotionCaptureInstants } from "./planMotionCaptureInstants";
 
 test("coalesces a millisecond and keeps its first second and distinct labels in declaration order", () => {

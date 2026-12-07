@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { MOTION_KEY_ONE, MOTION_KEY_ZERO, makeMotionKeyFraction } from "../../exact-polynomials/motionKeyFraction";
 import { affineMotionKeyFractions } from "./affineMotionKeyFractions";
 

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidZip } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidZipIncreasing } from "./solidZipIncreasing";
 
 const close = (a: number[], b: number[]): boolean => a.length === b.length && a.every((x: number, k: number): boolean => Math.abs(x - b[k]!) < 1e-12);

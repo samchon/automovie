@@ -1,9 +1,9 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineMotionTrajectoryPlanner, type AutoMovieEngineMotionTraffic } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { AutoMovieMotionTraffic } from "../../../entity/AutoMovieMotionTraffic";
 import { street } from "./street";
 

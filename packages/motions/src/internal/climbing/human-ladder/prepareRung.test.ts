@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanLadder } from "@automovie/interface";
 
 import { prepareRung } from "./prepareRung";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 const LADDER: IAutoMovieMotionHumanLadder.ILadder = {
   frame: { origin: { x: 1, y: 0, z: 2 }, yaw: 0 },

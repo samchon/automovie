@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHandBones } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanHandBonesOf } from "./humanHandBonesOf";
 import { humanHandBonesSided } from "./humanHandBonesSided";
 

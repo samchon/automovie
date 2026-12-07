@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieGeometry, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { addArchetypeBuilderPart } from "./addArchetypeBuilderPart";
 import { createArchetypeBuilderParts } from "./createArchetypeBuilderParts";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";

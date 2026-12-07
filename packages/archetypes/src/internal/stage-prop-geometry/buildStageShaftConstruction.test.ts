@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMoviePrimitiveShape } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 

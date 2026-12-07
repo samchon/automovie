@@ -10,4 +10,4 @@ Pass indexed triangles in millimetres to `AutoMovieRecoveryObservation.prepareIn
 
 ## Verify
 
-Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/recovery/src/<topic>`. [Testing](../../.agents/skills/development/testing/SKILL.md)
+Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/recovery test <path>` from the root. [Testing](../../.agents/skills/development/testing/SKILL.md)

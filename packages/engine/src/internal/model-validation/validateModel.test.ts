@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMaterial, IAutoMovieModel } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateModel } from "./validateModel";
 
 const WHITE = { r: 1, g: 1, b: 1, a: null, hex: null };

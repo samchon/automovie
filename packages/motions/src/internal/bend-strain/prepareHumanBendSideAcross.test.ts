@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanBendSideAcross } from "./prepareHumanBendSideAcross";
 
 test("drops the offset's component along the unit swivel axis", (): void => {

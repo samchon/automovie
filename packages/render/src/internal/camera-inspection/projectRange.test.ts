@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { ICameraOcclusionDrawRange } from "./ICameraOcclusionDrawRange";
 import { projectNearClippedRange } from "./projectNearClippedRange";
 import { projectRange } from "./projectRange";

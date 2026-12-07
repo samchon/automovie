@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
@@ -7,7 +9,6 @@ import type { IEquineBodyPoseGoal } from "../equine-body-placement/IEquineBodyPo
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import type { IEquineStanceRowsPlan } from "../equine-footing/IEquineStanceRowsPlan";
 import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { courbetteEquineAirs } from "./courbetteEquineAirs";
 
 const G: number = 9.80665;

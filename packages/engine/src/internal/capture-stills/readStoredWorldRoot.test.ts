@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCaptureRecord } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { isPositiveNumber } from "./isPositiveNumber";
 import { isSha256Digest } from "./isSha256Digest";
 import { readStoredWorldRoot } from "./readStoredWorldRoot";

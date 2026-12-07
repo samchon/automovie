@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuiltConnector, IAutoMovieConnectorState } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { permits } from "./permits";
 
 const connector = (extra: Partial<IAutoMovieBuiltConnector>): IAutoMovieBuiltConnector => ({ id: "c", kind: "passage", from: "a", to: "b", bidirectional: false, route: [], elements: [], ...extra });

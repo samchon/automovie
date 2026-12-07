@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareSum } from "../aquatic-motion/human-water/prepareSum";
 import { WADE_DEPTH } from "./human-medium-walk-data/WADE_DEPTH";
 import { WADE_SHARE } from "./human-medium-walk-data/WADE_SHARE";

@@ -1,5 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createSquashCourtArchetype } from "./createSquashCourtArchetype";
 
 /** The World Squash Federation's singles court, metres: floor 9.75 by 6.4, front-wall out line 4.57, back-wall out line 2.13, tin 0.48, short line 5.44 from the front wall. */

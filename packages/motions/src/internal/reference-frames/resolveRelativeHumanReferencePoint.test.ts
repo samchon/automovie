@@ -1,6 +1,7 @@
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { resolveRelativeHumanReferencePoint } from "./resolveRelativeHumanReferencePoint";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };

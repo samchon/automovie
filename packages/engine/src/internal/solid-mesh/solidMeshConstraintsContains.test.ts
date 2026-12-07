@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector2Tuple, IAutoMovieResult } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshConstraintsContains } from "./solidMeshConstraintsContains";
 
 const VERTICES: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>> = new Map<number, Readonly<AutoMovieVector2Tuple>>([

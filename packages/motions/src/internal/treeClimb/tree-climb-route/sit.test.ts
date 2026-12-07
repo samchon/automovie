@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { ITree } from "../tree-limbs/ITree";
 import type { IHold } from "./IHold";
 import type { IStance } from "./IStance";
 import { sit } from "./sit";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 const TREE: ITree = {
   subject: "oak",

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildPolyhedron } from "./buildPolyhedron";
 
 const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });

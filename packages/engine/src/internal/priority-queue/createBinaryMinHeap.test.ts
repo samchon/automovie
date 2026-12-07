@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createBinaryMinHeap } from "./createBinaryMinHeap";
 
 void test("pops tied routes in node order across insertion orders", () => {

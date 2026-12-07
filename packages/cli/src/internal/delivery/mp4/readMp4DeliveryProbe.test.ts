@@ -1,8 +1,8 @@
 import type { IAutoMovieProductionVideoProfile } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
-import { writeDeliveryMp4Header } from "../../../../../../test/src/support/cli/writeDeliveryMp4Header";
+import { writeDeliveryMp4Header } from "../../test/cli/writeDeliveryMp4Header";
 import type { IMp4File } from "./IMp4File";
 import type { IAutoMovieCliDeliveryProbe } from "../../../delivery/IAutoMovieCliDeliveryProbe";
 import { readMp4DeliveryProbe } from "./readMp4DeliveryProbe";

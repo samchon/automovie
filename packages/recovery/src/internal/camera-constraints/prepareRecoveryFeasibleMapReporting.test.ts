@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryCameraMapBudget,
   IAutoMovieRecoveryFeasibleJointOptions,
@@ -8,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRecoveryFeasibleCapacityError } from "../../observation/AutoMovieRecoveryFeasibleCapacityError";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareRecoveryFeasibleMapReporting } from "./prepareRecoveryFeasibleMapReporting";
 
 describe("prepareRecoveryFeasibleMapReporting", (): void => {

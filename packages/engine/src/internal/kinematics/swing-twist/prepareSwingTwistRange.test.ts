@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { DEFAULT_HUMANOID_ROM } from "../../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { humanoidSwingTwistRange } from "./humanoidSwingTwistRange";
 import { prepareSwingTwistRange } from "./prepareSwingTwistRange";

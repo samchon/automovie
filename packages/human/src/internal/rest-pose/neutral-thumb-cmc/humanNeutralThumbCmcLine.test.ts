@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieQuaternionTuple, AutoMovieVector3Tuple, IAutoMovieHumanChainRings, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutralBody } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanNeutralTurnBody } from "../neutral-turn/humanNeutralTurnBody";
 import { humanNeutralThumbCmcLine } from "./humanNeutralThumbCmcLine";
 

@@ -1,8 +1,8 @@
+import { qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { qclose } from "../../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { prepareGoal } from "./prepareGoal";
 
 const identity = AutoMovieEngineQuaternion.identity();

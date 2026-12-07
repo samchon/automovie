@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMesh } from "@automovie/interface";
 import { boxOf } from "./boxOf";
 

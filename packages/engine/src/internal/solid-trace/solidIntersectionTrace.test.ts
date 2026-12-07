@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieSolidIntersection,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { solidIntersectionTrace } from "./solidIntersectionTrace";
 
 test("solidIntersectionTrace returns every lean intersection to its first point at the independent perimeter", (): void => {

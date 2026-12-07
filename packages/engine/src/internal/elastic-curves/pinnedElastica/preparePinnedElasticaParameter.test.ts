@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { PINNED_ELASTICA_HIGHEST } from "./PINNED_ELASTICA_HIGHEST";
 import { pinnedElasticaChord } from "./pinnedElasticaChord";
 import { preparePinnedElasticaParameter } from "./preparePinnedElasticaParameter";

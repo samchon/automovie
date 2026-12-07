@@ -1,8 +1,9 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieEngineGeometry } from "../index";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("mesh depth sampler owns its input snapshot and distinguishes empty, flat and out-of-range samples", (): void => {
   const create = AutoMovieEngineGeometry.createMeshDepthSampler;

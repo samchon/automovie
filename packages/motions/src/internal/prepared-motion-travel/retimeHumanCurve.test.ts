@@ -1,8 +1,8 @@
+import { nclose } from "@automovie/config";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { retimeHumanCurve } from "./retimeHumanCurve";
 

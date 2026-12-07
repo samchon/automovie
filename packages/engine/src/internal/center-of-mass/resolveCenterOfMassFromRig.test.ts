@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareSkeletonPoseResolution } from "../kinematics/forward-kinematics/prepareSkeletonPoseResolution";
 import { resolveCenterOfMassFromRig } from "./resolveCenterOfMassFromRig";
 

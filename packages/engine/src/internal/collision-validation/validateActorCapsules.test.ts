@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCollisionActor } from "@automovie/interface";
 
-import { staticActor } from "../../../../../test/src/support/engine/staticActor";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { staticActor } from "../test/engine/staticActor";
 import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateActorCapsules } from "./validateActorCapsules";

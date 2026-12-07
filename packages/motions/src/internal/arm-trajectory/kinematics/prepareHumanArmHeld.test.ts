@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShapeBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanArmHeld } from "./prepareHumanArmHeld";
 
 /** A box of half extents 1/16, 1/32 and 1/8 m, its centre `at` in its frame. */

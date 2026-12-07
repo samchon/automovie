@@ -1,8 +1,9 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { buildingDoor } from "./buildingDoor";
 
 const DOOR: AutoMovieArchetypeEnvironment.IBuildingDoorOpening = { id: "door", kind: "door", between: { from: "hall", to: "study" } };

@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieAssessRenderBudgetProps,
   IAutoMovieRenderBudgetAssessment,
   IAutoMovieRenderTargetSettings,
 } from "@automovie/interface";
 
-import { createCompiledShotSourceFixture } from "../../../../../test/src/support/render/createCompiledShotSourceFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createCompiledShotSourceFixture } from "../test/render/createCompiledShotSourceFixture";
 import { assessRenderBudget } from "./assessRenderBudget";
 
 const SETTINGS: IAutoMovieRenderTargetSettings = {

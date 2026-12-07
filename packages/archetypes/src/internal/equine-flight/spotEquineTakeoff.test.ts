@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
@@ -5,8 +7,7 @@ import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadruped
 import type { IQuadrupedRideClockTimingReader } from "../quadruped-placement/IQuadrupedRideClockTimingReader";
 import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
-import { archetypeTrajectoryPlan } from "../../../../../test/src/support/archetypes/archetypeTrajectoryPlan";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeTrajectoryPlan } from "../test/archetypes/archetypeTrajectoryPlan";
 import { EQUINE_JUMP_LONGEST } from "./EQUINE_JUMP_LONGEST";
 import { flownEquineJump } from "./flownEquineJump";
 import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";

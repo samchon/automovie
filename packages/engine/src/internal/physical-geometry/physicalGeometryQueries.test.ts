@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeSphere,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { createNativePhysicalGeometryQueries } from "./createNativePhysicalGeometryQueries";
 import { preparePhysicalGeometryContact } from "./preparePhysicalGeometryContact";
 import { preparePhysicalGeometryShape } from "./preparePhysicalGeometryShape";

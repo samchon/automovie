@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";

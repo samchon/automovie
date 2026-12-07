@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMark } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { resolveInspectionColors } from "./resolveInspectionColors";
 
 function mark(kind: string, color: number, label = kind): IAutoMovieMark {

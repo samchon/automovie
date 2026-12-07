@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { buildDeerBody } from "./buildDeerBody";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";

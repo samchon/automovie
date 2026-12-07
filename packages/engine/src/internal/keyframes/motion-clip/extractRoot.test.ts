@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { extractRoot } from "./extractRoot";
 
 const HALF: number = Math.SQRT1_2;

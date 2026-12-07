@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdSnapshot } from "../../physics/AutoMovieEngineXpbdSnapshot";
 import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";

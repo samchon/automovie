@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { nearestClearFurnishingRect } from "./nearestClearFurnishingRect";
 
 const ROOM = { minX: 0, maxX: 10, minZ: 0, maxZ: 10 };

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLookAt, IAutoMovieSkeleton, IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateLookAt } from "./validateLookAt";
 
 /** Eyes that flex 10° down and 20° up and twist 30° one way and 40° the other. */

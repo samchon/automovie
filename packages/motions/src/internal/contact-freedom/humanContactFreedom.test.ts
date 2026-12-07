@@ -1,3 +1,6 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieAffordanceKind,
@@ -9,9 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { halfBreadth } from "../hand-placement/human-hand/halfBreadth";
 import { HUMAN_CONTACT_HOOK_DIAGONAL } from "../touch-placement/HUMAN_CONTACT_HOOK_DIAGONAL";
 import { humanContactFreedom } from "./humanContactFreedom";

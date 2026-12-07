@@ -1,14 +1,15 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { readHumanAheadCut } from "./readHumanAheadCut";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
+import { indexHumanPerformanceView } from "../test/motions/indexHumanPerformanceView";
 
 describe("readHumanAheadCut", () => {
   test("cuts at the action's own event or share with the next action's plant", async () => {

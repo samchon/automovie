@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSwingTwistBasis, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareSwingTwistAzimuth } from "./prepareSwingTwistAzimuth";
 import { prepareSwingTwistDirection } from "./prepareSwingTwistDirection";
 

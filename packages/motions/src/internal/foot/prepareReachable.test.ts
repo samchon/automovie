@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
+import { captureRefusal } from "../test/motions/captureRefusal";
+import { motionActionContext } from "../test/motions/motionActionContext";
+import { motionHumanBody } from "../test/human/motionHumanBody";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReachable } from "./prepareReachable";

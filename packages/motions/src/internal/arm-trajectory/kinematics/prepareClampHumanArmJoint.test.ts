@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareClampHumanArmJoint } from "./prepareClampHumanArmJoint";
 
 /** A skeleton whose elbow bends 0 to 145 degrees and has no other axis. */

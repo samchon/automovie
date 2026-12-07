@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { julianDay } from "./julianDay";
 
 // Meeus, Astronomical Algorithms (2nd ed.), chapter 7 and its table 7.a.

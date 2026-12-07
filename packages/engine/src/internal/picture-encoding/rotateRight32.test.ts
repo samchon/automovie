@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { rotateRight32 } from "./rotateRight32";
 
 void test("moves the low bits to the top of the word", () => {

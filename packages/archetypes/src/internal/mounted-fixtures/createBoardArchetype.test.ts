@@ -1,8 +1,9 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { assertArchetypeSurface } from "../../../../../test/src/support/archetypes/assertArchetypeSurface";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
+import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
 import { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createBoardArchetype } from "./createBoardArchetype";

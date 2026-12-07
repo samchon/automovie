@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieDecodedFrameAudit } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { auditDecodedFrames } from "./auditDecodedFrames";
 
 const A: string = "0123456789abcdef0123456789abcdef";

@@ -1,11 +1,12 @@
-import { AutoMovieEngineCurve } from "@automovie/engine";
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieEngineCurve } from "../index";
 import type {
   IAutoMovieCubicBezierCurve64,
   IAutoMovieMeasureCurveLength64,
 } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("curve length integrates cubic arc length over the requested domain and diagnoses failed controls", (): void => {
   const length = AutoMovieEngineCurve.measureCurveLength64;

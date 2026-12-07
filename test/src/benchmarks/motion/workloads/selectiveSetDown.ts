@@ -1,3 +1,4 @@
+import { nclose, qclose, vclose } from "@automovie/config";
 import {
   AutoMovieArchetypeDie,
   AutoMovieArchetypeTable,
@@ -35,10 +36,7 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { humanFixtureBody } from "../../../support/motions/humanFixtureBody";
-import { nclose } from "../../../support/numeric/nclose";
-import { qclose } from "../../../support/numeric/qclose";
-import { vclose } from "../../../support/numeric/vclose";
+import { humanFixtureBody } from "../../../internal/motions/humanFixtureBody";
 
 /**
  * Benchmark workload: one hand carries two dice and sets only the named die on

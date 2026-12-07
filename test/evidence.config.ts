@@ -2,14 +2,8 @@
 import { type IEvidenceConfig } from "@wrtnlabs/evidence";
 
 const helpers: string[] = [
-  "src/support/motions/motionHumanFrame.ts",
-  "src/support/motions/motionHumanLaw.ts",
-  "src/support/motions/motionHumanLawCovering.ts",
-  "src/support/motions/motionHumanLawSweep.ts",
-  "src/support/motions/motionHumanLawSweepCell.ts",
-  "src/support/motions/motionHumanRefusal.ts",
-  "src/support/motions/motionHumanRepeat.ts",
-  "src/features/internal/throwsError.ts",
+  "src/internal/motions/motionHumanFrame.ts",
+  "src/internal/motions/motionHumanLaw.ts",
 ];
 
 /** Test scenarios answer the testing checklist; maintained motion helpers answer the documentation, design and implementation checklists. */

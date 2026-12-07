@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { GRADIENT_NOISE_2_BOUND } from "./GRADIENT_NOISE_2_BOUND";
 import { createFractalNoise2 } from "./createFractalNoise2";
 import { createGradientNoise2 } from "./createGradientNoise2";

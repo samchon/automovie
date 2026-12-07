@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { planInspectionTrailTimes } from "./planInspectionTrailTimes";
 
 test("samples whole ticks within the reach on both sides of the second", () => {

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryCameraMapInput } from "@automovie/interface";
 
-import { createRecoveryMapInput } from "../../../../../test/src/support/recovery/createRecoveryMapInput";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecoveryMapInput } from "../test/recovery/createRecoveryMapInput";
 import { admitRecoveryCameraMap } from "./admitRecoveryCameraMap";
 
 describe("admitRecoveryCameraMap", (): void => {

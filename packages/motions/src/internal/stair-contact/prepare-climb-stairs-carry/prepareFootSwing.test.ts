@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSupportCarry } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareFootSwing } from "./prepareFootSwing";
 
 const IDENTITY = AutoMovieEngineQuaternion.identity();

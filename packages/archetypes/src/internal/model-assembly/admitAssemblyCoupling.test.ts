@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieAffordanceCoupling, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";

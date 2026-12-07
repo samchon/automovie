@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { between } from "./between";
 
 void test("solves when a linear value lies between two bounds", (): void => {

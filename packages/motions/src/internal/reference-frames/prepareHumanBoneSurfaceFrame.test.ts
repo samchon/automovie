@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanBoneSurfaceFrame } from "./prepareHumanBoneSurfaceFrame";
 
 function equalVector(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {

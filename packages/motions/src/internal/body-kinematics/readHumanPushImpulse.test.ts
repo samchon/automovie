@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { readHumanPushImpulse } from "./readHumanPushImpulse";
 
 test("refuses a window without positive duration before reading any push", () => {

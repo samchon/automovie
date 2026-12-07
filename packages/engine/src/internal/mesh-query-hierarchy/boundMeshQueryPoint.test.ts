@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { boundMeshQueryPoint } from "./boundMeshQueryPoint";
 
 const BOX = { low: [0, 0, 0], high: [1, 2, 3] };

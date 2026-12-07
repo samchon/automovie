@@ -1,6 +1,7 @@
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieRecoveryChartControlRelations } from "@automovie/interface";
-import { throwsError } from "../../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { relateRecoveryChartControls } from "./relateRecoveryChartControls";
 
 type Relations = IAutoMovieRecoveryChartControlRelations.IInput;

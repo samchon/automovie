@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
@@ -8,7 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { m1 } from "../../executable/population/human-parameters/internal/m1";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";

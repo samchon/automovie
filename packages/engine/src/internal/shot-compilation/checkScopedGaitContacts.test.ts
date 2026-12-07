@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFootPlant, IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IStageGround } from "../scene-staging/IStageGround";
 import { checkScopedGaitContacts } from "./checkScopedGaitContacts";
 import type { IScopedGaitGround } from "./IScopedGaitGround";

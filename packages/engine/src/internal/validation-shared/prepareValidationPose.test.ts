@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCollisionActor,
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareValidationPose } from "./prepareValidationPose";
 
 describe("prepareValidationPose", (): void => {

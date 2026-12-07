@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createDogArchetype } from "./createDogArchetype";
 
 const COLLAR = { width: 0.02, thickness: 0.003, leadLength: 0.6, leadRadius: 0.004 } as const;

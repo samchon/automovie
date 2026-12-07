@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalSegmentState,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePhysicalSettledHold } from "./preparePhysicalSettledHold";
 
 /** Found receipts that count their linear membership scans. */

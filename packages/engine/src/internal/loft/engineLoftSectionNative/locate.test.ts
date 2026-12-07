@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieViewConic } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { cartesian } from "./cartesian";
 import { locate } from "./locate";
 import { prepare } from "./prepare";

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMark,
   IAutoMovieMarkSkeleton,
@@ -7,7 +9,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePhysicalSkeletonMarks } from "./preparePhysicalSkeletonMarks";
 
 const REST: IAutoMovieRigidTransform = {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 import { createQuadraticConicProgram } from "./createQuadraticConicProgram";

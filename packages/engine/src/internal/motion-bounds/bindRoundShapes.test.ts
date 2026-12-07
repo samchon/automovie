@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionTrajectoryInterval,
   IAutoMovieResolveContactEvents,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieResolveContactEventsPolynomialPath,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bindRoundShapes } from "./bindRoundShapes";
 import type { IRoundShape } from "./IRoundShape";
 import { prepareRoundShape } from "./prepareRoundShape";

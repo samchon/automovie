@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { cellAllowance } from "./cellAllowance";
 
 test("takes the least whole-body allowance covering the cell for the pair, either way round", () => {

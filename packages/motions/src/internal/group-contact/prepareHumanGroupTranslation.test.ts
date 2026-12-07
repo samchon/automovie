@@ -1,7 +1,8 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { HUMAN_GROUP_FIXED_TRANSLATION_CELL } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
 import { prepareHumanGroupTranslation } from "./prepareHumanGroupTranslation";

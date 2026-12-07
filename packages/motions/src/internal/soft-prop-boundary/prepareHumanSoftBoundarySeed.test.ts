@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieIndexedSoftCloth,
   IAutoMovieMotionHumanProp,
   IAutoMovieSoftBodyDomain,
 } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanSoftBoundarySeed } from "./prepareHumanSoftBoundarySeed";
 

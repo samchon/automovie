@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMeshMorphTarget, IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateMeshTargets } from "./validateMeshTargets";
 
 function check(targets: object[], vertexCount: number = 1): unknown[][] {

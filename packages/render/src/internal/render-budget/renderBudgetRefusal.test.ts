@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieRenderMetric,
   IAutoMovieRenderAnalysisGap,
@@ -8,7 +10,6 @@ import type {
   IAutoMovieRenderReport,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { renderBudgetRefusal } from "./renderBudgetRefusal";
 
 function assessment(

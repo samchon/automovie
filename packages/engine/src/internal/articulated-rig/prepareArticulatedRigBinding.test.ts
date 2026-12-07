@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IArticulatedRigBinding } from "./IArticulatedRigBinding";
 import { prepareArticulatedRigBinding } from "./prepareArticulatedRigBinding";
 

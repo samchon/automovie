@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShapeSphere,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { sphered } from "./sphered";
 
 const ID = { x: 0, y: 0, z: 0, w: 1 } as const;

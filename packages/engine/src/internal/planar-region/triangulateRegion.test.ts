@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMoviePlanarRegion,
   IAutoMovieProfilePoint,
   IAutoMovieRegionTriangulation,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { triangulateRegion } from "./triangulateRegion";
 
 /** Triangulate a region as the public reader does. */

@@ -7,7 +7,7 @@
   },
   "main": "src/index.ts",
   "scripts": {
-    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
+    "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
@@ -27,6 +27,8 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
     "package.json",
     "LICENSE",
     "README.md"
@@ -54,6 +56,7 @@
     "@types/node": "catalog:utils",
     "rimraf": "catalog:utils",
     "ttsc": "catalog:samchon",
-    "typescript": "catalog:typescript"
+    "typescript": "catalog:typescript",
+    "vitest": "catalog:vite"
   }
 }

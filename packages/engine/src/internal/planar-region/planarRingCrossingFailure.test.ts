@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { planarRingCrossingFailure } from "./planarRingCrossingFailure";
 
 describe("planarRingCrossingFailure", () => {

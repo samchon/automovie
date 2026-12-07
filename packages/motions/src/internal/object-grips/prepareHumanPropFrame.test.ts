@@ -1,3 +1,6 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
@@ -5,9 +8,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareHumanPropFrame } from "./prepareHumanPropFrame";

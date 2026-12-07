@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { drawClubBuild } from "./drawClubBuild";
 
 const INCH: number = 0.0254;

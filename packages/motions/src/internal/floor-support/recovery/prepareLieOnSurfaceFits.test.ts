@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ILieOnSurfaceFitsBody } from "./ILieOnSurfaceFitsBody";
 import { prepareLieOnSurfaceFits } from "./prepareLieOnSurfaceFits";

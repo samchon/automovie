@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieGeometry,
   IAutoMovieModelPart,
@@ -6,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidQuadrupedFootingClip } from "./solidQuadrupedFootingClip";
 
 function solid(id: string, geometry: IAutoMovieGeometry): IAutoMovieModelPart {

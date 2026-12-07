@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../../test/src/support/unit";
 import type { IDescent } from "./IDescent";
 import { prepareVertical } from "./prepareVertical";
 

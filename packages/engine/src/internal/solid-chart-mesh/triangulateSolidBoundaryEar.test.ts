@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundaryCorner";
 import { triangulateSolidBoundaryEar } from "./triangulateSolidBoundaryEar";

@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMoviePlantingDomain,
   IAutoMoviePlantingFoliage,
   IAutoMoviePlantingLeaf,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { bearLeaves } from "./bearLeaves";
 
 function recipe(foliage: IAutoMoviePlantingFoliage | null): IAutoMoviePlantingDomain {

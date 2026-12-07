@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAuthoredCaptureProfile } from "./IAuthoredCaptureProfile";
 import type { IAuthoredCaptureSense } from "./IAuthoredCaptureSense";
 import { preparePhysicalAuthoredCenter } from "./preparePhysicalAuthoredCenter";

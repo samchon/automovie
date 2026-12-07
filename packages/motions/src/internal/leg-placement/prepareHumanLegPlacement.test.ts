@@ -1,3 +1,6 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
@@ -7,9 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareHumanLegPlacement } from "./prepareHumanLegPlacement";
 
 /** Roundoff of unit-scale sums and one normalized quarter turn, metres. */

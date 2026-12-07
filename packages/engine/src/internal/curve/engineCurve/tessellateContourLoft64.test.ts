@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
-import { contourStripOracle as O } from "../../../../../../test/src/support/engine/contourStripOracle";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { contourStripOracle as O } from "../../test/engine/contourStripOracle";
 import { tessellateContourLoft64 } from "./tessellateContourLoft64";
 
 // A 6 by 3 mm rectangle about the y axis, at y.

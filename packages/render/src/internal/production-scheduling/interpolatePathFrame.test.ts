@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePathFrame } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { interpolatePathFrame } from "./interpolatePathFrame";
 
 describe("interpolatePathFrame", (): void => {

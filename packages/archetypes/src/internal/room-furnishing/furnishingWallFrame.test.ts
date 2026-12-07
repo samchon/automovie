@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieFurnishingWall } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { furnishingWallFrame } from "./furnishingWallFrame";
 
 // A 4 m by 2 m room: X runs from -2 to 2 and Z from -1 to 1.

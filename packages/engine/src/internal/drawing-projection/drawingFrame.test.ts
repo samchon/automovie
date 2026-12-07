@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieDrawingFrame, IAutoMovieVector3 } from "@automovie/interface";
 
-import { canonicalDrawingView } from "../../../../../test/src/support/engine/canonicalDrawingView";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { canonicalDrawingView } from "../test/engine/canonicalDrawingView";
 
 import { drawingFrame } from "./drawingFrame";
 

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { it } from "vitest";
 import type {
   IAutoMoviePhysicalShapeBox,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, it } from "../../../../../../test/src/support/unit";
 import { preparePlaceShapeSupport } from "../support/preparePlaceShapeSupport";
 import { prepareReadShapeSupport } from "../support/prepareReadShapeSupport";
 import { physicalShapePenetration } from "./physicalShapePenetration";

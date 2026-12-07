@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanMinimumJerkSplineQuintic } from "./prepareHumanMinimumJerkSplineQuintic";
 
 test("reproduces the quintic its boundary derivatives come from", () => {

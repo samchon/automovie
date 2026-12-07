@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCurveBoundaryEdge64, IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareCurveParentContext } from "./prepareCurveParentContext";
 
 const identity = [

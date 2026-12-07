@@ -1,14 +1,14 @@
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { beforeAll, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { humanColliderPlacementMirrored } from "./humanColliderPlacementMirrored";
 import { humanColliderPlacementSided } from "./humanColliderPlacementSided";
 
 let body: IAutoMovieMotionHumanBody;
 let neutral: IAutoMovieMotionHumanColliders.INeutral;
-before(async (): Promise<void> => {
+beforeAll(async (): Promise<void> => {
   body = await humanFixtureBody("m-average");
   neutral = humanColliderPlacementSided(body);
 });

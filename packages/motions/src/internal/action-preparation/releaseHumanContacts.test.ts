@@ -1,12 +1,13 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedLimb,
 } from "@automovie/interface";
 
-import { preparedLimbTrack } from "../../../../../test/src/support/motions/preparedLimbTrack";
-import { preparedPostureTrack } from "../../../../../test/src/support/motions/preparedPostureTrack";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { preparedLimbTrack } from "../test/motions/preparedLimbTrack";
+import { preparedPostureTrack } from "../test/motions/preparedPostureTrack";
 
 import { releaseHumanContacts } from "./releaseHumanContacts";
 

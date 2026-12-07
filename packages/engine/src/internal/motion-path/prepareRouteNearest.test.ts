@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { buildMotionTrajectoryLegs } from "./timing/buildMotionTrajectoryLegs";
 import { prepareRouteNearest } from "./prepareRouteNearest";

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanSegmentFrame, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanSegmentFrameChain } from "./humanSegmentFrameChain";
 
 // A root a quarter turn about Z at (10, 20, 30), and a child whose parent-local origin is (2, 3, 5).

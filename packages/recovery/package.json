@@ -4,7 +4,7 @@
   "description": "Source-independent recovery workflows and Node artifact commands",
   "main": "src/index.ts",
   "scripts": {
-    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
+    "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
@@ -21,6 +21,8 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
     "package.json",
     "LICENSE",
     "README.md"
@@ -49,7 +51,8 @@
     "@ttsc/lint": "catalog:samchon",
     "@wrtnlabs/evidence": "catalog:samchon",
     "@ttsc/evidence": "catalog:samchon",
-    "@types/node": "catalog:utils"
+    "@types/node": "catalog:utils",
+    "vitest": "catalog:vite"
   },
   "engines": {
     "node": ">=22.23.2"

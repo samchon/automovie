@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryFeasibleModel,
   IAutoMovieRecoverySqpArc,
   IAutoMovieRecoverySqpOptions,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRecoveryFeasibleSqpArc } from "./createRecoveryFeasibleSqpArc";
 
 describe("createRecoveryFeasibleSqpArc", (): void => {

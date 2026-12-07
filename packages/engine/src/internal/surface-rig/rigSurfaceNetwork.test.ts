@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieSurfaceTier, IAutoMovieSurfaceCage, IAutoMovieSurfaceNetwork } from "@automovie/interface";
 
-import { sweepBottle } from "../../../../../test/src/support/engine/sweepBottle";
-import { sweepBranchedBody } from "../../../../../test/src/support/engine/sweepBranchedBody";
-import { sweepHoledNetwork } from "../../../../../test/src/support/engine/sweepHoledNetwork";
-import { sweepManifold } from "../../../../../test/src/support/engine/sweepManifold";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { sweepBottle } from "../test/engine/sweepBottle";
+import { sweepBranchedBody } from "../test/engine/sweepBranchedBody";
+import { sweepHoledNetwork } from "../test/engine/sweepHoledNetwork";
+import { sweepManifold } from "../test/engine/sweepManifold";
 import { rigSurfaceNetwork } from "./rigSurfaceNetwork";
 
 const TIERS: AutoMovieSurfaceTier[] = ["lowest", "low", "medium", "high"];

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { linearChannelToSrgb } from "./linearChannelToSrgb";
 
 void test("follows the IEC 61966-2-1 sRGB transfer on both pieces", () => {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { mountHumanCartoonFace } from "./mountHumanCartoonFace";
 
 /** A head whose front is the plane x = 0.12 for |z| <= 0.05 and absent beyond. */

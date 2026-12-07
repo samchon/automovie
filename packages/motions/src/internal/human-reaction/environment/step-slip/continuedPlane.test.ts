@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanEntryState, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { continuedPlane } from "./continuedPlane";
 

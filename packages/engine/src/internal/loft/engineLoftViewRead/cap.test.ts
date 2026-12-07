@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { cap } from "./cap";
 
 // Quintic smoothstep q(x) = x^3 (10 - 15x + 6x^2) over a span of 4 mm.

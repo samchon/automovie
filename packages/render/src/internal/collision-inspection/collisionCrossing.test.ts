@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { collisionCrossing } from "./collisionCrossing";
 
 const a: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieSamplePhysicalRecoveryGoal } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { prepareSamplePhysicalRecoveryGoal } from "./prepareSamplePhysicalRecoveryGoal";
 
 const T = 0.3;

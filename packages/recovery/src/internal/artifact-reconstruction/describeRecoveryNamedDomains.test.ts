@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryDomainAddress,
   IAutoMovieRecoveryReconstruction,
@@ -5,8 +7,7 @@ import type {
   IAutoMovieRecoveryTensorReport,
 } from "@automovie/interface";
 
-import { recoveryPrismOracle as prism } from "../../../../../test/src/support/recovery/recoveryPrismOracle";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
 import { describeRecoveryNamedDomains } from "./describeRecoveryNamedDomains";
 import { reconstructRecovery } from "./reconstructRecovery";
 

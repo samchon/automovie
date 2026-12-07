@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryAtlasObservationInput,
   IAutoMovieRecoveryEventRegion,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRecoveryEventRegion } from "../event-regions/createRecoveryEventRegion";
 import { observeRecoveryAtlasCreases } from "./observeRecoveryAtlasCreases";
 

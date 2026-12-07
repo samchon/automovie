@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { prepareFootholdAtPoint } from "./prepareFootholdAtPoint";
 
 const sole = [{ x: -0.05, y: 0, z: -0.1 }, { x: 0.05, y: 0, z: -0.1 }, { x: 0.05, y: 0, z: 0.15 }, { x: -0.05, y: 0, z: 0.15 }];

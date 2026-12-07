@@ -1,7 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
 import { prepareBallisticElevation } from "./prepareBallisticElevation";
 

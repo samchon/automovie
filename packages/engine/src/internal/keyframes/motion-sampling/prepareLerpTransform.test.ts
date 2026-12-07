@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareLerpTransform } from "./prepareLerpTransform";
 
 const HALF: number = Math.SQRT1_2;

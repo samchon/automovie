@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCompileSweepFeatureOutput, IAutoMovieSweep } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareSweepFeature } from "./prepareSweepFeature";
 
 const UNIT = { length: 1, radius: 1 };

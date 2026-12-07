@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { productionFrameBoundaryToSeconds } from "./productionFrameBoundaryToSeconds";
 
 const FILM: IAutoMovieProductionFrameRate = { numerator: 24, denominator: 1 };

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieAuditEncodedPresentationExpected,
   IAutoMovieAuditEncodedPresentationProbe,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { auditEncodedPresentation } from "./auditEncodedPresentation";
 
 type IStream = IAutoMovieAuditEncodedPresentationProbe.IStream;

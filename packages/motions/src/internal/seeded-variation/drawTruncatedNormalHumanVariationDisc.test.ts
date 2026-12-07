@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   motionVariationSource,
-} from "../../../../../test/src/support/motions/motionVariationSource";
-import { assert, test } from "../../../../../test/src/support/unit";
+} from "../test/motions/motionVariationSource";
 import { drawTruncatedNormalHumanVariationDisc } from "./drawTruncatedNormalHumanVariationDisc";
 
 test(

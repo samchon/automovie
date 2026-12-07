@@ -1,10 +1,10 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieArchetypeEquineGait, AutoMovieArchetypeQuadrupedLocomotion, AutoMovieArchetypeRefusal } from "@automovie/archetypes";
 import { AutoMovieEngineMotionTrajectoryPlanner, AutoMovieEngineEntity, AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieMotionCycle, IAutoMovieMotionLegged, IAutoMovieMotionLeggedFailure, IAutoMovieMotionTrajectory, IAutoMovieGaitTable, IAutoMovieMotionEntityPlan, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJointSpherical, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 import { plan as leggedPlan } from "./plan";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { move as leggedMove } from "./move";
 
 /** Assert a condition, naming the check. */

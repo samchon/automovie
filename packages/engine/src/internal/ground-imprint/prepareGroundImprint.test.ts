@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionGround,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineGroundImprint } from "../../space/AutoMovieEngineGroundImprint";
 import { prepareGroundImprint } from "./prepareGroundImprint";
 

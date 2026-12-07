@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
@@ -5,8 +8,6 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { planArchetypeTrajectoryLegs } from "../trajectory/planArchetypeTrajectoryLegs";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { EquineLateralTechnique } from "./EquineLateralTechnique";
 import type { IEquineLateralWindow } from "./IEquineLateralWindow";
 import { admitEquineLateral } from "./admitEquineLateral";

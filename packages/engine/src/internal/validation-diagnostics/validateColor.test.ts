@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieColor } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateColor } from "./validateColor";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 

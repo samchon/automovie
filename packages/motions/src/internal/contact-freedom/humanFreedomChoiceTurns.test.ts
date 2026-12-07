@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanFreedomChoiceTurns } from "./humanFreedomChoiceTurns";
 
 test("lists the turns outward from zero, the hand's own sense first, ending on the half turn once", (): void => {

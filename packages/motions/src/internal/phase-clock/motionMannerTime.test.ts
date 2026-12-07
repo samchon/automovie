@@ -1,14 +1,11 @@
+import { nclose, throwsError } from "@automovie/config";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import {
   linearMotionClock,
-} from "../../../../../test/src/support/motions/synthetic/linearMotionClock";
-import {
-  throwsError,
-} from "../../../../../test/src/support/throwsError";
+} from "../test/motions/synthetic/linearMotionClock";
 import { motionMannerTime } from "./motionMannerTime";
 
 test("scales moving, holding and recovery spans independently", () => {

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { encodeBase64 } from "./encodeBase64";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);

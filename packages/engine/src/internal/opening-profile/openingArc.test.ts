@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { openingArc } from "./openingArc";
 
 void test("reads a unit bulge as a half circle about the chord midpoint", (): void => {

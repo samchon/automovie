@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { HUMAN_VARIATION_MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
 import { prepareHumanReactionSeconds } from "./prepareHumanReactionSeconds";
 

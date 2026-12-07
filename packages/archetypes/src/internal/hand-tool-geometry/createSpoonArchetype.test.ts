@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assertArchetypeSurfaces } from "../../../../../test/src/support/archetypes/assertArchetypeSurfaces";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { assertArchetypeSurfaces } from "../test/archetypes/assertArchetypeSurfaces";
 import { HAND_TOOL_DRAW_BOWL } from "./HAND_TOOL_DRAW_BOWL";
 import { createSpoonArchetype } from "./createSpoonArchetype";
 

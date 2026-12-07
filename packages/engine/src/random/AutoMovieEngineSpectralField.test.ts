@@ -1,6 +1,6 @@
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../test/src/support/unit";
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineSpectralField } from "../index";
 
 test("AutoMovieEngineSpectralField draws travelling waves from a spectrum and sums them in closed form", (): void => {

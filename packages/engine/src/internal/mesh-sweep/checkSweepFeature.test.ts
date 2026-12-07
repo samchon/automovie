@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSweep } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { checkSweepFeature } from "./checkSweepFeature";
 
 function refusal(feature: IAutoMovieSweep.IFeature, index: number): string {

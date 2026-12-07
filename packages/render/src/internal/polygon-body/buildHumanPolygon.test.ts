@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanBindBone, IAutoMovieHumanBonePlacement } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createHumanPolygonFixture } from "../../../../../test/src/support/human/createHumanPolygonFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
 import { buildHumanPolygon } from "./buildHumanPolygon";
 
 const fixture: ReturnType<typeof createHumanPolygonFixture> = createHumanPolygonFixture();

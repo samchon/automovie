@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { humanArmPlannedTogether } from "./humanArmPlannedTogether";
 
 function handover(): IAutoMovieMotionHumanActionContext.IHandover & { taken: () => number } {

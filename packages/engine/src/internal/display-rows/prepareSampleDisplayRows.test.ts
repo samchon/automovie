@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieDisplayRows } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareSampleDisplayRows } from "./prepareSampleDisplayRows";
 
 // A root-only performer, two sub-samples a frame at 10 fps from second 1:

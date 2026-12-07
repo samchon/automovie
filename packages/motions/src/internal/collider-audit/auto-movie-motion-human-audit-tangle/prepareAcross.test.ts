@@ -4,9 +4,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, describe, test } from "node:test";
+import { beforeAll, describe, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
@@ -16,7 +16,7 @@ describe("prepareAcross", () => {
   let body: IAutoMovieMotionHumanBody;
   let still: IAutoMovieResolvedBones;
   let away: IAutoMovieResolvedBones;
-  before(async () => {
+  beforeAll(async () => {
     body = await humanFixtureBody("m-average");
     const stand = prepareStandPosture(body);
     const pose = (x: number): IAutoMovieResolvedBones =>

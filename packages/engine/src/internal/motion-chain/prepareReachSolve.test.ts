@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionChainCcd, IAutoMovieMotionChainFabrik, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareCcd } from "./prepareCcd";
 import { prepareFabrik } from "./prepareFabrik";
 import { prepareLink } from "./prepareLink";

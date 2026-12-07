@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieColor, IAutoMovieFont, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicLayer } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 
 const ORDER: number = -1_000_000;

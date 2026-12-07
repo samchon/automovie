@@ -1,13 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../../test/src/support/unit";
 import { splitWardrobeFootSpans } from "./splitWardrobeFootSpans";
 
 const SEED: IAutoMovieSwivelSeed = { swivel: 0.25 } as IAutoMovieSwivelSeed;

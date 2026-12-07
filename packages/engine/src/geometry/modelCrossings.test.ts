@@ -1,15 +1,12 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineGeometry } from "../index";
 import type {
   IAutoMovieModel,
   IAutoMovieModelCrossing,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../test/src/support/unit.ts";
 
 describe("model crossings", () => {
   test("queries between mesh parts in order and resolves their placed transforms", (): void => {

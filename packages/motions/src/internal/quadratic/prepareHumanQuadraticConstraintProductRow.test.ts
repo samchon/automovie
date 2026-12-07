@@ -1,8 +1,5 @@
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { prepareHumanQuadraticConstraintProductRow } from "./prepareHumanQuadraticConstraintProductRow";
 
 const constraints: Parameters<typeof prepareHumanQuadraticConstraintProductRow>[0] = {

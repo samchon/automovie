@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { maximumAirborneShapeTurn } from "./maximumAirborneShapeTurn";
 
 const turn = (axis: "x" | "y" | "z", angle: number): IAutoMovieQuaternion => ({

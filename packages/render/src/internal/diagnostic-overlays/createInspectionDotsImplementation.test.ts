@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { PointsMaterial, ShaderLib } from "three";
 
-import { compileMaterialShaderSource } from "../../../../../test/src/support/render/compileMaterialShaderSource";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { createInspectionDotsImplementation } from "./createInspectionDotsImplementation";
 
 test("keeps one colour and xyz per dot and sets the width to three strokes", () => {

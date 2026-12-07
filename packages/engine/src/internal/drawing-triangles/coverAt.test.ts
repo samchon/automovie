@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { coverAt } from "./coverAt";
 
 const RING: number[] = [0, 1, 2, 3, 4];

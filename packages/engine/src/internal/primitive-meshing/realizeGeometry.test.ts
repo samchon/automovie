@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieBicubicAtlasGeometry, IAutoMovieMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { realizeGeometry } from "./realizeGeometry";
 
 /** The unit bicubic plane patch: an affine 4 x 4 control grid over [0, 1]^2. */

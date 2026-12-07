@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { vectorMeanArchetypeMassArithmetic } from "./vectorMeanArchetypeMassArithmetic";
 
 test("takes the weighted centre of points one coordinate at a time", (): void => {

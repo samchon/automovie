@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieProjectileState } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { SCENE_REBOUND } from "./SCENE_REBOUND";
 import { ballisticPrepareReboundAt } from "./ballisticPrepareReboundAt";
 

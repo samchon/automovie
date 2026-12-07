@@ -1,5 +1,6 @@
-import { ProductionWorkflowFixture } from "../../../../test/src/support/evidence/ProductionWorkflowFixture";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { ProductionWorkflowFixture } from "./test/evidence/ProductionWorkflowFixture";
 import { assertProductionContractLayout } from "./assertProductionContractLayout";
 
 describe("assertProductionContractLayout", (): void => {

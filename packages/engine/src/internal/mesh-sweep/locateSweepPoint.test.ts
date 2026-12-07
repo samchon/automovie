@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieLocateSweepPoint,
   IAutoMovieSweep,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { locateSweepPoint } from "./locateSweepPoint";
 
 /** Section planes normal to z at `z(u)`, with the given radius. */

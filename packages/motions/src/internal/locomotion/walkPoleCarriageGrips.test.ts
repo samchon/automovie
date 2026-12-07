@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanContactWindow, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import type { IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";

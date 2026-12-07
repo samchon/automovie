@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMoviePose, IAutoMovieSkeleton, IAutoMovieVector3 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareFitDigitToTarget } from "./prepareFitDigitToTarget";
 import { ROM_TOLERANCE } from "../joint-rom/ROM_TOLERANCE";
 import { prepareSkeletonPoseResolution } from "../kinematics/forward-kinematics/prepareSkeletonPoseResolution";

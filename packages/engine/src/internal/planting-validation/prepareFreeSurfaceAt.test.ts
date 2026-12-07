@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieFluidDomain } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareFreeSurfaceAt } from "./prepareFreeSurfaceAt";
 
 /** Two 1 m x 2 m cells in one row, from origin (1, 0.5, 2). */

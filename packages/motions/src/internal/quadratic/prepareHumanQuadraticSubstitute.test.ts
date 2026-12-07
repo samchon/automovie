@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
 
 test("solves a diagonal factor by dividing by the squared diagonal", () => {

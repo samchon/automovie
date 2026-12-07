@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
 import { placeHumanArmSurfaceProbe } from "./placeHumanArmSurfaceProbe";
 
 interface IProbeCase {

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareViaPoints } from "./prepareViaPoints";
 
 test("keeps each coordinate between its stops and passes both keys exactly", () => {

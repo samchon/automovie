@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as path from "node:path";
 import * as os from "node:os";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
 import { runFfmpeg } from "./runFfmpeg";
 

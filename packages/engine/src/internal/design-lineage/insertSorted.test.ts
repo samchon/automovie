@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { insertSorted } from "./insertSorted";
 
 void test("inserts at the code-unit position, before an equal entry", (): void => {

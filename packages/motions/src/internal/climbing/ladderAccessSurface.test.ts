@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IProp } from "./ladder-access-surface/IProp";
 import { ladderAccessSurface } from "./ladderAccessSurface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 function surface(id: string, kind: IAutoMovieAffordance["kind"], width?: number, depth?: number): IAutoMovieAffordance {
   return {

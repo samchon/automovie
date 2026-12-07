@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { passageLanding } from "./passageLanding";
 
 const TURN = AutoMovieEngineQuaternion.prepareAxisAngle(AutoMovieEngineVector3.create(0, 1, 0))(90);

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieViewConic } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { read } from "../engineViewConic/read";
 import { prepare } from "../engineViewSectionField/prepare";
 import { evaluate } from "./evaluate";

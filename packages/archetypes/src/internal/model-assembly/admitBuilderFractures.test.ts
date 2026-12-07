@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 import { admitBuilderFractures } from "./admitBuilderFractures";
 

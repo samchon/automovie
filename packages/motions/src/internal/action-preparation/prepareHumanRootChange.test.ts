@@ -4,16 +4,16 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { beforeAll, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanRootChange } from "./prepareHumanRootChange";
 
 let rest: IAutoMovieMotionHumanPosture;
-before(async (): Promise<void> => {
+beforeAll(async (): Promise<void> => {
   rest = motionActionContext(await humanFixtureBody("m-average"), {}).entry.posture;
 });
 

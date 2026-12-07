@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointCoupling } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareApplyCoupling } from "./prepareApplyCoupling";
 import { prepareInvertCoupling } from "./prepareInvertCoupling";
 

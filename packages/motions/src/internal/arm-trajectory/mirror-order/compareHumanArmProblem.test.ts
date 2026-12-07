@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanSide,
   IAutoMovieJointPose,
@@ -6,7 +8,6 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { ISite } from "../human-arm-trajectory-model/ISite";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import { compareHumanArmProblem } from "./compareHumanArmProblem";

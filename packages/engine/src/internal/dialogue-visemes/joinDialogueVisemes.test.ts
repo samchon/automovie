@@ -1,10 +1,11 @@
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJoinDialogueVisemes, IAutoMovieProductionDialogueLine } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { joinDialogueVisemes } from "./joinDialogueVisemes";
 import type { IAutoMovieDialogueExpressionLayers, IAutoMovieDialogueVisemeCompilation, IAutoMovieExpression, IAutoMovieHumanVisemeWeights, IAutoMovieProductionViseme } from "@automovie/interface";
-import { throwsError } from "../../../../../test/src/support/throwsError";
-import { test12ValuesClose } from "../../../../../test/src/support/engine/test12ValuesClose";
+import { test12ValuesClose } from "../test/engine/test12ValuesClose";
 import { sampleDialogueExpression } from "./sampleDialogueExpression";
 
 const LINE: IAutoMovieProductionDialogueLine = { id: "l1", text: "map", language: "en", speaker: "ana", startFrame: 10, endFrame: 20 };

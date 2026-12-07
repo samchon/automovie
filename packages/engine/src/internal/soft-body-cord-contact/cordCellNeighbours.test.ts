@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { cordCellNeighbours } from "./cordCellNeighbours";
 
 test("reads a cell and its two neighbours, reusing the output array", () => {

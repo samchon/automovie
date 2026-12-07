@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareClipConvexPlan } from "./prepareClipConvexPlan";
 
 const p = (x: number, z: number): IAutoMovieVector3 => ({ x, y: 0, z });

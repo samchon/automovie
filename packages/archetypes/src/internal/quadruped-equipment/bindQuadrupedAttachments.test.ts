@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bindQuadrupedAttachments } from "./bindQuadrupedAttachments";
 import type { IQuadrupedAttachmentsAttachment } from "./IQuadrupedAttachmentsAttachment";
 import type { IQuadrupedAttachmentsParent } from "./IQuadrupedAttachmentsParent";

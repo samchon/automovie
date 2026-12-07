@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solveMovingLaunch } from "./solveMovingLaunch";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

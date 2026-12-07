@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderShadowRetirement } from "../../scene/IAutoMovieRenderShadowRetirement";
 import type { IAutoMovieRenderShadowRetirementHost } from "../../scene/IAutoMovieRenderShadowRetirementHost";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { guardShadowRetirement } from "./guardShadowRetirement";
 
 function host(): IAutoMovieRenderShadowRetirementHost {

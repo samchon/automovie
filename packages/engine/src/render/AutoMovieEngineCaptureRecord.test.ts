@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineCaptureRecord } from "../index";
 
 test("checks capture time against its cell address and retained clock", (): void => {

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createHumanBeatCues } from "./createHumanBeatCues";
 
 test("cues each beat at sixty over the tempo, with a downbeat opening each bar", () => {

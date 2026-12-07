@@ -1,10 +1,11 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
 
 test("keeps knot shares when retiming and refuses a collapsed span", () => {

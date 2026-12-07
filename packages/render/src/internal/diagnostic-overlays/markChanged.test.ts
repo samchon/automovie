@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { markChanged } from "./markChanged";
 
 test("flags the positions for upload and refreshes the bounds", () => {

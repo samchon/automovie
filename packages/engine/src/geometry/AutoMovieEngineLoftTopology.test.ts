@@ -1,6 +1,7 @@
-import { AutoMovieEngineLoftTopology } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineLoftTopology } from "../index";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("AutoMovieEngineLoftTopology", () => {
   test("zips unequal rings across the seam and advances the lower ring on a tie", () => {

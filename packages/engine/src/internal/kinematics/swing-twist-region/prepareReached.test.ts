@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointConstraint, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareAxisAngle } from "../../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";

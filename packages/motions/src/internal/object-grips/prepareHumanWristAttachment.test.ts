@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
@@ -5,7 +7,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { m1 } from "../../executable/population/human-parameters/internal/m1";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";

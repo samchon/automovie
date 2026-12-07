@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { assertScaffoldProjectName } from "./assertScaffoldProjectName";
 
 test("trims project names and allows ordinary prefixes of device names", () => {

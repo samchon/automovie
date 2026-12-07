@@ -1,8 +1,9 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
 import { prepareHumanFitTargetsFrame } from "./prepareHumanFitTargetsFrame";
 

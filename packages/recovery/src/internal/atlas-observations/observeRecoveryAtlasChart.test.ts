@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryAtlasObservationChart,
   IAutoMovieRecoveryAtlasObservationInput,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieRecoverySourceComponent,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { observeRecoveryAtlasChart } from "./observeRecoveryAtlasChart";
 
 describe("observeRecoveryAtlasChart", (): void => {

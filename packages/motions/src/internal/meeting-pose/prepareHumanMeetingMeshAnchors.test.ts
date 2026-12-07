@@ -1,5 +1,6 @@
-import { meetingMeshKey } from "../../../../../test/src/support/motions/meetingMeshKey";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { meetingMeshKey } from "../test/motions/meetingMeshKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMeetingMeshAnchors } from "./prepareHumanMeetingMeshAnchors";
 

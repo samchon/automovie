@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { rotateBetweenUnitDirections } from "./rotateBetweenUnitDirections";
 
 const near = (a: IAutoMovieVector3, b: IAutoMovieVector3, what: string): void =>

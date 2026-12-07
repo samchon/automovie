@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieWaterSurfaceGerstner,
   IAutoMovieWaterSurfaceSea,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareWaterSurface } from "./prepareWaterSurface";
 
 /** One wave with k = 1, bearing (0.6, 0.8), reach 0.5 and phase 30°. */

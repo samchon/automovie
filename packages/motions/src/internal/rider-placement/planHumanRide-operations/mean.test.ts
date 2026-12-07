@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
 import { mean } from "./mean";
 
 const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-12;

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
@@ -5,8 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import type { IKneelLiftedFoot } from "./IKneelLiftedFoot";
 import { prepareKneelLiftedFoot } from "./prepareKneelLiftedFoot";

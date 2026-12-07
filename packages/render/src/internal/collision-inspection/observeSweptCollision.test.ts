@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieInspectionDiagnostics, IAutoMovieSceneCollision } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps";
 import type { ISweptCollisionBudget } from "./ISweptCollisionBudget";
 import { observeSweptCollision } from "./observeSweptCollision";

@@ -1,7 +1,8 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { insetBuildingRing } from "./insetBuildingRing";
 
 test("insets a counterclockwise square by the setback on every side", (): void => {

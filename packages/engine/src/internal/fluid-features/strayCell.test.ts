@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
   IAutoMovieFluidDomain,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { strayCell } from "./strayCell";
 
 /** The box x in [x0, x1], y in [0, 1], z in [0, 2] as one half-space cell. */

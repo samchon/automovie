@@ -1,5 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createWaterPoloGoalArchetype } from "./createWaterPoloGoalArchetype";
 
 /** World Aquatics Competition Regulations, Part Six Appendix 4 §20.4.2: the goal 3 m wide inside, its crossbar's underside 0.90 m above the water, posts and bar 0.075 m square. */

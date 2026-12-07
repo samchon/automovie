@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { compileMaterialShaderSource } from "../../../../../test/src/support/render/compileMaterialShaderSource";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { applyInstancedTrackMaterial } from "./applyInstancedTrackMaterial";
 import { INSTANCED_TRACK_PATCH_KEY } from "./INSTANCED_TRACK_PATCH_KEY";

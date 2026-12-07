@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { productArchetypeMassArithmetic } from "./productArchetypeMassArithmetic";
 
 test("multiplies ordinary factors directly, the unused ones one", (): void => {

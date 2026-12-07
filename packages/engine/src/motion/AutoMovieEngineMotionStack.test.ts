@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionInfluence,
   IAutoMovieMotionModifier,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineMotionStack as Stack } from "../index";
 
 const window: IAutoMovieMotionInfluence = {

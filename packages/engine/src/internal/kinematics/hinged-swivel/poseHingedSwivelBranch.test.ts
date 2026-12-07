@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { poseHingedSwivelBranch } from "./poseHingedSwivelBranch";
 
 const H: number = Math.SQRT1_2;

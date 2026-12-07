@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { Document, type Accessor } from "@gltf-transform/core";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { accessorValues } from "./accessorValues";
 
 describe("accessorValues", (): void => {

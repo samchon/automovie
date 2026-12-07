@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { overlapsFurnishingRect } from "./overlapsFurnishingRect";
 
 const A = { minX: 0, maxX: 2, minZ: 0, maxZ: 2 };

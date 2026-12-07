@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { preparePolyline } from "./preparePolyline";
 
 test("reads unequal chords by distance across a shared waypoint", () => {

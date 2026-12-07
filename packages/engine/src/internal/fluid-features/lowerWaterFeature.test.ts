@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieWaterFeature,
   IAutoMovieWaterFeatureFrame,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { lowerWaterFeature } from "./lowerWaterFeature";
 
 /** A walled two-cell dam at dt = 0.1, g = 10 with one upward jet. */

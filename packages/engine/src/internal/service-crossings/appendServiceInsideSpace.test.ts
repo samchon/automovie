@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuiltEnvironment, IAutoMovieVector3 } from "@automovie/interface";
 
-import { serviceEnvironment } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceEnvironment } from "../test/engine/serviceFixturesInternal/serviceEnvironment";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { appendServiceInsideSpace } from "./appendServiceInsideSpace";
 

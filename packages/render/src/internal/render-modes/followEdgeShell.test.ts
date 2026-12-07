@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { followEdgeShell } from "./followEdgeShell";
 
 test("copies the mesh's pose, visibility and morph weights onto its shell", () => {

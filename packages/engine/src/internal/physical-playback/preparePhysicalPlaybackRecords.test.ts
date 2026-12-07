@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMoviePhysicalPlayback,
   IAutoMoviePhysicalSegmentState,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { preparePhysicalPlaybackRecords } from "./preparePhysicalPlaybackRecords";
 import { preparePhysicalPlaybackSegment } from "./preparePhysicalPlaybackSegment";
 

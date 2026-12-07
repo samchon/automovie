@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { radiusSiegeStructure } from "./radiusSiegeStructure";
 import { SIEGE_ARM_ESTIMATES } from "./SIEGE_ARM_ESTIMATES";
 

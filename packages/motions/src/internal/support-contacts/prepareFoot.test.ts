@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAimed } from "./IAimed";
 import type { ISide } from "./ISide";
 import { prepareFoot } from "./prepareFoot";

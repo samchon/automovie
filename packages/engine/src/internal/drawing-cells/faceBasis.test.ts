@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { faceBasis } from "./faceBasis";
 
 void test("builds a right-handed in-face basis from the x seed for a non-x normal", (): void => {

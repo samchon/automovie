@@ -1,3 +1,6 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -6,12 +9,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 /**
  * How near a planted end joint stays to its goal, metres: a millimetre, the

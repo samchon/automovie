@@ -1,10 +1,11 @@
-import { AutoMovieEngineQuaternion as Quaternion } from "@automovie/engine";
+import { qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineQuaternion as Quaternion } from "../index";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { makeRng } from "../../../../test/src/support/engine/makeRng";
-import { randomUnitQuaternion } from "../../../../test/src/support/engine/randomUnitQuaternion";
-import { qclose } from "../../../../test/src/support/numeric/qclose";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { makeRng } from "../internal/test/engine/makeRng";
+import { randomUnitQuaternion } from "../internal/test/engine/randomUnitQuaternion";
 
 const identity = q(0, 0, 0, 1);
 const tolerance = 1e-12;

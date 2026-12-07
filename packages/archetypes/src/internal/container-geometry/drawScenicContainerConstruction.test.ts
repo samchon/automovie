@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 import { drawScenicContainerConstruction } from "./drawScenicContainerConstruction";

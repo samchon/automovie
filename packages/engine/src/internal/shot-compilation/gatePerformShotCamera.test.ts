@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieEnginePerformShotGateContext,
   IAutoMovieGatePerformShotCamera,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gatePerformShotCamera } from "./gatePerformShotCamera";
 
 function run(cameras: object[], props: object) {

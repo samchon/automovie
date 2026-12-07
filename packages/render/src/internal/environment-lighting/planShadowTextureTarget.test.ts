@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
 
 /** A shadow with the requested map size and the frame extents of its light kind. */

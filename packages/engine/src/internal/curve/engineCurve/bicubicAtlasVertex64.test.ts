@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlas64, IAutoMovieBicubicAtlasTessellation64, IAutoMovieBicubicAtlasVertex64, IAutoMovieCanonicalBoundaryPhase64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { ATLAS_CORNERS } from "./ATLAS_CORNERS";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";

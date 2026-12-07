@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFontSource } from "@automovie/interface";
 
-import { syntheticTrueTypeFont } from "../../../../../test/src/support/engine/syntheticTrueTypeFont";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { syntheticTrueTypeFont } from "../test/engine/syntheticTrueTypeFont";
 import { decodeFontSources } from "./decodeFontSources";
 
 /** "abc": base64 `YWJj`, SHA-256 from FIPS 180-2 Appendix B.1. */

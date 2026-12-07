@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltOpening,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { openingCentre } from "./openingCentre";
 

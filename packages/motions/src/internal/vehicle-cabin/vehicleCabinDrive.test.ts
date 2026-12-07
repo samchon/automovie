@@ -1,16 +1,16 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../carrier/AutoMovieMotionHumanVehicleCabin";
-import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanRefusal } from "@automovie/motions";
-import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { vehicleRiderFixture } from "../../../../../test/src/support/motions/fixtures/vehicleRiderFixture";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanRefusal } from "../../index";
+import { captureRefusal } from "../test/motions/captureRefusal";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { vehicleRiderFixture } from "../test/motions/fixtures/vehicleRiderFixture";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { vehicleCabinDrive as humanVehicleCabinDrive } from "./vehicleCabinDrive";
 import { vehicleCabinPilot as humanVehicleCabinPilot } from "./vehicleCabinPilot";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 /**
  * Verify a driver or pilot keeps one control while working a separate lever.

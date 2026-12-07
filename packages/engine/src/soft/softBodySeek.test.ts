@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieSoftBodyDomain } from "@automovie/interface";
 
-import { softPanel } from "../../../../test/src/support/engine/softPanel";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { softPanel } from "../internal/test/engine/softPanel";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 /** A 4 x 4 panel with gravity, drag, wind and floor contact live, capped at step 64. */

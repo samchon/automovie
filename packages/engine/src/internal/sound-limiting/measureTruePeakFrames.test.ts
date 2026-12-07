@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { measureTruePeakFrames } from "./measureTruePeakFrames";
 import { TRUE_PEAK_HALF_PHASE } from "./TRUE_PEAK_HALF_PHASE";
 import { TRUE_PEAK_QUARTER_PHASE } from "./TRUE_PEAK_QUARTER_PHASE";

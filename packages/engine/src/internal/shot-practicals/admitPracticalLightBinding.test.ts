@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieLight,
   IAutoMovieModel,
@@ -7,7 +9,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitPracticalLightBinding } from "./admitPracticalLightBinding";
 import type { IPracticalLightPlan } from "./IPracticalLightPlan";
 import type { IPracticalLightRefused } from "./IPracticalLightRefused";

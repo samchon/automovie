@@ -1,5 +1,6 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { measureCustodyPace } from "./measureCustodyPace";
 
 /** Pandolf, Givoni and Goldman (1977) per body mass on firm ground, less the standing term. */

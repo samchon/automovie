@@ -1,10 +1,8 @@
+import { nclose, throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
-import { assert, test } from "../../../../../test/src/support/unit";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import {
-  throwsError,
-} from "../../../../../test/src/support/throwsError";
 import { prepareHumanRangeDegrees } from "./prepareHumanRangeDegrees";
 
 test(

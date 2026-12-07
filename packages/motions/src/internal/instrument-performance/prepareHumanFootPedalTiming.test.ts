@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanFootPedalTiming } from "./prepareHumanFootPedalTiming";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 function refusal(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanWalkPace } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { IWalkPace } from "./IWalkPace";
 import { WALK_PACE_FIRST } from "./WALK_PACE_FIRST";
 import { prepareWalkPace } from "./prepareWalkPace";

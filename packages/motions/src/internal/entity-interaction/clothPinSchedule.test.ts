@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineViolationCollector } from "@automovie/engine";
 import type {
   IAutoMovieIndexedSoftCloth,
   IAutoMovieSoftBodyResolvedAnchor,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { validateClothExchangePins } from "./validateClothExchangePins";
 

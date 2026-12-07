@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { meanArchetypeMassArithmetic } from "./meanArchetypeMassArithmetic";
 
 test("takes the weighted mean of coordinates", (): void => {

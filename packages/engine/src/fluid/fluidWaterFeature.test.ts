@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   AutoMovieViolationKind,
   IAutoMovieFluidDomain,
@@ -5,13 +8,11 @@ import type {
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 
-import { basinEnvironment } from "../../../../test/src/support/motions/basinEnvironment";
-import { createFluidBindingPondDomain as pondDomain } from "../../../../test/src/support/engine/createFluidBindingPondDomain";
-import { createNotchedFluidBasinEnvironment as notchedEnvironment } from "../../../../test/src/support/engine/createNotchedFluidBasinEnvironment";
-import { createVolumeLessFluidBasinEnvironment as withoutCells } from "../../../../test/src/support/engine/createVolumeLessFluidBasinEnvironment";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { basinEnvironment } from "../internal/test/motions/basinEnvironment";
+import { createFluidBindingPondDomain as pondDomain } from "../internal/test/engine/createFluidBindingPondDomain";
+import { createNotchedFluidBasinEnvironment as notchedEnvironment } from "../internal/test/engine/createNotchedFluidBasinEnvironment";
+import { createVolumeLessFluidBasinEnvironment as withoutCells } from "../internal/test/engine/createVolumeLessFluidBasinEnvironment";
+import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";
 
 // The atrium pond bound to the basin and coping identities, with shallow

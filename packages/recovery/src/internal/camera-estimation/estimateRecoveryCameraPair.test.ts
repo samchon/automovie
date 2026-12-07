@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieRecoveryCameraPairInput } from "@automovie/interface";
-import { createForeignRecoveryPixelBuffer } from "../../../../../test/src/support/recovery/createForeignRecoveryPixelBuffer";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { createForeignRecoveryPixelBuffer } from "../test/recovery/createForeignRecoveryPixelBuffer";
 import { estimateRecoveryCameraPair } from "./estimateRecoveryCameraPair";
 
 test("completes singleton observations with explicit camera refusal and no fabricated pose", (): void => {

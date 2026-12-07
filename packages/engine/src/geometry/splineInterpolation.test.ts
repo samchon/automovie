@@ -1,15 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { throwsError } from "@automovie/config";
 import {
   AutoMovieEngineNaturalSpline,
   AutoMovieEnginePeriodicCubic,
   AutoMovieEngineSplineCurve,
-} from "@automovie/engine";
+} from "../index";
 
-import { throwsError } from "../../../../test/src/support/throwsError";
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../test/src/support/unit.ts";
 
 describe("spline interpolation", () => {
   test("interpolates its natural knots and continues outside the domain with linear endpoint derivatives", (): void => {

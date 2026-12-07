@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { unitAxisDirection } from "./unitAxisDirection";
 
 describe("unitAxisDirection", () => {

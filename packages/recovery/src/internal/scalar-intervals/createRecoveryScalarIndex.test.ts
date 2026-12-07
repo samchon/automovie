@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createRecoveryScalarIndex } from "./createRecoveryScalarIndex";
 
 const triangles: readonly (readonly [number, number, number])[] = [[0, 1, 2], [3, 4, 5]];

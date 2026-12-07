@@ -1,6 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareStandingLegGoal } from "./prepareStandingLegGoal";
 

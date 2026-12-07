@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieActionSynthesizer,
   IAutoMovieEnginePerformShotActionPlan,
@@ -5,7 +7,6 @@ import type {
   IAutoMoviePerformShotLaunchJob,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { compilePerformShotLaunches } from "./compilePerformShotLaunches";
 import type { IShotSynthesisTable } from "./IShotSynthesisTable";

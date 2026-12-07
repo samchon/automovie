@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { segmentsMeet } from "./segmentsMeet";
 
 const p = (x: number, z: number) => ({ x, y: 0, z });

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IAutoMoviePhysicalShapeSphere, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { isOnHumanGroupSurface } from "./isOnHumanGroupSurface";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;

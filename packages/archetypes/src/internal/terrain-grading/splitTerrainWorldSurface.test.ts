@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieHeightRule, IAutoMovieVector3, IAutoMovieWorldSurface } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { splitTerrainWorldSurface } from "./splitTerrainWorldSurface";
 
 const v = (x: number, z: number): IAutoMovieVector3 => ({ x, y: 0, z });

@@ -1,8 +1,8 @@
+import assert from "node:assert/strict";
+import { throwsError } from "@automovie/config";
 import type { IAutoMovieTessellateParametricAtlas64 as Atlas } from "@automovie/interface";
+import { describe, test } from "vitest";
 
-import { TestValidator } from "../../../../../../test/src/support/TestValidator";
-import { throwsError } from "../../../../../../test/src/support/throwsError";
-import { describe, test } from "../../../../../../test/src/support/unit";
 import { phase as canonicalPhase } from "../engineCanonicalBoundary64/phase";
 import { tessellateParametricAtlas64 } from "./tessellateParametricAtlas64";
 
@@ -69,20 +69,20 @@ describe("tessellateParametricAtlas64", () => {
   const left = make("left", 0, 1, 1, 0, 1);
   const right = make("right", 1000, 1, 2, 500, 3);
   for (const cap of [0, -1])
-    TestValidator.predicate(
-      `a real patch refuses out-of-domain vertex cap ${cap}`,
+    assert.ok(
       throwsError(() => atlas([left], cap)),
+      `a real patch refuses out-of-domain vertex cap ${cap}`,
     );
-  TestValidator.equals(
-    "an exactly sufficient strict vertex cap admits the same patch",
+  assert.deepEqual(
     atlas([left], 4).mesh,
     atlas([left]).mesh,
+    "an exactly sufficient strict vertex cap admits the same patch",
   );
   const joined = atlas([left, right]);
-  TestValidator.equals(
-    "adjacent chart sizes",
+  assert.deepEqual(
     [joined.retainedPatches, joined.counts.vertices, joined.counts.triangles],
     [["left", "right"], 12, 9],
+    "adjacent chart sizes",
   );
   const seam = new Map<number, { id: number; normalX: number }[]>();
   for (let vertex = 0; vertex < joined.counts.vertices; vertex++) {
@@ -96,18 +96,18 @@ describe("tessellateParametricAtlas64", () => {
     });
     seam.set(y, samples);
   }
-  TestValidator.equals(
-    "three common positions on the shared seam",
+  assert.deepEqual(
     [...seam.keys()].sort((a: number, b: number): number => a - b),
     [0, 0.5, 1],
+    "three common positions on the shared seam",
   );
   for (const pair of seam.values())
-    TestValidator.predicate(
-      "shared identities preserve separate normal fans",
+    assert.ok(
       pair.length === 2 &&
         pair[0]!.id === pair[1]!.id &&
         pair[0]!.normalX === 0 &&
         Math.abs(pair[1]!.normalX + 1 / Math.sqrt(5)) < 1e-15,
+      "shared identities preserve separate normal fans",
     );
 
   const leftOwner = left.edges[1]!;
@@ -139,17 +139,16 @@ describe("tessellateParametricAtlas64", () => {
     },
   );
   const warpedMesh = atlas([left, warped]);
-  TestValidator.equals(
-    "finite nonlinear map keeps both chart grids",
+  assert.deepEqual(
     [
       warpedMesh.retainedPatches,
       warpedMesh.counts.vertices,
       warpedMesh.counts.triangles,
     ],
     [["left", "right"], 12, 9],
+    "finite nonlinear map keeps both chart grids",
   );
-  TestValidator.predicate(
-    "nonlinear finest prescribed seam is shared",
+  assert.ok(
     [0, 0.375, 1].every((y) => {
       const ids: number[] = [];
       for (let vertex = 0; vertex < warpedMesh.counts.vertices; vertex++)
@@ -160,6 +159,7 @@ describe("tessellateParametricAtlas64", () => {
           ids.push(warpedMesh.mesh.physicalVertices!.vertices[vertex]!);
       return ids.length === 2 && ids[0] === ids[1];
     }),
+    "nonlinear finest prescribed seam is shared",
   );
   const reversed: Atlas.IPatch = {
     ...right,
@@ -176,21 +176,21 @@ describe("tessellateParametricAtlas64", () => {
     ],
   };
   const reversedMesh = atlas([left, reversed]);
-  TestValidator.equals(
-    "reversed restrictions retain both occurrences",
+  assert.deepEqual(
     [
       reversedMesh.retainedPatches,
       reversedMesh.counts.vertices,
       reversedMesh.counts.triangles,
     ],
     [["left", "right"], 12, 9],
+    "reversed restrictions retain both occurrences",
   );
   const reversedNormalZ: number = -0.89;
-  TestValidator.predicate(
-    "reversed chart reverses its normal fan",
+  assert.ok(
     reversedMesh.mesh.normals!.some(
       (value, index) => index % 3 === 2 && value < reversedNormalZ,
     ),
+    "reversed chart reverses its normal fan",
   );
 
   const finiteConflict = changeEdge(left, 1, {
@@ -202,20 +202,20 @@ describe("tessellateParametricAtlas64", () => {
     },
   });
   const refused = atlas([finiteConflict, right]);
-  TestValidator.equals(
-    "finite identity conflict omits both incident charts",
+  assert.deepEqual(
     [
       refused.retainedPatches.length,
       refused.counts.omittedPatches,
       refused.counts.vertices,
     ],
     [0, 2, 0],
+    "finite identity conflict omits both incident charts",
   );
-  TestValidator.predicate(
-    "finite conflict diagnostic",
+  assert.ok(
     refused.diagnostics.some((message) =>
       message.includes("Inconsistent canonical point"),
     ),
+    "finite conflict diagnostic",
   );
 
   const badInverse = changeEdge(left, 1, {
@@ -226,8 +226,7 @@ describe("tessellateParametricAtlas64", () => {
     [badInverse, "Boundary inverse leaves its local restriction"],
   ] as const) {
     const result = atlas([invalid, right]);
-    TestValidator.equals(
-      "only the invalid boundary callback loses its chart",
+    assert.deepEqual(
       [
         result.retainedPatches,
         result.counts.vertices,
@@ -235,12 +234,13 @@ describe("tessellateParametricAtlas64", () => {
         result.counts.omittedPatches,
       ],
       [["right"], 6, 4, 1],
+      "only the invalid boundary callback loses its chart",
     );
-    TestValidator.predicate(
-      "located callback refusal",
+    assert.ok(
       result.diagnostics.some(
         (message) => message.startsWith("left:") && message.includes(reason),
       ),
+      "located callback refusal",
     );
   }
   const coarse = { ...right, stepsV: 1 };
@@ -253,19 +253,19 @@ describe("tessellateParametricAtlas64", () => {
     localize: (phase) => phase.value,
   });
   const fineFailure = atlas([fineOwner, coarse], 12);
-  TestValidator.equals(
-    "rejected phase owner consumes no neighbor budget",
+  assert.deepEqual(
     [
       fineFailure.retainedPatches,
       fineFailure.counts.vertices,
       fineFailure.counts.triangles,
     ],
     [["right"], 4, 2],
+    "rejected phase owner consumes no neighbor budget",
   );
-  TestValidator.equals(
-    "coarse mesh matches its exact independent budget",
+  assert.deepEqual(
     fineFailure.mesh,
     atlas([coarse], 12).mesh,
+    "coarse mesh matches its exact independent budget",
   );
 
   const brokenPhase = changeEdge(right, 3, {
@@ -275,8 +275,7 @@ describe("tessellateParametricAtlas64", () => {
     localize: (phase) => phase.value,
   });
   const plan = atlas([left, brokenPhase]);
-  TestValidator.equals(
-    "bad phase controls leave no shared sample requests",
+  assert.deepEqual(
     [
       plan.retainedPatches,
       plan.counts.vertices,
@@ -284,21 +283,21 @@ describe("tessellateParametricAtlas64", () => {
       plan.counts.omittedPatches,
     ],
     [["left"], 4, 2, 1],
+    "bad phase controls leave no shared sample requests",
   );
-  TestValidator.predicate(
-    "located phase request refusal",
+  assert.ok(
     plan.diagnostics.some(
       (message) =>
         message.startsWith("right:") &&
         message.includes("Invalid canonical dyadic phase key"),
     ),
+    "located phase request refusal",
   );
 
   let evaluated = false;
   const failing = make("fails", 0, 2, 2);
   const healthy = make("healthy", 2000, 2, 2);
-  TestValidator.predicate(
-    "zero lattice count refuses before evaluation",
+  assert.ok(
     throwsError(
       () =>
         atlas([
@@ -313,16 +312,17 @@ describe("tessellateParametricAtlas64", () => {
         ]),
       "lattice counts in [1,128]",
     ) && !evaluated,
+    "zero lattice count refuses before evaluation",
   );
   const healthyOnly = atlas([healthy], 21);
-  TestValidator.equals(
-    "tight budget admits an independent plane",
+  assert.deepEqual(
     [
       healthyOnly.retainedPatches,
       healthyOnly.counts.vertices,
       healthyOnly.counts.triangles,
     ],
     [["healthy"], 9, 8],
+    "tight budget admits an independent plane",
   );
   const failedEvaluations: Atlas.IPatch["evaluate"][] = [
     (u, v) => {
@@ -332,13 +332,12 @@ describe("tessellateParametricAtlas64", () => {
   ];
   for (const evaluate of failedEvaluations) {
     const result = atlas([{ ...failing, evaluate }, healthy], 21);
-    TestValidator.equals(
-      "rollback retains the identical independent mesh",
+    assert.deepEqual(
       result.mesh,
       healthyOnly.mesh,
+      "rollback retains the identical independent mesh",
     );
-    TestValidator.equals(
-      "releases budget and all candidate work counters",
+    assert.deepEqual(
       [
         result.retainedPatches,
         result.counts.vertices,
@@ -347,6 +346,7 @@ describe("tessellateParametricAtlas64", () => {
         result.counts.singularNormals,
       ],
       [["healthy"], 9, 8, 1, 0],
+      "releases budget and all candidate work counters",
     );
   }
   const coincident = atlas([
@@ -359,8 +359,7 @@ describe("tessellateParametricAtlas64", () => {
       })),
     },
   ]);
-  TestValidator.equals(
-    "finite zero-area work retains telemetry",
+  assert.deepEqual(
     [
       coincident.counts.vertices,
       coincident.counts.triangles,
@@ -369,6 +368,7 @@ describe("tessellateParametricAtlas64", () => {
       coincident.counts.omittedPatches,
     ],
     [9, 0, 8, 9, 1],
+    "finite zero-area work retains telemetry",
   );
   });
 });

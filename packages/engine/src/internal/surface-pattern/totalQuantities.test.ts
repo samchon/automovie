@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMoviePatternPlacement,
   IAutoMoviePatternZoneQuantities,
   IAutoMovieSurfacePattern,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { totalQuantities } from "./totalQuantities";
 

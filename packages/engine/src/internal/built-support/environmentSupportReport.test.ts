@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieGeometry,
   IAutoMovieModel,
@@ -7,8 +9,7 @@ import type {
   IAutoMovieStageSetPiece,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { outwardBoxMesh } from "../../../../../test/src/support/engine/outwardBoxMesh";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { outwardBoxMesh } from "../test/engine/outwardBoxMesh";
 import { compose } from "../matrix/matrix4/compose";
 import { transformPoint } from "../matrix/matrix4/transformPoint";
 import { identity } from "../rotation/quaternion/identity";

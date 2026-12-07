@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoudnessMeter } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { ILoudnessMeterState } from "./ILoudnessMeterState";
 import { createLoudnessMeterState } from "./createLoudnessMeterState";
 import { measureLoudnessState } from "./measureLoudnessState";

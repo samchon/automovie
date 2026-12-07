@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidMeshPlan } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
 import { insertSolidMeshPointsSide } from "./insertSolidMeshPointsSide";

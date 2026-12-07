@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { solveMotionTransferQuartic } from "./solveMotionTransferQuartic";
 
 function near(actual: readonly number[], expected: readonly number[], tolerance: number = 1e-10): void {

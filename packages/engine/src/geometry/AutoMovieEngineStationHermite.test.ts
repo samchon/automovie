@@ -1,10 +1,11 @@
-import { AutoMovieEngineStationHermite as Hermite } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineStationHermite as Hermite } from "../index";
 import type {
   IAutoMovieLoftSectionFrame,
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 
 describe("station Hermite interpolation", () => {
   test("selects exact endpoint values or slope and omits curvature in cubic mode", () => {

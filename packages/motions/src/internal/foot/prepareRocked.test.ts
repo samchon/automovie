@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareRocked } from "./prepareRocked";
 
 const stops = { start: 0, peak: 1, fall: 2, end: 3 };

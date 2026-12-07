@@ -1,6 +1,7 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createHammerThrowArchetype } from "./createHammerThrowArchetype";
 
 /** World Athletics Technical Rules 36.6 and 36.8: the length from the handle's inside, the head's diameter band, metres; admission mass, kilograms. */

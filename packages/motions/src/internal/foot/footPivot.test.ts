@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, describe, test } from "node:test";
+import { beforeAll, describe, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
@@ -38,7 +38,7 @@ let context: IAutoMovieMotionHumanActionContext;
 let phases: ReturnType<typeof AutoMovieMotionHumanPhases.sequence>;
 let leg: (posture: IAutoMovieMotionHumanPosture, side: AutoMovieHumanSide) => IFootFrame;
 let ball: (goal: IFootFrame, side: AutoMovieHumanSide) => IAutoMovieVector3;
-before(async () => {
+beforeAll(async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   context = motionActionContext(body, {});
   phases = AutoMovieMotionHumanPhases.sequence(context, {

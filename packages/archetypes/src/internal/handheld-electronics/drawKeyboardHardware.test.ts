@@ -1,5 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
 
 /** ISO and ANSI key pitch, 19.05 mm, and the 10 mm field margin. */

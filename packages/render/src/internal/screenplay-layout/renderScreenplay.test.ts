@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieScript, IAutoMovieScriptNode } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { renderScreenplay } from "./renderScreenplay";
 
 const base = { temporal: null, interactsWith: [] };

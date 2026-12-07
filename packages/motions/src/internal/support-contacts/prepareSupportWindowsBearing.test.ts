@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
 
 test("names the performer and the region for a self-support", () => {

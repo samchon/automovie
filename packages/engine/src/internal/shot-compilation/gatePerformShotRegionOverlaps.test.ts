@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieActionCall,
   IAutoMovieActionSynthesizer,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieMotion,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gatePerformShotRegionOverlaps } from "./gatePerformShotRegionOverlaps";
 
 // A clip authoring `joints` and, when asked, a root displacement.

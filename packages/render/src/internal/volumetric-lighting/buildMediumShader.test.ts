@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMedium } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
 import { buildMediumShader } from "./buildMediumShader";
 import type { IMediumLight } from "./IMediumLight";

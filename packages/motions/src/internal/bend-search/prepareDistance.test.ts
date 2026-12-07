@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareDistance } from "./prepareDistance";
 
 test("measures the circular distance from the neutral to the nearer of the interval and its alternate", () => {

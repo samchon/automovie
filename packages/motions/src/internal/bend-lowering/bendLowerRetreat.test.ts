@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { bendLowerRetreat } from "./bendLowerRetreat";
 
 const body = { measure: { thigh: 0.43, shank: 0.43 } } as IAutoMovieMotionHumanBody;

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { irregularRockForm } from "./irregularRockForm";
 
 const SEED: string = "8b3702c591f41a6d";

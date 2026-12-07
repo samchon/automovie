@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
@@ -9,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IHumanArmClosedFormLimb } from "./IHumanArmClosedFormLimb";
 import type { IHumanArmClosedFormPose } from "./IHumanArmClosedFormPose";
 import { prepareHumanArmClosedForm } from "./prepareHumanArmClosedForm";

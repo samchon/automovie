@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieEnginePerformShotGateContext, IAutoMovieScript } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gatePerformShotScript } from "./gatePerformShotScript";
 
 function run(ids: string[], beat: string) {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieConicHermite } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { jet } from "../engineConicHermite/jet";
 import { create } from "../engineConicHermite/create";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";

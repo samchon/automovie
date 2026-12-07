@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { placeOnOvalCourse } from "./placeOnOvalCourse";
 
 test("places both straight joins and wraps signed distances at the turn apex", (): void => {

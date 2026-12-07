@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieBeatEndState,
   IAutoMovieBlocking,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieStagedSetSuccess,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { blockBeat } from "./blockBeat";
 
 const script = { beats: [{ id: "hold" }] } as unknown as IAutoMovieScript;

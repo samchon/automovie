@@ -1,12 +1,12 @@
+import { nclose, throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   AutoMovieEngineConvexFracture,
   AutoMovieEngineGeometry,
-} from "@automovie/engine";
+} from "../index";
 import type { IAutoMovieMeshTopology, IAutoMovieVector3 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("AutoMovieEngineConvexFracture partitions authored convex bodies into closed cells with conserved measure", (): void => {
   function check(

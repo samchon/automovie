@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareBlendJoints } from "./prepareBlendJoints";
 
 const posture: IAutoMovieMotionHumanPosture = {

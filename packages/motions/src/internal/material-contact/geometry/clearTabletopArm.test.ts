@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import type { ITabletopArm } from "./ITabletopArm";
 import { clearTabletopArm } from "./clearTabletopArm";

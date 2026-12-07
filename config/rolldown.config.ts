@@ -6,7 +6,7 @@ import { globSync } from "tinyglobby";
 // layout so each CommonJS file emitted by ttsc has a matching native ESM file.
 export default {
   input: globSync("./src/**/*.{ts,tsx}", {
-    ignore: ["src/**/*.test.{ts,tsx}"],
+    ignore: ["src/**/*.test.{ts,tsx}", "src/internal/test/**"],
   }),
   external: (id: string): boolean => !id.startsWith(".") && !path.isAbsolute(id),
   output: {

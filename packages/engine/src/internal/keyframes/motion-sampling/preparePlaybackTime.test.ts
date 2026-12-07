@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieMotionLoop,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareNormalizeClipTime } from "../normalizeClipTime";
 import { preparePlaybackTime } from "./preparePlaybackTime";
 import { prepareReadMotion } from "./prepareReadMotion";

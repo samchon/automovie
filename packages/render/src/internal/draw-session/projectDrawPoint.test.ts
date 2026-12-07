@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { projectDrawPoint } from "./projectDrawPoint";
 
 // fov 90 and aspect 1: a point at depth d maps x / d onto the device x axis.

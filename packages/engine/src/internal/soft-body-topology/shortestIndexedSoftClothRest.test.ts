@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieIndexedSoftCloth } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { shortestIndexedSoftClothRest } from "./shortestIndexedSoftClothRest";
 
 describe("shortestIndexedSoftClothRest", () => {

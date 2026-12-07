@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { HUMAN_BODY_FIT_PRICE } from "./HUMAN_BODY_FIT_PRICE";
 import type { IHumanBodyFitMeritProps } from "./IHumanBodyFitMeritProps";
 import type { IHumanFitBalanceRider } from "./balance/IHumanFitBalanceRider";

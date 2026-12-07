@@ -1,9 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import {
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePerformance,
   AutoMovieEngineShot,
   AutoMovieEngineTransform,
-} from "@automovie/engine";
+} from "../index";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieActionCall,
@@ -17,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../test/src/support/unit";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UNROTATED: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

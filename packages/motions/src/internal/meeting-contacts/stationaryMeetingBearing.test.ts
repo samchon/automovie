@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionHumanPreparedRoot } from "@automovie/interface";
 
-import { preparedCurve } from "../../../../../test/src/support/motions/preparedCurve";
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { preparedCurve } from "../test/motions/preparedCurve";
+import { preparedMotion } from "../test/motions/preparedMotion";
 
 import { stationaryMeetingBearing } from "./stationaryMeetingBearing";
 

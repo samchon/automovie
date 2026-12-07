@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { indexedSoftBodyEdges } from "./indexedSoftBodyEdges";
 
 test("binds each indexed edge once, at its first vertex, by its order", () => {

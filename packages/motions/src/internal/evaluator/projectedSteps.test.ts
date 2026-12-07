@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieMotionHumanChannel } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IRead } from "./IRead";
 import type { IStep } from "./IStep";
 import { projectedSteps } from "./projectedSteps";

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { encodeUtf8Bytes } from "./encodeUtf8Bytes";
 
 void test("encodes all four byte widths in the original string order", () => {

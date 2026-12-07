@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { preparePhysicalPrincipalInertia } from "./preparePhysicalPrincipalInertia";
 
 const H: number = Math.SQRT1_2;

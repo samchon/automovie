@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieIrradianceProbe,
   IAutoMovieIrradianceVolume,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createFilmProbeTexture } from "./createFilmProbeTexture";
 
 /** Probe `p`'s coefficient `c` is `100 * p + c`, so every texel names its source. */

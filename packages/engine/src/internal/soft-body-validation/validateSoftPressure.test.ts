@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { validateSoftPressure } from "./validateSoftPressure";
 
 function sink(): { out: IAutoMovieViolationAppendSink; pushed: unknown[][] } {

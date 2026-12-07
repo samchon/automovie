@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readVideoFrameRate } from "./readVideoFrameRate";
 
 void test("keeps integer, decimal and NTSC inputs on their own rational clocks", () => {

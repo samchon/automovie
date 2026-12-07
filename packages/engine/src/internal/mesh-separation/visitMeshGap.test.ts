@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IMeshGapBest } from "./IMeshGapBest";
 import type { IMeshGapTriangle } from "./IMeshGapTriangle";
 import { visitMeshGap } from "./visitMeshGap";

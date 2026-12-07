@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { surfaceCarrier } from "./surfaceCarrier";
 
 const affordance = (value: object): IAutoMovieAffordance => value as IAutoMovieAffordance;

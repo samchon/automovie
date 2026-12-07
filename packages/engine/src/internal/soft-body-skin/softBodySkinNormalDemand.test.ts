@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieSoftSkin,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { HIPS_BONE_INDEX } from "../skeleton-bones/HIPS_BONE_INDEX";
 import { prepareProjectSoftBodySkin } from "./prepareProjectSoftBodySkin";
 import { prepareSoftBodySkinTargets } from "./prepareSoftBodySkinTargets";

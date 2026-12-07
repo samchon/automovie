@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createPoolEdgeArchetype } from "./createPoolEdgeArchetype";
 
 /** World Aquatics FR 2.3-2.7: the wall 0.3 m above the water, the pool 1.35 m deep, rest ledges 1.2 m down and 0.1 to 0.15 m wide, the platform 0.5 to 0.75 m above the water, 0.5 m square, sloping at most 10 degrees, backstroke grips 0.3 to 0.6 m above the water. */

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBalance,
 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IClock } from "./IClock";

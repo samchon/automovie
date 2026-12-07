@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareTurned } from "./prepareTurned";
 
 test("blends the swivel on its shortest arc, including across the wrap", () => {

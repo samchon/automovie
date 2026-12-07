@@ -2427,7 +2427,7 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
       archetypes: fromRoot("./packages/archetypes/src/index.ts"), THREE: fromRunner("three"),
     };
     if (workload === "instanced-tracks") {
-      const fixtureModule = benchmark("../../support/human/createHumanPolygonFixture.ts") as {
+      const fixtureModule = fromRoot("./packages/render/src/internal/test/human/createHumanPolygonFixture.ts") as {
         createHumanPolygonFixture: () => PolygonFixtureSkeleton;
       };
       return {
@@ -2453,7 +2453,7 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
           ): IAutoMovieHumanCanonicalBody.IBody;
         };
       };
-      const peopleModule = benchmark("../../support/people/MOTION_HUMAN_PEOPLE.ts") as {
+      const peopleModule = benchmark("../../internal/people/MOTION_HUMAN_PEOPLE.ts") as {
         MOTION_HUMAN_PEOPLE: Record<string, { params: IAutoMovieHumanParameters; mass: number }>;
       };
       let HumanPerformanceState: IPackedDisplaySource["HumanPerformanceState"];

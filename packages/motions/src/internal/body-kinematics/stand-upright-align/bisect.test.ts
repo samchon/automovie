@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { bisect } from "./bisect";
 
 test("finds the bracketed crossing of a monotone residual within the range's resolution", () => {

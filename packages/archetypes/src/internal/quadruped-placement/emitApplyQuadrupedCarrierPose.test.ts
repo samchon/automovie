@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieModelPart,
   IAutoMovieTransform,
@@ -7,7 +9,6 @@ import type {
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { emitApplyQuadrupedCarrierPose } from "./emitApplyQuadrupedCarrierPose";
 import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
 import { prepareQuadrupedFrames } from "./prepareQuadrupedFrames";

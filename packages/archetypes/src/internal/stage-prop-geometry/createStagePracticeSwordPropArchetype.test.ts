@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createStagePracticeSwordPropArchetype } from "./createStagePracticeSwordPropArchetype";
 
 test("binds the shinai 3 mm proud of the shaft from 74% to 77% and cuts with the last 23%", (): void => {

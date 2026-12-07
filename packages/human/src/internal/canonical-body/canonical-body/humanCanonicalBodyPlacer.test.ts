@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieHumanCanonicalBody, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
 
-import { F_SMALL } from "../../../../../../test/src/support/people/F_SMALL";
-import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { F_SMALL } from "../../test/people/F_SMALL";
+import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanCanonicalBodyPlace } from "./humanCanonicalBodyPlace";
 import { humanCanonicalBodyPlacer } from "./humanCanonicalBodyPlacer";
 import { humanCanonicalBodyPrepare } from "./humanCanonicalBodyPrepare";

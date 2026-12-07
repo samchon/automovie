@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { LEFT_ARM } from "./LEFT_ARM";
 import { LEFT_LEG } from "./LEFT_LEG";
 import type { Target } from "./Target";

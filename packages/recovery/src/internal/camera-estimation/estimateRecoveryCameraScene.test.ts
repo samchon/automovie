@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryCameraSceneEstimate,
   IAutoMovieRecoveryCameraSceneInput,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
-import { createRecoverySceneInput } from "../../../../../test/src/support/recovery/createRecoverySceneInput";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecoverySceneInput } from "../test/recovery/createRecoverySceneInput";
 import { estimateRecoveryCameraScene } from "./estimateRecoveryCameraScene";
 
 describe("estimateRecoveryCameraScene", (): void => {

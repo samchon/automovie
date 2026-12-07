@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 import { ESCALATOR_LANDING } from "./ESCALATOR_LANDING";
 import { createEscalatorArchetype } from "./createEscalatorArchetype";

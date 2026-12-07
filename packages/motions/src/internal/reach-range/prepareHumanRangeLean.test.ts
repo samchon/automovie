@@ -1,9 +1,7 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import {
-  throwsError,
-} from "../../../../../test/src/support/throwsError";
+import { nclose, throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { HUMAN_RANGE_LEVEL_NAMES } from "../seeded-variation/HUMAN_RANGE_LEVEL_NAMES";
 import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";
 import { prepareHumanRangeLean } from "./prepareHumanRangeLean";

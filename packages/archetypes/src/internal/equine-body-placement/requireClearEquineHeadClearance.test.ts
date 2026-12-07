@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IEquineHeadClearanceSegment } from "./IEquineHeadClearanceSegment";
 import { requireClearEquineHeadClearance } from "./requireClearEquineHeadClearance";
 

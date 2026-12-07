@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieExpression,
@@ -7,7 +9,6 @@ import type {
   IAutoMovieMotion,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { layerClips } from "./layerClips";
 
 const SMILE: IAutoMovieExpression = { preset: "happy", intensity: 1, blendshapes: null };

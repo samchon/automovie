@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieEnginePerformShotGateContext, IAutoMoviePerformShotFrameJob } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gatePerformShotFrameOverlaps } from "./gatePerformShotFrameOverlaps";
 
 function check(spans: [number, number | "auto"][]): [unknown, unknown, string][] {

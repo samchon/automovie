@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieSweep,
   IAutoMovieSweepFrame,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preserveSweepVolume } from "./preserveSweepVolume";
 
 /** A frame along z at height `z`, its plane level. */

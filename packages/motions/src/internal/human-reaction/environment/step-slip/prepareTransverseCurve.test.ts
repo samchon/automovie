@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionTrajectoryInterval,
@@ -7,7 +9,6 @@ import type {
 import { prepareTransverseCurve } from "./prepareTransverseCurve";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
-import { assert, test } from "../../../../../../../test/src/support/unit";
 
 /** Knots every half second. */
 const STEP: number = 0.5;

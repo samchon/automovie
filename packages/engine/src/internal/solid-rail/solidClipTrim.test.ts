@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieResult, IAutoMovieSolidBody, IAutoMovieSolidClip, IAutoMovieSolidCycle, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { ConstructionBlendFixture as Fixture } from "../../../../../test/src/support/engine/construction/ConstructionBlendFixture";
+import { ConstructionBlendFixture as Fixture } from "../test/engine/construction/ConstructionBlendFixture";
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidClipRail } from "./solidClipRail";
 import { solidClipTrim } from "./solidClipTrim";
 

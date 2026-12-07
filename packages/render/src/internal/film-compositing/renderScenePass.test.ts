@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieToneMapping,
   IAutoMovieSceneEnvironment,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createScenePassRendererDouble } from "../../../../../test/src/support/render/createScenePassRendererDouble";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createScenePassRendererDouble } from "../test/render/createScenePassRendererDouble";
 import type { IAutoMovieRenderScenePassRenderer } from "../../scene/IAutoMovieRenderScenePassRenderer";
 import { renderScenePass } from "./renderScenePass";
 

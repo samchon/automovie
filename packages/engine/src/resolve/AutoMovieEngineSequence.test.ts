@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieTrack } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
-import { clip } from "../../../../test/src/support/engine/clip";
-import { verifyFiniteClipSampling } from "../../../../test/src/support/engine/verifyFiniteClipSampling";
+import { clip } from "../internal/test/engine/clip";
+import { verifyFiniteClipSampling } from "../internal/test/engine/verifyFiniteClipSampling";
 import { AutoMovieEngineSequence as Sequence } from "../index";
 
 describe("AutoMovieEngineSequence", () => {

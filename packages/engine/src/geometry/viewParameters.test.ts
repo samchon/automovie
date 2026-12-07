@@ -1,15 +1,12 @@
-import { AutoMovieEngineViewParameter } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { throwsError } from "@automovie/config";
+import { AutoMovieEngineViewParameter } from "../index";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/support/throwsError";
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../test/src/support/unit.ts";
 
 describe("view parameters", () => {
   test("converts root phases in both directions and owns derivatives at the pole", (): void => {

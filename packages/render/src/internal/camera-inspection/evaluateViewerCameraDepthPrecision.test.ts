@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCamera } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { createDepthPrecisionRendererDouble as depthRenderer } from "../../../../../test/src/support/render/createDepthPrecisionRendererDouble";
+import { createDepthPrecisionRendererDouble as depthRenderer } from "../test/render/createDepthPrecisionRendererDouble";
 import { evaluateViewerCameraDepthPrecision } from "./evaluateViewerCameraDepthPrecision";
 
 type Source = Pick<IAutoMovieCamera, "id" | "near" | "far" | "depthPrecision">;

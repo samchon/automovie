@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   BoxGeometry,
   Mesh,
@@ -7,7 +9,6 @@ import {
   type Vector3,
 } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 
 test("measures the crossed side and extent from the closest extremal corner", () => {

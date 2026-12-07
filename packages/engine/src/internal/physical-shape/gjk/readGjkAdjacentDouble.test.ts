@@ -1,4 +1,5 @@
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import { readGjkAdjacentDouble } from "./readGjkAdjacentDouble";
 
 /** IEEE nextafter by the bit pattern, independent of the perturbation. */

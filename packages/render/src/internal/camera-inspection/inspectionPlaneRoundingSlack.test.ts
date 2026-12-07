@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { Plane, Vector3 } from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
 
 describe("inspectionPlaneRoundingSlack", (): void => {

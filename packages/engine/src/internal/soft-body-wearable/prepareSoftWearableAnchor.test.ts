@@ -1,7 +1,8 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { ISoftWearableActor } from "./ISoftWearableActor";
 import { prepareSoftWearableAnchor } from "./prepareSoftWearableAnchor";
 

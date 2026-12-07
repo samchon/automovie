@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { builtRouteSimplify } from "./builtRouteSimplify";
 
 test("drops a point at the exact three-dimensional distance tolerance", (): void => {

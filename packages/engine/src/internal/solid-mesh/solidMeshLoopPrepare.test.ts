@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidMesh, IAutoMovieSolidMeshLoop, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshLoopKeeps } from "./solidMeshLoopKeeps";
 import { solidMeshLoopPrepare } from "./solidMeshLoopPrepare";
 

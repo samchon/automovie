@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -13,12 +15,11 @@ import {
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanPhases,
-} from "@automovie/motions";
+} from "../../index";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { preparedCurve } from "../../../../../test/src/support/motions/preparedCurve";
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { preparedCurve } from "../test/motions/preparedCurve";
+import { preparedMotion } from "../test/motions/preparedMotion";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareReadHumanBones } from "./prepareReadHumanBones";
 import { prepareReadHumanFrame } from "./prepareReadHumanFrame";

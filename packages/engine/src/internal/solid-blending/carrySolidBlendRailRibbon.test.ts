@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieConstructionPortField, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { extendKeptSideConstructionPortBand } from "../construction-port/extendKeptSideConstructionPortBand";
 import type { ICarrySolidBlendRailAcross } from "./ICarrySolidBlendRailAcross";

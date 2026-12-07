@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -10,14 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
+import { indexHumanPerformanceView } from "../test/motions/indexHumanPerformanceView";
 
 describe("prepareHumanPerformanceCuffHandoff", () => {
   test("shares the two seam observations across four offsets on one hand", async () => {

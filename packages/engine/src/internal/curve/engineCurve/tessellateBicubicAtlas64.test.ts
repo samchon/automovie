@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { tessellateBicubicAtlas64 } from "./tessellateBicubicAtlas64";
 
 const ids: number[] = Array.from({ length: 16 }, (_: unknown, i: number): number => i);

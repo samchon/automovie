@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieQuantityFinding } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { QUANTITY_CELL_UNION_APPROXIMATION } from "./QUANTITY_CELL_UNION_APPROXIMATION";
 import { quantityFinding } from "./quantityFinding";

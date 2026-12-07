@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
@@ -8,14 +11,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { prepareHumanElbowPlace } from "./prepareHumanElbowPlace";
 import { prepareHumanElbowPole } from "./prepareHumanElbowPole";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 /*
  * An arm's elbow placed toward a pole: `motionHumanElbowPlace` puts the bend

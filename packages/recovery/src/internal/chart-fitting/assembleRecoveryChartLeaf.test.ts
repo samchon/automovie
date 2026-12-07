@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryChartBoundary,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieRecoveryChartLeafFit,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRecoveryChartBoundary } from "../chart-boundaries/createRecoveryChartBoundary";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import { assembleRecoveryChartLeaf } from "./assembleRecoveryChartLeaf";

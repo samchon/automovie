@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule, IAutoMovieModel } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { createEnvironmentProp } from "./createEnvironmentProp";
 
 const s: number = Math.SQRT1_2;

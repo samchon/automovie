@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCurveBoundary64,
   IAutoMovieCurveBoundaryEdge64,
@@ -5,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineCurveAssembly64 } from "../../../geometry/AutoMovieEngineCurveAssembly64";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { generate } from "./generate";
 
 const identity = [

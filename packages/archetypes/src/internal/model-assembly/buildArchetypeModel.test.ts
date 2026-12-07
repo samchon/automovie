@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
 import { addArchetypeBuilderPart } from "./addArchetypeBuilderPart";

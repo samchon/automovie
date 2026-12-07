@@ -8,10 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, describe, test } from "node:test";
+import { beforeAll, describe, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { point as seatedPoint } from "../seated-placement/seated/point";
 import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
@@ -20,7 +20,7 @@ import { prepareHumanSlotFrame } from "./prepareHumanSlotFrame";
 describe("prepareHumanSlotFrame", () => {
   let body: IAutoMovieMotionHumanBody;
   let base: IAutoMovieMotionHumanActionContext<object>;
-  before(async () => {
+  beforeAll(async () => {
     body = await humanFixtureBody("m-average");
     base = motionActionContext(body, {}, {
       subject: "a",

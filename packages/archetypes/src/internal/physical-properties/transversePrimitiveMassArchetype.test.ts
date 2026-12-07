@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { transversePrimitiveMassArchetype } from "./transversePrimitiveMassArchetype";
 
 test("gives a box's central moment per unit mass across two edges, (a² + b²) / 12", (): void => {

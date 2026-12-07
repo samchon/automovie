@@ -12,4 +12,4 @@ Depend at runtime only on `@automovie/interface`, with no `three` or React impor
 
 ## Verify
 
-Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/engine/src/internal/kinematics` (selecting the affected paths). [Primitive testing](../../.agents/skills/motion/primitives/testing.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
+Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/engine test <path>` from the root. [Primitive testing](../../.agents/skills/motion/primitives/testing.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

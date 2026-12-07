@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { planarPolygonRows } from "./planarPolygonRows";
 
 function holds(rows: { a: [number, number]; b: number }[], x: number, y: number): boolean {

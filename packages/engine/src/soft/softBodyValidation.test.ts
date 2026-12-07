@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   AutoMovieViolationKind,
   IAutoMovieSoftBodyDomain,
@@ -5,9 +7,8 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { softPanel } from "../../../../test/src/support/engine/softPanel";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { hasViolation } from "../internal/test/archetypes/hasViolation";
+import { softPanel } from "../internal/test/engine/softPanel";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 type Collider = IAutoMovieSoftBodyDomain["colliders"][number];

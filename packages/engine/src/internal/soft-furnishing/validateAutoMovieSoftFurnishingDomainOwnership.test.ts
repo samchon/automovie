@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieSoftFurnishing } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { validateAutoMovieSoftFurnishingDomainOwnership } from "./validateAutoMovieSoftFurnishingDomainOwnership";
 
 function drawing(id: string, domain: string): IAutoMovieSoftFurnishing {

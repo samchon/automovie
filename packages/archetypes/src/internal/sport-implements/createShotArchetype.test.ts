@@ -1,6 +1,7 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createShotArchetype } from "./createShotArchetype";
 

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { CONTACT } from "./CONTACT";
 import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
 

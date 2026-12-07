@@ -1,14 +1,15 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieMotionHumanChannelClaim,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { independentTracks } from "./independentTracks";
 
-test("independentTracks", async (t) => {
+describe("independentTracks", () => {
   function joint(
     bone: "leftLowerArm" | "rightLowerArm" | "spine",
     patch: Partial<Extract<IAutoMovieMotionHumanPreparedTrack, { type: "joint" }>> = {},
@@ -37,12 +38,12 @@ test("independentTracks", async (t) => {
   const left = overlay(["leftArm"], [joint("leftLowerArm")]);
   const right = overlay(["rightArm"], [joint("rightLowerArm")]);
 
-  await t.test("appends disjoint joint writers after the carrier, one list per overlay", () => {
+  test("appends disjoint joint writers after the carrier, one list per overlay", () => {
     const tracks = independentTracks({ holding: false, base, layers: [], overlays: [left, right] });
     assert.deepEqual(tracks, [left.part.tracks, right.part.tracks]);
   });
 
-  await t.test("refuses when nothing overlays, or a hold, layer or carrier input joins", () => {
+  test("refuses when nothing overlays, or a hold, layer or carrier input joins", () => {
     assert.equal(independentTracks({ holding: false, base, layers: [], overlays: [] }), undefined);
     assert.equal(independentTracks({ holding: true, base, layers: [], overlays: [left] }), undefined);
     assert.equal(
@@ -51,7 +52,7 @@ test("independentTracks", async (t) => {
     );
   });
 
-  await t.test("refuses overlays that share a channel, write outside their claim or hold contacts", () => {
+  test("refuses overlays that share a channel, write outside their claim or hold contacts", () => {
     assert.equal(
       independentTracks({ holding: false, base, layers: [], overlays: [left, left] }),
       undefined,
@@ -82,7 +83,7 @@ test("independentTracks", async (t) => {
     );
   });
 
-  await t.test("refuses a writer ranked before an earlier track", () => {
+  test("refuses a writer ranked before an earlier track", () => {
     // An entered joint ranks with the carrier's base, before the limbs.
     assert.equal(
       independentTracks({

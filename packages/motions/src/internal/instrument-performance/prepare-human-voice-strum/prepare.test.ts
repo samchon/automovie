@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
 import { prepare } from "./prepare";
 import type { IVoiceClock } from "./IVoiceClock";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 const GUITAR: IAutoMovieMotionHumanHand.IVoiceInstrument = {
   type: "fretted",

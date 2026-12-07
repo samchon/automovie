@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEnginePicture } from "@automovie/engine";
 import type {
   IAutoMovieCaptureCell,
@@ -9,8 +11,7 @@ import type {
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
 
-import { createCaptureMemory } from "../../../../../test/src/support/render/capture/createCaptureMemory";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createCaptureMemory } from "../test/render/capture/createCaptureMemory";
 import { parseCapturePlanRequest } from "../capture-host/parseCapturePlanRequest";
 import { planRenderCapture } from "../capture-host/planRenderCapture";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";

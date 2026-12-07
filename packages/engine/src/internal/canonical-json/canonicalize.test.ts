@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineCanonicalJsonError } from "../../text/AutoMovieEngineCanonicalJsonError";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { canonicalize } from "./canonicalize";
 
 describe("canonicalize", (): void => {

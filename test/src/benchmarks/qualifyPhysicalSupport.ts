@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PhysicalModelFixtures } from "../support/engine/PhysicalModelFixtures";
-import { motionHumanBody } from "../support/human/motionHumanBody";
+import { PhysicalModelFixtures } from "../internal/engine/PhysicalModelFixtures";
+import { motionHumanBody } from "../internal/human/motionHumanBody";
 import { preparePhysicalSupportInput } from "./preparePhysicalSupportInput";
 import { tracePhysicalSupportOnset } from "./tracePhysicalSupportOnset";
 

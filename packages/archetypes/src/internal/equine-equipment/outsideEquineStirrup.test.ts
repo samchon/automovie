@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IQuadrupedBarrelSection } from "../quadruped-anatomy/IQuadrupedBarrelSection";
 import type { IEquineStirrupSection } from "./IEquineStirrupSection";
 import { outsideEquineStirrup } from "./outsideEquineStirrup";

@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
@@ -6,10 +9,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import type { IMotionHumanPerson } from "../../../../../test/src/support/people/IMotionHumanPerson";
-import { MOTION_HUMAN_PEOPLE } from "../../../../../test/src/support/people/MOTION_HUMAN_PEOPLE";
+import type { IMotionHumanPerson } from "../test/people/IMotionHumanPerson";
+import { MOTION_HUMAN_PEOPLE } from "../test/people/MOTION_HUMAN_PEOPLE";
 import { createHumanBody } from "./createHumanBody";
 
 type Hand = NonNullable<NonNullable<IAutoMovieHumanParameters["extremities"]>["hands"]>["left"];

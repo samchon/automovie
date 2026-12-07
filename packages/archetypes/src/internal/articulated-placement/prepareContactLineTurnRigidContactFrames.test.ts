@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareContactLineTurnRigidContactFrames } from "./prepareContactLineTurnRigidContactFrames";
 
 test("keeps the original pivot through reordered signed angle reads", (): void => {

@@ -18,4 +18,4 @@ Add a new producer's stable ID to [ArchetypeRegistry](../../gallery/src/archetyp
 
 ## Verify
 
-Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/archetypes/src/<path>`. View a producer with `pnpm inspect` or `pnpm capture` from this package. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
+Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/archetypes test <path>` from the root. View a producer with `pnpm inspect` or `pnpm capture` from this package. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

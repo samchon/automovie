@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 import { prepareVehicleRideSpring } from "./prepareVehicleRideSpring";
 import { readVehicleFittedRide } from "./readVehicleFittedRide";

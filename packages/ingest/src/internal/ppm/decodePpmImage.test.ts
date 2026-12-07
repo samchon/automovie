@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMoviePpmImageDecodeOptions,
   IAutoMovieRgb8Image,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { decodePpmImage } from "./decodePpmImage";
 
 describe("decodePpmImage", (): void => {

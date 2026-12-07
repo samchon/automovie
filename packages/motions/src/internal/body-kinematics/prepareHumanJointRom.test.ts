@@ -1,14 +1,15 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { prepareHumanJointRom } from "./prepareHumanJointRom";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 /** Rounding of a range projection and its overshoot, degrees. */
 const ROUNDING: number = 1e-6;

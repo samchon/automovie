@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSoftBodyEmbedded } from "./prepareSoftBodyEmbedded";
 
 const at = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });

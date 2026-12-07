@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { criticalSiegeClearance } from "./criticalSiegeClearance";
 
 /** The critical angles of c·cos θ + s·sin θ over [first, last] in degrees. */

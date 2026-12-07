@@ -1,8 +1,9 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieEngineGeometry } from "../index";
 import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("radial field integration integrates prescribed depths and preserves normalized units through admission", (): void => {
   const integrate = AutoMovieEngineGeometry.integrateRadialField;

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -9,8 +11,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
 import { prepareSites } from "./place-human-simulation-impulses/prepareSites";

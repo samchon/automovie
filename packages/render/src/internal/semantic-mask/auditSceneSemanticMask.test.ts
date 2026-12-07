@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieSemanticKind,
   IAutoMovieScene,
@@ -6,8 +8,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { sceneFixture } from "../../../../../test/src/support/engine/sceneFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { sceneFixture } from "../test/engine/sceneFixture";
 import { auditSceneSemanticMask } from "./auditSceneSemanticMask";
 
 function entry(id: string, kind: AutoMovieSemanticKind, nodes: string[]): IAutoMovieSemanticMaskEntry {

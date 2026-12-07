@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
@@ -6,11 +8,10 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanPerformance,
-} from "@automovie/motions";
+} from "../../index";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 

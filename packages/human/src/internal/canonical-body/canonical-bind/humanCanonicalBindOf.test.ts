@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanCalibrationBone } from "@automovie/interface";
 
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/AutoMovieHumanCanonicalBind";
-import { F_AVERAGE } from "../../../../../../test/src/support/people/F_AVERAGE";
-import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { F_AVERAGE } from "../../test/people/F_AVERAGE";
+import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanBodyLawPrepareSources } from "../../body-anatomy/body-law/humanBodyLawPrepareSources";
 import { humanCanonicalBindOf } from "./humanCanonicalBindOf";
 

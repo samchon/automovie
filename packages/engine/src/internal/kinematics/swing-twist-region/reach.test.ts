@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointConstraint, IAutoMovieJointRotationFrame } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
 import { SWING_TWIST_RAYS } from "../swing-twist/SWING_TWIST_RAYS";
 import { reach } from "./reach";

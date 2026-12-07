@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { refitRayHierarchy } from "./refitRayHierarchy";

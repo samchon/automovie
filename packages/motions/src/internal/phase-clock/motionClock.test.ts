@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { motionClock } from "./motionClock";
 
 test("queries ordered instants with ordinary or prototype-like names", () => {

@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { FILM_REFINEMENT } from "../../film-tolerance/FILM_REFINEMENT";
 import { leafRangeWithin } from "./leafRangeWithin";
 import { prepareCubic } from "./prepareCubic";

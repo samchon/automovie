@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareReadPreparedComponent } from "./prepareReadPreparedComponent";
 
 test("evaluates a segment's polynomial in its own local time", () => {

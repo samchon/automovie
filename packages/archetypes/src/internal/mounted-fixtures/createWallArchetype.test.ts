@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { createWallArchetype } from "./createWallArchetype";
 
 test("puts the front surface halfway up, half a thickness out and facing +Z", (): void => {

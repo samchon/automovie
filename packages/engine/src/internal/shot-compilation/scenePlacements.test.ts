@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieCamera,
   IAutoMovieScene,
@@ -6,8 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { canonicalOriginTransform } from "../../../../../test/src/support/engine/canonicalOriginTransform";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { canonicalOriginTransform } from "../test/engine/canonicalOriginTransform";
 
 import { scenePlacements } from "./scenePlacements";
 

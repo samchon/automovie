@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { prepareAirborneOwnedInstant } from "../prepareAirborneOwnedInstant";
 import { prepareAxisAngle } from "../../rotation/quaternion";
 import { prepareAirborneMomentumDefect } from "./prepareAirborneMomentumDefect";

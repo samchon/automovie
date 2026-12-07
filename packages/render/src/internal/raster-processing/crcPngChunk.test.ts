@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { crcPngChunk } from "./crcPngChunk";
 
 test("calculates the PNG CRC-32 check value and the empty checksum", () => {

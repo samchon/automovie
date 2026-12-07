@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSurface, IAutoMovieVector3, IAutoMovieViolationCollector } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateSurfaceFootprint } from "./validateSurfaceFootprint";
 
 const xz = (points: [number, number][]): IAutoMovieVector3[] => points.map(([x, z]) => ({ x, y: 0, z }));

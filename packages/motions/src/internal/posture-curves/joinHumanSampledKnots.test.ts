@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { joinHumanSampledKnots } from "./joinHumanSampledKnots";
 import { HUMAN_SAMPLED_GAP } from "./sampling/HUMAN_SAMPLED_GAP";
 

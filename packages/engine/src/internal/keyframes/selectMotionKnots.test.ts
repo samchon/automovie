@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { selectMotionKnots } from "./selectMotionKnots";
 
 test("retains fixed knots and chooses the earliest tied split", () => {

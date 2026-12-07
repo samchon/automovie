@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareGroundImprintGrid } from "./prepareGroundImprintGrid";
 
 test("prepareGroundImprintGrid refuses outlines that cannot lower a lattice column", (): void => {

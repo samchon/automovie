@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
 import { preparePhysicalShapePairDistance } from "./preparePhysicalShapePairDistance";
 import { readPhysicalShapeWires } from "./readPhysicalShapeWires";
 

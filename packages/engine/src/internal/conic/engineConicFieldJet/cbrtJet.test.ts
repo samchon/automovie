@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { ConstructionConicFieldOracle } from "../../../../../../test/src/support/engine/construction/ConstructionConicFieldOracle";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { ConstructionConicFieldOracle } from "../../test/engine/construction/ConstructionConicFieldOracle";
 import { cbrtJet } from "./cbrtJet";
 
 function close(actual: readonly number[], expected: readonly number[], tolerance: number, label: string): void {

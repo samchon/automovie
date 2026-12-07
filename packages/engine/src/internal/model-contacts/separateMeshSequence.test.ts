@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { separateMeshSequence } from "./separateMeshSequence";
 
 // Ported from the legacy host geometry/meshSequence.test.ts.

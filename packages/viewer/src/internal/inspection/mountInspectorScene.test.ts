@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionDiagnostics,
@@ -12,15 +15,13 @@ import {
   AutoMovieViewerInspectorPlayhead,
   type IAutoMovieViewerInspectorScene,
   type IAutoMovieViewerInspectorSceneHost,
-} from "@automovie/viewer";
+} from "../../index";
 import * as THREE from "three";
 
-import { createRecordedFilmSubject } from "../../../../../test/src/support/render/createRecordedFilmSubject";
-import { filmResponseRendererFields } from "../../../../../test/src/support/viewer/filmResponseRendererFields";
-import { InspectorMountRecording } from "../../../../../test/src/support/viewer/InspectorMountRecording";
-import { nrows } from "../../../../../test/src/support/render/nrows";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecordedFilmSubject } from "../test/render/createRecordedFilmSubject";
+import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererFields";
+import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
+import { nrows } from "../test/render/nrows";
 
 import { describeInspectorPicks } from "./describeInspectorPicks";
 import { mountInspectorScene } from "./mountInspectorScene";

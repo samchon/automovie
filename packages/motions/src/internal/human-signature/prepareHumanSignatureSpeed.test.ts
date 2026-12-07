@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanSignature,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanSignatureSpeed } from "./prepareHumanSignatureSpeed";
 
 test("reads the shared neighbours of a joint speed window once and in order", () => {

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieJointPose,
   IAutoMovieKeyframe,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineMotionSampling as Sampling } from "../index";
 
 const authored: readonly IAutoMovieJointPose[][] = [

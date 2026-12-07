@@ -1,10 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineViewJointedPath,
   AutoMovieEngineViewOutline,
   AutoMovieEngineViewOutlineRead,
   AutoMovieEngineViewParameter,
   AutoMovieEngineViewSectionField,
-} from "@automovie/engine";
+} from "../index";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieResult,
@@ -14,11 +16,6 @@ import type {
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../test/src/support/unit.ts";
 
 describe("view source admission", () => {
   test("adopts finite root and angle coordinate maps and refuses reversed or unrepresentable spans", (): void => {

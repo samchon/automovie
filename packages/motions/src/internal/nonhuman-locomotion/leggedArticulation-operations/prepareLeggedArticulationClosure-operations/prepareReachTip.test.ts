@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionChain,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../../test/src/support/unit";
 
 import { prepareAdvance } from "../prepareAdvance";
 import { prepareReachTip } from "./prepareReachTip";

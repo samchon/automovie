@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieValidateFilmContinuity,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateFilmContinuity } from "./validateFilmContinuity";
 
 // A beat the validator must never resolve: touching it throws.

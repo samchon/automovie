@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineEditorial } from "@automovie/engine";
 import type {
   IAutoMovieContactReceipt,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
 
 describe("prepareFilmCollisionMotion", (): void => {

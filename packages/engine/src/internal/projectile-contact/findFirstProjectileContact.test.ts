@@ -1,3 +1,6 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMovieHit,
   IAutoMoviePhysicalShape,
@@ -9,10 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ProjectileMovingPartFixture } from "../../../../../test/src/support/engine/ProjectileMovingPartFixture";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { ProjectileMovingPartFixture } from "../test/engine/ProjectileMovingPartFixture";
 import { prepareBallisticProjectileKinematics } from "../projectile-flight/prepareBallisticProjectileKinematics";
 import { prepareProjectileContinue } from "../projectile-flight/prepareProjectileContinue";
 import { createProjectilePlaneCollider } from "./createProjectilePlaneCollider";

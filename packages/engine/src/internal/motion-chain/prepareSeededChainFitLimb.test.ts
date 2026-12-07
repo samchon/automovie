@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -15,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareSkeletonPoseResolution } from "../kinematics/forward-kinematics/prepareSkeletonPoseResolution";
 import { plantingPrepareChainConstants } from "../motion-planting/plantingPrepareChainConstants";
 import { plantingPreparePlaceChainPlant } from "../motion-planting/plantingPreparePlaceChainPlant";

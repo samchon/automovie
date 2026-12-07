@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareDisplacement } from "./prepareDisplacement";
 
 test("follows the projectile's closed form from its take-off second", () => {

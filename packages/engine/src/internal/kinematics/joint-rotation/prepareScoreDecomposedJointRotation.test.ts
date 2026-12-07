@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointAxes, IAutoMovieResolvedJointAngles } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareJointToQuaternionOnBasis } from "./prepareJointToQuaternionOnBasis";
 import { prepareScoreDecomposedJointRotation } from "./prepareScoreDecomposedJointRotation";
 

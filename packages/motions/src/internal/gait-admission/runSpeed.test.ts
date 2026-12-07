@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IRunBody } from "./IRunBody";
 import { runSpeed } from "./runSpeed";
 

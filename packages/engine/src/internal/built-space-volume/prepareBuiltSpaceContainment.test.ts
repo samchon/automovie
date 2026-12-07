@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieBuiltSpace,
   IAutoMovieSpaceShell,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { builtSpaceIsConvex } from "./builtSpaceIsConvex";
 import { builtSpaceStatesVolume } from "./builtSpaceStatesVolume";
 import { prepareBuiltSpaceContainment } from "./prepareBuiltSpaceContainment";

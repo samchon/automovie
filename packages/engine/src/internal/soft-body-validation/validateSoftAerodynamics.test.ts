@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieSoftAerodynamics,
   IAutoMovieSoftBodyDomain,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { validateSoftAerodynamics } from "./validateSoftAerodynamics";
 
 function sink(): { out: IAutoMovieViolationAppendSink; pushed: unknown[][] } {

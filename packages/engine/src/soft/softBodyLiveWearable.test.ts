@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieSoftBodyDomain } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 type Boundary = Pick<IAutoMovieSoftBodyDomain, "id" | "anchors" | "colliders">;

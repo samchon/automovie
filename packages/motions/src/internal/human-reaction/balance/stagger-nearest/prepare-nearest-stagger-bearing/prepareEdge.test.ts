@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareEdge } from "./prepareEdge";
 
 test("projects a point onto the segment and clamps it to the ends", () => {

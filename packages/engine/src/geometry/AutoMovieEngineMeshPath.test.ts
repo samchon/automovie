@@ -1,8 +1,9 @@
-import { AutoMovieEngineMeshPath } from "@automovie/engine";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieEngineMeshPath } from "../index";
 import type { AutoMovieVector3Tuple, IAutoMovieMeshPath } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("AutoMovieEngineMeshPath locates oriented section paths and computes independent polygon normals and centres", (): void => {
   function p(x: number, y: number, z: number): AutoMovieVector3Tuple {

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createHumanDialogueCues } from "./createHumanDialogueCues";
 
 test("cues each line's start, accents, phrase ends and end in time order", () => {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { liftShaftParts } from "./liftShaftParts";
 
 const SHAFT = { thickness: 0.2, width: 2.4, height: 9, openings: [], centerY: 4.5, front: 1.1, back: -1.3, material: "concrete" };

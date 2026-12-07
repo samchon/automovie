@@ -1,11 +1,12 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieLoudnessMeter,
   IAutoMovieProductionSoundPlan,
   IAutoMovieRenderedProductionSound,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
 import { masterProductionSound } from "./masterProductionSound";
 import { renderProductionSound } from "../sound-rendering/renderProductionSound";

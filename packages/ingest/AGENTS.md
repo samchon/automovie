@@ -8,4 +8,4 @@ Add each format as an `AutoMovieIngest<Format>` owner with private decoders unde
 
 ## Verify
 
-Build test inputs directly from the format specification, and run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/ingest/src`. [Testing](../../.agents/skills/development/testing/SKILL.md)
+Build test inputs directly from the format specification, and run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/ingest test <path>` from the root. [Testing](../../.agents/skills/development/testing/SKILL.md)

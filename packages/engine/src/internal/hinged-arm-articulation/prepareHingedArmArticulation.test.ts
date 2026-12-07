@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHingedArticulation, IAutoMovieHingedArmSwivel, IAutoMovieHingedChainGeometry, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { multiply } from "../rotation/quaternion/multiply";
 import { prepareHingedArmSwivel } from "../kinematics/hinged-swivel/prepareHingedArmSwivel";

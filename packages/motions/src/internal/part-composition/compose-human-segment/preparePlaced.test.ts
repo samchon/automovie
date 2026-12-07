@@ -1,17 +1,22 @@
+import assert from "node:assert/strict";
+import { beforeAll, describe, test } from "vitest";
 import type {
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
 import { preparePlaced } from "./preparePlaced";
 
-test("preparePlaced", async (t) => {
-  const body = await humanFixtureBody("m-average");
+describe("preparePlaced", () => {
+  let body!: IAutoMovieMotionHumanBody;
+  beforeAll(async () => {
+    body = await humanFixtureBody("m-average");
+  });
   const posture: IAutoMovieMotionHumanPosture = {
     root: { x: 0, y: 0.9, z: 0 },
     yaw: 0,
@@ -39,7 +44,7 @@ test("preparePlaced", async (t) => {
     };
   }
 
-  await t.test("writes each placed pose last, on the action's own clock", () => {
+  test("writes each placed pose last, on the action's own clock", () => {
     const seconds: number[] = [];
     const write = preparePlaced({ context: { body }, offset: 1 }, [
       writer((t: number, pose: IAutoMoviePose): IAutoMoviePose => {
@@ -59,14 +64,14 @@ test("preparePlaced", async (t) => {
     assert.deepEqual(shown.root, posture.root);
   });
 
-  await t.test("writes nothing without a placed pose", () => {
+  test("writes nothing without a placed pose", () => {
     assert.equal(
       preparePlaced({ context: { body }, offset: 1 }, [writer(undefined)], body),
       undefined,
     );
   });
 
-  await t.test("writes nothing on a body narrowed from the action's own", () => {
+  test("writes nothing on a body narrowed from the action's own", () => {
     const narrowed = AutoMovieMotionHumanBody.narrow(body, {
       head: {
         flexion: { minimum: -10, maximum: 10 },

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionProfile, IAutoMovieMotionProfilePendulum } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { prepareMotionPendulum } from "./prepareMotionPendulum";
 import { prepareMotionPendulumSample } from "./prepareMotionPendulumSample";

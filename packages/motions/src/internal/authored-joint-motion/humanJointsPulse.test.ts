@@ -1,11 +1,12 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { humanJointsPulse } from "./humanJointsPulse";
 import { motionClock } from "../phase-clock/motionClock";
 

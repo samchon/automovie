@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { weightOfMass } from "./weightOfMass";
 
 test("weighs a part by its volume times its relative density, one when undeclared", (): void => {

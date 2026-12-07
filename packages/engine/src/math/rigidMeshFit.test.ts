@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineMath as MathEngine,
   AutoMovieEngineQuaternion as Quaternion,
-} from "@automovie/engine";
+} from "../index";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 
 const tetrahedron = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3];
 const corners = [0, 1, 2, 3];

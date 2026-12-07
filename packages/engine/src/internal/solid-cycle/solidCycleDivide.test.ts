@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidCycleDivide } from "./solidCycleDivide";
 
 const exact = { count: 3, across: (): [number, number] => [0, 0] } as IAutoMovieSolidCycle.IExact;

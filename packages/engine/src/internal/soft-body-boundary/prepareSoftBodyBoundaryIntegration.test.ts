@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyDomain,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSoftBodyBoundaryIntegration } from "./prepareSoftBodyBoundaryIntegration";
 
 /** Two free particles one metre apart, falling under gravity. */

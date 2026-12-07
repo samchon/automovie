@@ -1,12 +1,13 @@
-import { AutoMovieEngineCurve } from "@automovie/engine";
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieEngineCurve } from "../index";
 import type {
   IAutoMovieBernsteinCurvePiece64,
   IAutoMovieCurvePrimitive64,
   IAutoMovieEvaluateBernstein64,
 } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("curve tessellation admission owns parameter seams and refuses nonrepresentable tessellation arithmetic", (): void => {
   const engine = AutoMovieEngineCurve;

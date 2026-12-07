@@ -1,5 +1,5 @@
-import { assertArchetypeSurfaces } from "../../../../../test/src/support/archetypes/assertArchetypeSurfaces";
-import { test } from "../../../../../test/src/support/unit";
+import { test } from "vitest";
+import { assertArchetypeSurfaces } from "../test/archetypes/assertArchetypeSurfaces";
 import type { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
 import { createRockArchetype } from "./createRockArchetype";
 

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryObservationChart,
   IAutoMovieRecoveryObservationChartSeed,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieRecoveryObservationTransported,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { transportRecoveryChart } from "./transportRecoveryChart";
 
 describe("transportRecoveryChart", (): void => {

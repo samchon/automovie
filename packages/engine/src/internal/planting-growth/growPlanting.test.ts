@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMoviePlantingDomain,
   IAutoMoviePlantingState,
   IAutoMoviePruningEnvelope,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { growPlanting } from "./growPlanting";
 
 /** An upright 2 m trunk of radius 0.1 with one upright child at its tip. */

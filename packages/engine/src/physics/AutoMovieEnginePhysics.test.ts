@@ -1,8 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import {
   AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics as Physics,
   type AutoMovieEnginePhysicsGjkTypes as Gjk,
-} from "@automovie/engine";
+} from "../index";
 import type {
   IAutoMoviePhysicalShapeBox,
   IAutoMoviePhysicalShapeCapsule,
@@ -13,7 +15,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../test/src/support/unit";
 
 const IDENTITY: IAutoMovieRigidTransform = pose(point());
 const H = Math.SQRT1_2;

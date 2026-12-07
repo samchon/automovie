@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePrehensionTransport } from "./preparePrehensionTransport";
 
 /** Minimum-jerk share 10u^3 - 15u^4 + 6u^5 (Flash and Hogan 1985). */

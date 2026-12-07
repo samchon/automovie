@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { unfilterPngScanlines } from "./unfilterPngScanlines";
 
 /** The rows after undoing their filters, filter bytes kept in place. */

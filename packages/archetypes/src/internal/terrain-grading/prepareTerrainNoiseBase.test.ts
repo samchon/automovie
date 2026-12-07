@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule, IAutoMovieTerrainRecipeReliefNoise, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareTerrainNoiseBase } from "./prepareTerrainNoiseBase";
 
 function context(seed: number): IAutoMovieEnvironmentModule.IContext {

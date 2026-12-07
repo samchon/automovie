@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { arrowLines } from "./arrowLines";
 
 test("draws a shaft and four head strokes a quarter back from the tip", () => {

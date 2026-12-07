@@ -1,12 +1,13 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PhysicalModelFixtures } from "../../../../../test/src/support/engine/PhysicalModelFixtures";
-import { PhysicalSupportFixtures } from "../../../../../test/src/support/engine/PhysicalSupportFixtures";
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { PhysicalModelFixtures } from "../test/engine/PhysicalModelFixtures";
+import { PhysicalSupportFixtures } from "../test/engine/PhysicalSupportFixtures";
 import { preparePhysicalContactSupportGoals } from "./preparePhysicalContactSupportGoals";
 
 const RATE = 120;

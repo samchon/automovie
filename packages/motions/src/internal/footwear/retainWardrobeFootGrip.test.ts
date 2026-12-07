@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMovieHumanDigitGoal,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { retainWardrobeFootGrip } from "./retainWardrobeFootGrip";
 
 describe("retainWardrobeFootGrip", () => {

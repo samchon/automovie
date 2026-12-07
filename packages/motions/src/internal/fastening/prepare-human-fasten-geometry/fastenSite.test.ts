@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { testAffordance } from "../../../../../../test/src/support/motions/testAffordance";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { testAffordance } from "../../test/motions/testAffordance";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { fastenSite } from "./fastenSite";

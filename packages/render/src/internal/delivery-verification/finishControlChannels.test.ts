@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEnginePicture } from "@automovie/engine";
 import type { IAutoMovieControlRecord } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createControlChannelWriter } from "./createControlChannelWriter";
 import { finishControlChannels } from "./finishControlChannels";
 import type { IControlChannelWriter } from "./IControlChannelWriter";

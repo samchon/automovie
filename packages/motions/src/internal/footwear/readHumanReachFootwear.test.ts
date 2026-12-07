@@ -1,13 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
 
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 import { readHumanReachFootwear } from "./readHumanReachFootwear";

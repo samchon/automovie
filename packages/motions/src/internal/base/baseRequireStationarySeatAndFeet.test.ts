@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { beforeAll, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { baseRequireStationarySeatAndFeet } from "./baseRequireStationarySeatAndFeet";
 
@@ -32,7 +32,7 @@ function seated(
 }
 
 let body: IAutoMovieMotionHumanBody;
-before(async (): Promise<void> => {
+beforeAll(async (): Promise<void> => {
   body = await humanFixtureBody("m-average");
 });
 

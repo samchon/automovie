@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { prepareStationHermiteWeights } from "./prepareStationHermiteWeights";
 
 /** Weighted sum of `[f_a, f'_a, f''_a, f''_b, f'_b, f_b]`. */

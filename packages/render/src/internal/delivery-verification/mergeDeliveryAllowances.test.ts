@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { mergeDeliveryAllowances } from "./mergeDeliveryAllowances";
 
 describe("mergeDeliveryAllowances", (): void => {

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieSweepFrame,
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureSweepVolume } from "./measureSweepVolume";
 
 /** A straight sweep along z of `length` metres with the given radius and scale. */

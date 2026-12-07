@@ -1,7 +1,8 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { stockCourtBall } from "../../../../../test/src/support/motions/stockCourtBall";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { stockCourtBall } from "../test/motions/stockCourtBall";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { holdsCourtBall } from "./holdsCourtBall";
 
 test("reads entry possession of a portable court ball from the held hands", async () => {

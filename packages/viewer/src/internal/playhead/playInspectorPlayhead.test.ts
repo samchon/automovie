@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { initializeInspectorPlayhead } from "./initializeInspectorPlayhead";
 import { playInspectorPlayhead } from "./playInspectorPlayhead";
 

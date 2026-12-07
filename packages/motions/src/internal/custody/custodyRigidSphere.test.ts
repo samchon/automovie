@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShapeSphere,
 } from "@automovie/interface";
 
-import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { testAffordance } from "../test/motions/testAffordance";
 import { custodyRigidSphere } from "./custodyRigidSphere";
 
 const ID = { x: 0, y: 0, z: 0, w: 1 } as const;

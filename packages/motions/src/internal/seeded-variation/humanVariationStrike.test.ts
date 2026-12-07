@@ -1,5 +1,6 @@
-import { motionVariationSource } from "../../../../../test/src/support/motions/motionVariationSource";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { motionVariationSource } from "../test/motions/motionVariationSource";
 import { HUMAN_VARIATION_CENTRE } from "./HUMAN_VARIATION_CENTRE";
 import { humanVariationStrike } from "./humanVariationStrike";
 

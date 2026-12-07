@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuiltEnvironment, IAutoMovieConnectorCarriagePlacement } from "@automovie/interface";
 
-import { builtConnectorOperationTestRuns } from "../../../../../test/src/support/engine/builtConnectorOperationTestRuns";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { builtConnectorOperationTestRuns } from "../test/engine/builtConnectorOperationTestRuns";
 
 import { connectorCarriagePlacements } from "./connectorCarriagePlacements";
 

@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
@@ -8,9 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { motionHumanBody } from "../test/human/motionHumanBody";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";

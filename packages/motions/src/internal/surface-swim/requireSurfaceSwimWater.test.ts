@@ -1,5 +1,6 @@
-import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { captureRefusal } from "../test/motions/captureRefusal";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";

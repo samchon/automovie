@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildMediumShader } from "./buildMediumShader";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 import type { IMediumLight } from "./IMediumLight";

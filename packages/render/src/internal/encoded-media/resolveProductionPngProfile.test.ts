@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineProductionSoundEvidenceRasters } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resolveProductionPngProfile } from "./resolveProductionPngProfile";
 
 describe("resolveProductionPngProfile", (): void => {

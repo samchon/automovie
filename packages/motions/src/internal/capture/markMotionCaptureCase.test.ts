@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMark,
   IAutoMovieMotionHumanMotionCaptureOverlays,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { markMotionCaptureCase } from "./markMotionCaptureCase";
 
 test("draws ordered world-space trails and targets with one legend entry per color", () => {

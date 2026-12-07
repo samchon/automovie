@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMoviePlacedContact,
   IAutoMovieQuaternion,
@@ -6,9 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { failureType } from "../../../../test/src/support/archetypes/failureType";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { failureType } from "../internal/test/archetypes/failureType";
 import { AutoMovieEngineCollision } from "../index";
 
 describe("AutoMovieEngineCollision", (): void => {

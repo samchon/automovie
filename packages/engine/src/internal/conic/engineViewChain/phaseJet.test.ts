@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { phaseJet } from "./phaseJet";
 
 // x = 2 + s + p^2 / 2 and y = 1 + s p + 3 p, as full-Hessian jets at the origin.

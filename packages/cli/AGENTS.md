@@ -14,4 +14,4 @@ Give each command a topic folder under `src/` with command types in `src/command
 
 ## Verify
 
-Run `pnpm automovie <command>` from the root. Run affected unit suites with `pnpm test` from this package and host checks under `test/src/integration/` with `pnpm test:unit`. For installer changes, verify the installed entry point and run `lint`, `evidence` and `test` in a generated project. [Testing](../../.agents/skills/development/testing/running.md)
+Run `pnpm automovie <command>` from the root. Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter automovie test <path>` from the root. Run host E2E scenarios under `test/src/integration/` with `pnpm test` from `test/` or from the root. For installer changes, verify the installed entry point and run `lint`, `evidence` and `test` in a generated project. [Testing](../../.agents/skills/development/testing/running.md)

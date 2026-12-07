@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { appendLightKeyValueFaults } from "./appendLightKeyValueFaults";
 
 function rotation(values: number[], interpolation: IAutoMovieTrack["interpolation"]): IAutoMovieTrack {

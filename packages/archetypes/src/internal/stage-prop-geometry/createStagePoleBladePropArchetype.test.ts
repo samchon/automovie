@@ -1,5 +1,6 @@
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createStagePoleBladePropArchetype } from "./createStagePoleBladePropArchetype";
 
 test("stops the shaft where the blade's first section begins and holds it there in two hands", (): void => {

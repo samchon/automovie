@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { COLLISION_DEEPEST } from "./COLLISION_DEEPEST";
 import type { IDeepestPoint } from "./IDeepestPoint";
 import { convexDeepest } from "./convexDeepest";

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { supportsRay } from "./supportsRay";
 
 function box(material: THREE.Material | THREE.Material[] = new THREE.MeshStandardMaterial()): THREE.Mesh {

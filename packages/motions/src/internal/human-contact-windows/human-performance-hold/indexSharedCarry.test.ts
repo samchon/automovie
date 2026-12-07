@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
@@ -6,8 +8,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { testAffordance } from "../../../../../../test/src/support/motions/testAffordance";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { testAffordance } from "../../test/motions/testAffordance";
 
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { indexSharedCarry } from "./indexSharedCarry";

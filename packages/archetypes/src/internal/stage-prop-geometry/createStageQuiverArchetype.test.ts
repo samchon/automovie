@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createStageQuiverArchetype } from "./createStageQuiverArchetype";
 
 test("spreads the arrows over the mouth on Vogel's spiral, each a golden angle round from the last", (): void => {

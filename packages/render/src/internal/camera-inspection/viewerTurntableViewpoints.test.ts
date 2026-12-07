@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { viewerTurntableViewpoints } from "./viewerTurntableViewpoints";
 
 function ids(viewpoints: IAutoMovieRenderViewerViewpoint[]): string[] {

@@ -1,5 +1,6 @@
-import { recoveryStereoChart as chart } from "../../../../../test/src/support/recovery/recoveryStereoChart";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
 import { factorRecoveryMapDesign } from "./factorRecoveryMapDesign";
 
 describe("factorRecoveryMapDesign", (): void => {

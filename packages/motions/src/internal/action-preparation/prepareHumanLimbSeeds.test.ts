@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { beforeAll, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import type { IHumanFitted } from "./IHumanFitted";
 import { humanLegSeedTimes } from "./humanLegSeedTimes";
 import { prepareHumanLimbSeeds } from "./prepareHumanLimbSeeds";
@@ -15,7 +15,7 @@ import { prepareHumanLimbSeeds } from "./prepareHumanLimbSeeds";
 const END: number = 2;
 
 let context: IAutoMovieMotionHumanActionContext;
-before(async (): Promise<void> => {
+beforeAll(async (): Promise<void> => {
   context = motionActionContext(await humanFixtureBody("m-average"), {});
 });
 

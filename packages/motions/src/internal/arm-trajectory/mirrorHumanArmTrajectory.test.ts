@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import type { IArm } from "./human-arm-trajectory/IArm";
 import type { IProblem } from "./human-arm-trajectory/IProblem";
 import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";

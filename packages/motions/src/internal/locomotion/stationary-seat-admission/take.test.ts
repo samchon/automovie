@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { results } from "../stationary-seat-admission-2/results";
 import type { IHandover } from "./IHandover";
 import type { IInputs } from "./IInputs";

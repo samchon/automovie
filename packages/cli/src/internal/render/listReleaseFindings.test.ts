@@ -3,7 +3,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { listReleaseFindings } from "./listReleaseFindings";

@@ -1,14 +1,15 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineMath as MathEngine,
   AutoMovieEngineShapeValidation as Validate,
-} from "@automovie/engine";
+} from "../index";
 import type {
   IAutoMovieMesh,
   IAutoMovieTetrahedralizedMesh,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 
 describe("physical vertex and edge identities", () => {
   test("keeps directed edges distinct across the safe numeric key boundary", () => {

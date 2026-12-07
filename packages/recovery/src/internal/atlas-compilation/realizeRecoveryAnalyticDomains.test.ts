@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieBicubicAtlasGeometry,
   IAutoMovieCubicBezierCurve64,
@@ -6,8 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { recoveryPrismOracle as prism } from "../../../../../test/src/support/recovery/recoveryPrismOracle";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { recoveryPrismOracle as prism } from "../test/recovery/recoveryPrismOracle";
 import { realizeRecoveryAnalyticDomains } from "./realizeRecoveryAnalyticDomains";
 
 describe("realizeRecoveryAnalyticDomains", (): void => {

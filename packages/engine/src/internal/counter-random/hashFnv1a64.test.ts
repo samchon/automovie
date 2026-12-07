@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { hashFnv1a64 } from "./hashFnv1a64";
 
 const bytes = (text: string): number[] => [...new TextEncoder().encode(text)];

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieResolveContactEvents,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { prepareResolveContactEvents } from "./prepareResolveContactEvents";
 

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEnginePicture } from "@automovie/engine";
 import type {
   AutoMovieGuidePass,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createControlChannelWriter } from "./createControlChannelWriter";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
 import { writeControlChannelFrame } from "./writeControlChannelFrame";

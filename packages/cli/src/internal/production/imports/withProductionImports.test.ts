@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 import { pathToFileURL } from "node:url";
 
+import { importProductionCheckEntry } from "#production-check-entry";
 import { withProductionImports } from "./withProductionImports";
 
 describe("withProductionImports", () => {
@@ -17,16 +18,16 @@ describe("withProductionImports", () => {
       const imports: ReadonlyMap<string, ReadonlyMap<string, string>> = new Map([
         [entry, new Map([["automovie-admitted-peer", target]])],
       ]);
-      const loaded: { value: number } = await withProductionImports(
+      const loaded = (await withProductionImports(
         root,
-        async (): Promise<{ value: number }> => import(pathToFileURL(entry).href + "?admitted"),
+        (): Promise<unknown> => importProductionCheckEntry(pathToFileURL(entry).href + "?admitted"),
         imports,
-      );
+      )) as { value: number };
       assert.equal(loaded.value, 42);
       // Once the load ends, the hook is gone and the bare name fails again.
       const second: string = path.join(root, "second.mjs");
       fs.writeFileSync(second, 'export { value } from "automovie-admitted-peer";\n');
-      await assert.rejects(import(pathToFileURL(second).href), { code: "ERR_MODULE_NOT_FOUND" });
+      await assert.rejects(importProductionCheckEntry(pathToFileURL(second).href), { code: "ERR_MODULE_NOT_FOUND" });
     });
   });
 
@@ -35,10 +36,10 @@ describe("withProductionImports", () => {
       const entry: string = path.join(root, "entry.mjs");
       fs.writeFileSync(entry, 'export { value } from "./value";\n');
       fs.writeFileSync(path.join(root, "value.ts"), "export const value: number = 7;\n");
-      const loaded: { value: number } = await withProductionImports(
+      const loaded = (await withProductionImports(
         root,
-        async (): Promise<{ value: number }> => import(pathToFileURL(entry).href),
-      );
+        (): Promise<unknown> => importProductionCheckEntry(pathToFileURL(entry).href),
+      )) as { value: number };
       assert.equal(loaded.value, 7);
     });
   });
@@ -54,7 +55,7 @@ describe("withProductionImports", () => {
       const entry: string = path.join(root, "after.mjs");
       fs.writeFileSync(entry, 'export { value } from "./value";\n');
       fs.writeFileSync(path.join(root, "value.ts"), "export const value = 1;\n");
-      await assert.rejects(import(pathToFileURL(entry).href), { code: "ERR_MODULE_NOT_FOUND" });
+      await assert.rejects(importProductionCheckEntry(pathToFileURL(entry).href), { code: "ERR_MODULE_NOT_FOUND" });
     });
   });
 });

@@ -1,6 +1,7 @@
-import type { AutoMovieEngineSparseQuadratic } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import type { AutoMovieEngineSparseQuadratic } from "../../index";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
 import { prepareSparseQuadratic } from "./prepareSparseQuadratic";
 
 describe("sparse quadratic program", () => {

@@ -10,8 +10,8 @@
     "!src/**/*.test.tsx",
     "!lib/executable",
     "!src/executable",
-    "!lib/testing",
-    "!src/testing",
+    "!lib/internal/test",
+    "!src/internal/test",
     "package.json",
     "LICENSE",
     "README.md"
@@ -29,7 +29,7 @@
     }
   },
   "scripts": {
-    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
+    "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence",
@@ -52,6 +52,7 @@
     "@automovie/interface": "workspace:^"
   },
   "devDependencies": {
+    "@automovie/archetypes": "workspace:^",
     "@automovie/config": "workspace:^",
     "@automovie/human": "workspace:^",
     "@automovie/render": "workspace:^",
@@ -70,6 +71,7 @@
     "rimraf": "catalog:utils",
     "three": "catalog:three",
     "ttsc": "catalog:samchon",
-    "typescript": "catalog:typescript"
+    "typescript": "catalog:typescript",
+    "vitest": "catalog:vite"
   }
 }

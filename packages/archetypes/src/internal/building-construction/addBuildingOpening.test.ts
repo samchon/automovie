@@ -1,9 +1,10 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineTransform } from "@automovie/engine";
 import type { IAutoMovieEnvironmentModule, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { addBuildingOpening } from "./addBuildingOpening";
 import { buildingFrame } from "./buildingFrame";
 import type { IBuildingAssembly } from "./IBuildingAssembly";

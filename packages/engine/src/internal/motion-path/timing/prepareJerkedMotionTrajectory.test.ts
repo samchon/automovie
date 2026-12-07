@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionTrajectory, IAutoMovieSpeedProfile } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IMotionTrajectoryPathLeg } from "../geometry/IMotionTrajectoryPathLeg";
 import { MotionTrajectoryFailure } from "./MotionTrajectoryFailure";
 import { prepareJerkedMotionTrajectory } from "./prepareJerkedMotionTrajectory";

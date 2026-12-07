@@ -1,8 +1,9 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanConversation, IAutoMovieMotionHumanLook } from "@automovie/interface";
 
-import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { captureRefusal } from "../test/motions/captureRefusal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GLANCE_LISTENING } from "./GLANCE_LISTENING";
 import { GLANCE_SPEAKING } from "./GLANCE_SPEAKING";

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareInstrumentStringBar } from "./prepareInstrumentStringBar";
 
-import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { testAffordance } from "../test/motions/testAffordance";
 
 function close(actual: { x: number; y: number; z: number }, expected: { x: number; y: number; z: number }): void {
   for (const axis of ["x", "y", "z"] as const)

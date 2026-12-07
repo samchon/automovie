@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { ropeSwingTrajectory } from "./ropeSwingTrajectory";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 const ANCHOR: IAutoMovieVector3 = { x: 1, y: 5, z: -2 };
 const DIRECTION: IAutoMovieVector3 = { x: 0.6, y: 0, z: 0.8 };

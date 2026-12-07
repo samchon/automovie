@@ -1,19 +1,15 @@
 # Test program
 
-`@automovie/test` owns the unit, integration, scenario, coverage and benchmark runners, cross-package test support and the no-emit type-check program. Unit suites for package code belong beside their source in each owning package. [Testing](../.agents/skills/development/testing/SKILL.md)
+`@automovie/test` owns cross-package and host E2E scenarios (`src/integration/**/test_*.ts`), benchmarks (`src/benchmarks/`), and the no-emit test type-check program (`src/features/typeCoverage.ts`, `tsconfig.json`). Package unit suites and their fixtures belong to each owning package's `src/` and `src/internal/test/`, never here. [Testing](../.agents/skills/development/testing/SKILL.md)
 
 ## Layout
 
-`unit.config.mts` discovers `*.test.{ts,tsx}` across `config/src/`, `gallery/src/`, `packages/*/src/` and `test/src/` (including `src/integration/`), excluding `test_*.test.*` and compile-only `*.types.test.*`. It discovers `website/src/` only under `--package`.
+`@automovie/test` uses no Vitest and holds no `*.test.ts` files. Put each cross-package or host E2E scenario in `src/integration/<workflow>/test_<behavior>.ts`, exporting a `test_<behavior>` function for `@nestia/e2e` (`DynamicExecutor`) and asserting with `node:assert/strict`. Keep shared E2E fixtures under `src/internal/` or beside their workflow.
 
-`src/discoverScenarioInventory.ts` discovers remaining legacy `test_*` scenarios under `packages/*/src/` and `test/src/integration/` while legacy scenario files are retired under `#4847`. CI `test-run.yml` runs only `pnpm test:unit`.
+`src/features/typeCoverage.ts` imports every workspace package entry so `pnpm test:types:watch` and `tsconfig.json` reach package sources and unit suites across the workspace. Add each new workspace package there.
 
-`src/features/typeCoverage.ts` imports every workspace package entry so `pnpm test:types:watch` reaches sources no test imports. Add each new workspace package there.
-
-Keep benchmarks in `src/benchmarks/` (run locally), sweeps in `src/sweep/` and coverage tooling in `src/coverage/`, outside test discovery.
-
-Keep shared fixtures in `src/support/`, browser-safe unit runner exports in `src/support/unit.ts`, and floating-point comparators `nclose`, `vclose` and `qclose` in `src/support/numeric/`. Maintained helpers selected in `evidence.config.ts` follow [contracts](../.agents/skills/contracts/SKILL.md).
+Keep benchmarks in `src/benchmarks/` for local runs, outside E2E scenario discovery.
 
 ## Runners
 
-`esbuild.config.mts` bundles selected legacy scenarios into `bin/<pid>/` (removed on exit) without type or lint checks. Use `pnpm test:coverage --root <path>` for coverage, with `--unit <path>` and `--include <term>` for focused input. Run `pnpm test` from this folder for `@automovie/test`'s own unit suites. [Running](../.agents/skills/development/testing/running.md)
+Run `pnpm test` from this folder or from the root to execute `src/index.ts` (`@nestia/e2e` `DynamicExecutor`) over `src/integration/**/test_*.ts`. Pass `--include <terms>` or `--exclude <terms>` to filter scenario names. Run `pnpm build` (`ttsc --noEmit`) or root `pnpm test:types:watch` to type-check the test program. [Running](../.agents/skills/development/testing/running.md)

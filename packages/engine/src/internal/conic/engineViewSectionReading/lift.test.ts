@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieConicArcField } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { lift } from "./lift";
 
 const phi: number = 0.6;

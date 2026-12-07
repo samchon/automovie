@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanAudit,
   IAutoMovieMotionHumanAuditMotion,
@@ -5,9 +7,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { auditStanceMotion } from "../../../../../test/src/support/motions/auditStanceMotion";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { auditStanceMotion } from "../test/motions/auditStanceMotion";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import { HUMAN_MOTION_AUDIT_CHECKS } from "./HUMAN_MOTION_AUDIT_CHECKS";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "./HUMAN_MOTION_AUDIT_LIMITS";

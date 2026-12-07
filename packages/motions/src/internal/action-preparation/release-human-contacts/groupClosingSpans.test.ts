@@ -1,6 +1,7 @@
-import { preparedLimbTrack } from "../../../../../../test/src/support/motions/preparedLimbTrack";
-import { preparedPostureTrack } from "../../../../../../test/src/support/motions/preparedPostureTrack";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { preparedLimbTrack } from "../../test/motions/preparedLimbTrack";
+import { preparedPostureTrack } from "../../test/motions/preparedPostureTrack";
 import { groupClosingSpans } from "./groupClosingSpans";
 
 describe("groupClosingSpans", () => {

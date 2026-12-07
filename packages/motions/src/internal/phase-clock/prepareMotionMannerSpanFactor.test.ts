@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareMotionMannerSpanFactor } from "./prepareMotionMannerSpanFactor";
 
 test("gives an explicit fixed span priority over a default hold", () => {

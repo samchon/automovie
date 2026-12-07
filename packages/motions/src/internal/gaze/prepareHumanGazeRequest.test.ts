@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { HUMAN_GAZE_SHARES } from "./HUMAN_GAZE_SHARES";
 import { HUMAN_GAZE_TIMING } from "./HUMAN_GAZE_TIMING";
 import { prepareHumanGazeRequest } from "./prepareHumanGazeRequest";

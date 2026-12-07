@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { vehicleEntities } from "../../../../../test/src/support/motions/vehicleEntities";
+import { vehicleEntities } from "../test/motions/vehicleEntities";
 
 import type { IVehicleRollGridInput } from "./vehicleRoll";
 import { prepareVehicleSlides } from "./prepareVehicleSlides";

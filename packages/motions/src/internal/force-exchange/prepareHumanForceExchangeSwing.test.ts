@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanForceExchangeSwing } from "./prepareHumanForceExchangeSwing";
 
 /** A 60 kg body, 6 kg m² about its centre, its centre 0.9 m over the fulcrum. */

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanLimits, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { rightHumanHeadPlacement } from "./rightHumanHeadPlacement";
 
 describe("rightHumanHeadPlacement", () => {

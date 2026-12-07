@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuiltBoundary } from "@automovie/interface";
 
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { citedBoundaries } from "./citedBoundaries";
 

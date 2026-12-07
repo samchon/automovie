@@ -7,7 +7,7 @@
   },
   "main": "src/index.ts",
   "scripts": {
-    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
+    "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence",
@@ -30,6 +30,8 @@
     "!lib/executable",
     "!src/capture",
     "!src/executable",
+    "!src/internal/test",
+    "!lib/internal/test",
     "package.json",
     "LICENSE"
   ],
@@ -63,7 +65,8 @@
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
     "@ttsc/evidence": "catalog:samchon",
-    "@types/node": "catalog:utils"
+    "@types/node": "catalog:utils",
+    "vitest": "catalog:vite"
   },
   "dependencies": {
     "@automovie/engine": "workspace:^",

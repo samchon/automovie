@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEnginePhysicalHullFaces } from "@automovie/engine";
 import type { IAutoMoviePhysicalShapeHull, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { reflectedHull } from "./reflectedHull";
 
 const POINTS: IAutoMovieVector3[] = [

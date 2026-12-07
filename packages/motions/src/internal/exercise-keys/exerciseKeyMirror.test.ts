@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
 import { exerciseKeyMirror } from "./exerciseKeyMirror";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 const KEY: IAutoMovieMotionHumanExerciseKey.IKey = {
   pitch: 20,

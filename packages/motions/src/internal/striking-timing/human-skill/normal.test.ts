@@ -1,8 +1,9 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineRandom } from "@automovie/engine";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 import { normal } from "./normal";
 import { prepareJitter } from "./prepareJitter";
 import { reaction } from "./reaction";

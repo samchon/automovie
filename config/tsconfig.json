@@ -18,6 +18,8 @@
   "include": ["src"],
   "exclude": [
     "../packages/*/src/**/*.test.ts",
-    "../packages/*/src/**/*.test.tsx"
+    "../packages/*/src/**/*.test.tsx",
+    "../packages/*/src/internal/test/**/*.ts",
+    "../packages/*/src/internal/test/**/*.tsx"
   ]
 }

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieHumanoidBone, IAutoMovieQuaternion, IAutoMovieSweep, IAutoMovieSweepBinding, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IPoseSweepMotionResult } from "./IPoseSweepMotionResult";
 import { poseBoundSweep } from "./poseBoundSweep";
 

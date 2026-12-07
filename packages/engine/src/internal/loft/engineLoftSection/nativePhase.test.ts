@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftViewRead, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { create as outline } from "../../curve/engineViewOutline/create";
 import { create } from "../engineLoftSectionBoundary/create";
 import { values as boundaryValues } from "../engineLoftSectionBoundary/values";

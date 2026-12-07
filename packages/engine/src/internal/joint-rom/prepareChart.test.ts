@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointConstraint, IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IReading } from "./IReading";
 import { prepareChart } from "./prepareChart";
 

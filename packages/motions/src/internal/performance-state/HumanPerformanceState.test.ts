@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { findHumanPerson } from "../action-placement/findHumanPerson";
 import { findHumanProp } from "../action-placement/findHumanProp";
 import type { IHumanPerformanceState } from "./IHumanPerformanceState";

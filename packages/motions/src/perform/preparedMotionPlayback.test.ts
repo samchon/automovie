@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -8,11 +10,10 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanStrike,
-} from "@automovie/motions";
+} from "../index";
 
-import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../test/src/support/unit";
+import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { motionActionContext } from "../internal/test/motions/motionActionContext";
 
 void test("a prepared foot strike leaves its occurrence unread during playback", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

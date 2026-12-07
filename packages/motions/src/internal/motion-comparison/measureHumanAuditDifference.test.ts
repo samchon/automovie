@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
 
-import { resolvedBones } from "../../../../../test/src/support/motions/resolvedBones";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { resolvedBones } from "../test/motions/resolvedBones";
 
 import { measureHumanAuditDifference } from "./measureHumanAuditDifference";
 

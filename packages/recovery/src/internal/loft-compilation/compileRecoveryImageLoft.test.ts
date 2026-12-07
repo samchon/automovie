@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryImageLoft,
   IAutoMovieRecoveryImageLoftBudget,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { compileRecoveryImageLoft } from "./compileRecoveryImageLoft";
 
 describe("compileRecoveryImageLoft", (): void => {

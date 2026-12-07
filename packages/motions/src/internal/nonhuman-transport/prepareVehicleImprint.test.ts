@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineEntity,
   AutoMovieEngineFilmTolerance,
@@ -6,8 +8,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { vehicleEntities } from "../../../../../test/src/support/motions/vehicleEntities";
+import { vehicleEntities } from "../test/motions/vehicleEntities";
 
 import type { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
 import { prepareVehicleImprint } from "./prepareVehicleImprint";

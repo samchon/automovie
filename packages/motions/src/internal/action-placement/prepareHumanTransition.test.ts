@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidJointAxes,
@@ -19,10 +21,9 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
+import { preparedMotion } from "../test/motions/preparedMotion";
 import { humanRig } from "../body-kinematics/humanRig";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { prepareHumanTransition } from "./prepareHumanTransition";

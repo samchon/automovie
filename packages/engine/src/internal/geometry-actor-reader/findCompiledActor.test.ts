@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCompiledShotSource } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { findCompiledActor } from "./findCompiledActor";
 
 // Only the shot id, models and nodes the search reads; every node uses model "m".

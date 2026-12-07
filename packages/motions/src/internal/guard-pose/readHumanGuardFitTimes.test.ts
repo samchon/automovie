@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
@@ -8,7 +10,6 @@ import type {
 
 import { readHumanGuardFitTimes } from "./readHumanGuardFitTimes";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 /** A joint curve over [start, end] keyed at `times`. */
 function joint(bone: AutoMovieHumanoidBone, times: number[], entered?: true): IAutoMovieMotionHumanPreparedJoint {

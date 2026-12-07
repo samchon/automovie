@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { softCordCellIndex } from "./softCordCellIndex";
 
 test("reads a segment midpoint's cell along one axis", () => {

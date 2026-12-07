@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
 import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
 import { digestCaptureSource } from "./digestCaptureSource";

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineKinematics, AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createCollisionShellGeometry } from "../../../../../test/src/support/render/createCollisionShellGeometry";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { createCollisionShellGeometry } from "../test/render/createCollisionShellGeometry";
 
 import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
 import { observePlacedScene } from "./observePlacedScene";

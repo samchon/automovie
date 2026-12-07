@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../../test/src/support/unit";
 import { prepareParabolas } from "./prepareParabolas";
 
 // Ascending powers of the segment's own seconds (the prepared-curve contract).

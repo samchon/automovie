@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { admits } from "./admits";
 
 function instanced(material: THREE.Material | THREE.Material[]): THREE.InstancedMesh {

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieActorContext,
   IAutoMovieKeyframe,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareResolveActorWorldFrame } from "./prepareResolveActorWorldFrame";
 
 // An actor staged at (1, 0, 2), facing 90 degrees: its yaw turns +z onto +x.

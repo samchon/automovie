@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieFitHumanPhysicalStandingPose,
   IAutoMovieHumanCanonicalBody,
@@ -7,8 +9,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanCanonicalBodyPrepare } from "../../canonical-body/canonical-body/humanCanonicalBodyPrepare";
 import { humanPhysicalStandingPoseFit } from "./humanPhysicalStandingPoseFit";
 

@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionPlan,
@@ -14,14 +17,12 @@ import {
   AutoMovieMotionHumanHostage,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanRefusal,
-} from "@automovie/motions";
+} from "../index";
 
-import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
-import { testAffordance } from "../../../../test/src/support/motions/testAffordance";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { humanFixtureBody } from "../internal/test/motions/humanFixtureBody";
+import { motionActionContext } from "../internal/test/motions/motionActionContext";
+import { preparedMotion } from "../internal/test/motions/preparedMotion";
+import { testAffordance } from "../internal/test/motions/testAffordance";
 
 const IDENTITY: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },

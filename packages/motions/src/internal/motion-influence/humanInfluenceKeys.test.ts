@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanInfluenceKeys } from "./humanInfluenceKeys";
 
 test("keeps a full window with no ramps as a bare span", () => {

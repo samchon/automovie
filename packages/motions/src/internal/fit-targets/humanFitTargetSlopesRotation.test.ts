@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { humanFitTargetSlopesRotation } from "./humanFitTargetSlopesRotation";
 
 function close(a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): boolean {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { createBathtubArchetype } from "./createBathtubArchetype";
 
 // A 60 by 30 in alcove bath with a 14 in rim.

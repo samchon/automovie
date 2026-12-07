@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { hingedStorageMechanisms } from "./hingedStorageMechanisms";
 
 function ids(affordances: readonly IAutoMovieAffordance[]): string[] {

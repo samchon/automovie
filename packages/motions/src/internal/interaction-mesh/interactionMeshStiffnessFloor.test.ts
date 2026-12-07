@@ -1,5 +1,6 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { INTERACTION_MESH_CONDITIONING_CURVATURE } from "./INTERACTION_MESH_CONDITIONING_CURVATURE";
 import { INTERACTION_MESH_CONDITIONING_DISTANCE } from "./INTERACTION_MESH_CONDITIONING_DISTANCE";
 import { interactionMeshStiffnessFloor } from "./interactionMeshStiffnessFloor";

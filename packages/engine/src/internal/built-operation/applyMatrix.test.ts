@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { applyMatrix } from "./applyMatrix";
 
 void test("rotates a point by the column-major basis, then translates it", (): void => {

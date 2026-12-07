@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
-import { PhysicalFixtures } from "../../../../../test/src/support/engine/PhysicalFixtures";
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { PhysicalFixtures } from "../test/engine/PhysicalFixtures";
 import { physicalInputDigest } from "./physicalInputDigest";
 
 describe("physicalInputDigest", () => {

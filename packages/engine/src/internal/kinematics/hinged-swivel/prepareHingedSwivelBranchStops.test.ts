@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHingedArmSpan } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareHingedSwivelBranchStops } from "./prepareHingedSwivelBranchStops";
 
 // Two unit segments: the squared root-to-end distance is 2 + 2 cos(theta), 4 when straight.

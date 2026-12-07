@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRandom } from "./createRandom";
 import { deriveSeed } from "./deriveSeed";
 import { philox4x32 } from "./philox4x32";

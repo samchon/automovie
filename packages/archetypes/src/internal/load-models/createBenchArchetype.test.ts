@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { createBenchArchetype } from "./createBenchArchetype";
 import { BENCH_LEG } from "./BENCH_LEG";
 import { BENCH_PAD } from "./BENCH_PAD";

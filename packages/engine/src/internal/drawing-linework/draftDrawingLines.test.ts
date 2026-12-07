@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuiltEnvironment, IAutoMovieDraftDrawingLines, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingFrame, IAutoMovieDrawingLine, IAutoMovieDrawingTriangle, IAutoMovieDrawingView } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { draftDrawingLines } from "./draftDrawingLines";
 

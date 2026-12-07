@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { required } from "./required";
 
 describe("required", () => {

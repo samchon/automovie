@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieContourLoft64,
   IAutoMoviePlanContourSlabs64Ring,
   IAutoMoviePreparedContourEvent64,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { explicitContourGroups64 } from "./explicitContourGroups64";
 
 type Group = IAutoMovieContourLoft64.IInterval["groups"][number];

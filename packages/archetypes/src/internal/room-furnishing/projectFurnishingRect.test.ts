@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { projectFurnishingRect } from "./projectFurnishingRect";
 
 const BOX = { minX: -1, maxX: 1, minZ: -0.5, maxZ: 0.5 };

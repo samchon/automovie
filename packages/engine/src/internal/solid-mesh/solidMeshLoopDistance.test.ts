@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { solidMeshLoopDistance } from "./solidMeshLoopDistance";
 
 const SQUARE: [number, number][] = [[0, 0], [2, 0], [2, 2], [0, 2]];

@@ -1,13 +1,14 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { humanSettledJoints } from "./humanSettledJoints";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 /*
  * `humanSettledJoints` is the set of joints whose range clamp gives back the

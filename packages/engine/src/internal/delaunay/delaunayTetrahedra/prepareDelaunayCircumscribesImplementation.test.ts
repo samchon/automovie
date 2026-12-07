@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { prepareDelaunayCircumscribesImplementation } from "./prepareDelaunayCircumscribesImplementation";
 
 // The corner tetrahedron of the unit cube lies on the cube's circumsphere:

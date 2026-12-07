@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareDropHumanPostureReach } from "./prepareDropHumanPostureReach";
 
 // A 1 m reach with the ankle 0.6 m out horizontally leaves a 0.8 m vertical reach.

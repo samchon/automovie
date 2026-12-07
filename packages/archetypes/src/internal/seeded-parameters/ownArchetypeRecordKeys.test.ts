@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { ownArchetypeRecordKeys } from "./ownArchetypeRecordKeys";
 
 test("record keys follow enumeration order and omit symbols, inherited and hidden properties", (): void => {

@@ -1,15 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { nclose } from "@automovie/config";
 import {
   AutoMovieEngineViewSection,
   AutoMovieEngineViewSectionConic,
-} from "@automovie/engine";
+} from "../index";
 import type { IAutoMoviePolarSector, IAutoMovieViewSection } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../test/src/support/unit.ts";
 
 describe("view section conics", () => {
   test("certifies authored section conics across orientation and extreme scales", (): void => {

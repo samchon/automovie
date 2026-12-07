@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieFormationDesign,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { heroesMaterialized } from "./heroesMaterialized";
 
 const transform = { translation: { x: 1, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };

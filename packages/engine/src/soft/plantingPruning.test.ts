@@ -1,8 +1,9 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMoviePlantingState, IAutoMoviePruningEnvelope } from "@automovie/interface";
 
-import { plantingRecipe } from "../../../../test/src/support/render/plantingRecipe";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { plantingRecipe } from "../internal/test/render/plantingRecipe";
 import { AutoMovieEnginePlanting } from "./AutoMovieEnginePlanting";
 
 /** The default unit-trunk fern under one pruning envelope. */

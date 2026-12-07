@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieSoftBodyDomain } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { shortestRestLength } from "./shortestRestLength";
 
 function sheet(

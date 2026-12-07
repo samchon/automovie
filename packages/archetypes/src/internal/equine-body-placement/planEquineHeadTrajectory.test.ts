@@ -1,7 +1,8 @@
+import { qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { EquineHeadTrajectoryTurnReader } from "./EquineHeadTrajectoryTurnReader";
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";

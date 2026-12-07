@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { clipHumanSpans } from "./clipHumanSpans";
 
 test("keeps the spans that overlap the window, clipped to it, with their own fields", () => {

@@ -1,8 +1,8 @@
+import { qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareFlightAttitude } from "./prepareFlightAttitude";
 
 const S = Math.SQRT1_2;

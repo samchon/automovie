@@ -1,12 +1,13 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareStillTrackEnd } from "./prepareStillTrackEnd";
 
-test("prepareStillTrackEnd", async (t) => {
+describe("prepareStillTrackEnd", () => {
   function posture(
     patch: Partial<IAutoMovieMotionHumanPreparedPosture> = {},
   ): IAutoMovieMotionHumanPreparedPosture {
@@ -29,7 +30,7 @@ test("prepareStillTrackEnd", async (t) => {
     return { type: "goals", of: "stand", slot, start: 0, end };
   }
 
-  await t.test("holds to the earliest end of the posture and its own goals", () => {
+  test("holds to the earliest end of the posture and its own goals", () => {
     assert.equal(
       prepareStillTrackEnd({ tracks: [posture(), goals(0, 2.5)], inputs: [] }, 1, 4),
       2.5,
@@ -37,7 +38,7 @@ test("prepareStillTrackEnd", async (t) => {
     assert.equal(prepareStillTrackEnd({ tracks: [posture()], inputs: [] }, 1, 2), 2);
   });
 
-  await t.test("ignores prop tracks, which write no pose", () => {
+  test("ignores prop tracks, which write no pose", () => {
     const prop: IAutoMovieMotionHumanPreparedTrack = {
       type: "prop",
       prop: "cup",
@@ -49,7 +50,7 @@ test("prepareStillTrackEnd", async (t) => {
     assert.equal(prepareStillTrackEnd({ tracks: [posture(), prop], inputs: [] }, 1, 4), 3);
   });
 
-  await t.test("represents nothing past the start where another writer may move the pose", () => {
+  test("represents nothing past the start where another writer may move the pose", () => {
     for (const tracks of [
       [posture(), goals(1, 4)],
       [posture(), posture({ name: "other", slot: 1 })],
@@ -59,7 +60,7 @@ test("prepareStillTrackEnd", async (t) => {
       assert.equal(prepareStillTrackEnd({ tracks, inputs: [] }, 1, 4), 1);
   });
 
-  await t.test("represents nothing past the start for a posture that reads or places more", () => {
+  test("represents nothing past the start for a posture that reads or places more", () => {
     assert.equal(prepareStillTrackEnd({ tracks: [], inputs: [] }, 1, 4), 1);
     assert.equal(
       prepareStillTrackEnd(

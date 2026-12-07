@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointPose, IAutoMovieKeyframe } from "@automovie/interface";
 
-import { createSkeleton } from "../../../../../test/src/support/archetypes/createSkeleton";
-import { makeMotion } from "../../../../../test/src/support/engine/makeMotion";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createSkeleton } from "../test/archetypes/createSkeleton";
+import { makeMotion } from "../test/engine/makeMotion";
 import { validateMotion } from "./validateMotion";
 
 function key(time: number, joints: IAutoMovieJointPose[] = []): IAutoMovieKeyframe {

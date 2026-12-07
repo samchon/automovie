@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptureFindingDiff,
   IAutoMovieInspectionDiagnostics as Diagnostics,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { diffCaptureFindings } from "./diffCaptureFindings";
 
 describe("diffCaptureFindings", (): void => {

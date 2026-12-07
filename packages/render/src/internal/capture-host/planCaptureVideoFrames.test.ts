@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { planCaptureVideoFrames } from "./planCaptureVideoFrames";
 
 void test("extracts requested frame ranges once and preserves input timestamps", () => {

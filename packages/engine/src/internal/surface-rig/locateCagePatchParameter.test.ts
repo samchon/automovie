@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieSubdivisionParameter,
   IAutoMovieSurfaceCage,
   IAutoMovieSurfaceCoordinate,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { locateCagePatchParameter } from "./locateCagePatchParameter";
 
 type IQuad = IAutoMovieSurfaceCage["corners"][number];

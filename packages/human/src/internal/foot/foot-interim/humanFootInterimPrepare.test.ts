@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanFootFrame,
@@ -7,8 +9,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanFootBreadthMeasure } from "../foot-breadth/humanFootBreadthMeasure";
 import { humanFootInterimPrepare } from "./humanFootInterimPrepare";

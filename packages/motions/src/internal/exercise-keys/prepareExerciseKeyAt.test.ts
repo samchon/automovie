@@ -1,13 +1,14 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieMotionHumanPosture } from "@automovie/motions";
+import { AutoMovieMotionHumanPosture } from "../../index";
 
 import { exerciseKeyPosed } from "./exerciseKeyPosed";
 import { exerciseKeyStanding } from "./exerciseKeyStanding";
 import { prepareExerciseKeyAt } from "./prepareExerciseKeyAt";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 const TOLERANCE: number = 1e-9;
 

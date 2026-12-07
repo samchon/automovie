@@ -1,10 +1,11 @@
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { vehicleEntities } from "../../../../../../test/src/support/motions/vehicleEntities";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { drift as vehicleDrift } from "./drift";
 import { skid as vehicleSkid } from "./skid";
 import { handbrakeTurn as vehicleHandbrakeTurn } from "./handbrakeTurn";
 import { drive as vehicleDrive } from "./drive";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert deep equality, naming the check. */
 function equals<T>(title: string, actual: T, expected: T): void {

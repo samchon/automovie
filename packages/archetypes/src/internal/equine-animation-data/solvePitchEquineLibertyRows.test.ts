@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solvePitchEquineLibertyRows } from "./solvePitchEquineLibertyRows";
 
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

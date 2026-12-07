@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { constraintSwingCandidates } from "./constraintSwingCandidates";
 
 // cos(theta / 2) has extrema where theta is a multiple of 360 degrees: maxima

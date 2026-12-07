@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptionGraphemeRuntime,
   IAutoMovieCaptionGraphemeSegmentationIdentity,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieFilmTimeline,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { inspectCaptionReadability } from "./inspectCaptionReadability";
 
 type ICaption = IAutoMovieFilmTimeline["tracks"]["captions"][number];

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { planCaptureReviewFrames } from "./planCaptureReviewFrames";
 
 void test("selects the longest allowed native stride from exact review clocks", () => {

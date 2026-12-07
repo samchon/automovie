@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { rotationVectorLog } from "./rotationVectorLog";
 
 function close(actual: number, expected: number, tolerance: number = 1e-12): void {

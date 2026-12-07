@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRealizeShotContractProps } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createShotContractSubjectReader } from "./createShotContractSubjectReader";
 
 const node = (id: string, x: number): object => ({

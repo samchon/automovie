@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieFluidDomain,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieWaterFeature,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { validateWaterFeatures } from "./validateWaterFeatures";
 
 /** A court bounded by x, z in [0, 2] and y in [0, 1], a rim wall, and a volume-less garden. */

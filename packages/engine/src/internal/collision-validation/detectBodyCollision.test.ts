@@ -1,8 +1,9 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieBody, IAutoMovieCollisionActor, IAutoMovieKeyframe, IAutoMovieTransform } from "@automovie/interface";
 
-import { staticActor } from "../../../../../test/src/support/engine/staticActor";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { staticActor } from "../test/engine/staticActor";
 import { detectBodyCollision } from "./detectBodyCollision";
 
 // Actor A spans (0,0,0)-(1,0,0) and actor B spans (0.5,y,0)-(0.5,y+0.4,0), both

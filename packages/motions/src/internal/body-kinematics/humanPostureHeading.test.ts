@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { humanPostureHeading } from "./humanPostureHeading";
 
 test("composes the yaw about up, then the pitch about left, then the roll about forward", () => {

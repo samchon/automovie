@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotion,
   IAutoMoviePlantPerformShotStanceFeet,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { plantPerformShotStanceFeet } from "./plantPerformShotStanceFeet";
 
 // Only the eligibility gate is exercised: none of these actors reaches the

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMoviePhysicalShapeBox,
   IAutoMoviePhysicalShapeHull,
@@ -7,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { prepareShapePairContact } from "./prepareShapePairContact";
 
 const ORIGIN: IAutoMovieRigidTransform = pose(point());

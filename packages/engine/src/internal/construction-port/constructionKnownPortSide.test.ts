@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieConstructionKnownPort,
@@ -6,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineLoftAdmissionError } from "../../geometry/AutoMovieEngineLoftAdmissionError";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { constructionKnownPortSide } from "./constructionKnownPortSide";
 

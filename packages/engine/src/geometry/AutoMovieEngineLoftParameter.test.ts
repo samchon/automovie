@@ -1,7 +1,8 @@
-import { AutoMovieEngineLoftParameter } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineLoftParameter } from "../index";
 import type { AutoMovieVector2Tuple, IAutoMovieLoftParameter } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("AutoMovieEngineLoftParameter.phases", () => {
   test("keeps quarter-turn phases across cyclic starts and both sides of the seam", () => {

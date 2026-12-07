@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
@@ -6,8 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { PhysicalFixtures } from "../../../../../test/src/support/engine/PhysicalFixtures";
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { PhysicalFixtures } from "../test/engine/PhysicalFixtures";
 import { preparePhysicalGravityTorques } from "./preparePhysicalGravityTorques";
 
 const IDENTITY: IAutoMovieRigidTransform = {

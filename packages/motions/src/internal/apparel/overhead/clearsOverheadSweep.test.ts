@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { clearsOverheadSweep } from "./clearsOverheadSweep";
 
 test("finds an interior obstruction after safe endpoint and midpoint samples", (): void => {

@@ -1,11 +1,11 @@
-import { createInteriorAcousticTestInputs } from "../../../../../test/src/support/engine/audio/createInteriorAcousticTestInputs";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { nclose, throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
 import { applyInteriorAcousticResponse } from "./applyInteriorAcousticResponse";
 import { deriveInteriorAcousticResponse } from "./deriveInteriorAcousticResponse";
 import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
-import { throwsError } from "../../../../../test/src/support/throwsError";
-import { test12ValuesClose } from "../../../../../test/src/support/engine/test12ValuesClose";
+import { test12ValuesClose } from "../test/engine/test12ValuesClose";
 
 describe("applyInteriorAcousticResponse", (): void => {
   test("material absorption changes the derived T60 and the complete bounded impulse tail on the existing 100 Hz kernel clock", (): void => {

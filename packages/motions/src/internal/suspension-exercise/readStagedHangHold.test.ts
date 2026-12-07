@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetSite,
@@ -6,7 +8,6 @@ import type {
 import { readStagedHangHold } from "./readStagedHangHold";
 import { stagedHangHoldName } from "./stagedHangHoldName";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 const TARGET: IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite> = {
   type: "offset",

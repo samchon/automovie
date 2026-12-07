@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanForceExchangeSustained } from "./humanForceExchangeSustained";
 
 test("shares a pull's force equally over its grip sites for its window", () => {

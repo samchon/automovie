@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareStaggerTransfer } from "./prepareStaggerTransfer";
 
 const from = { p: { x: 0, y: 0, z: 0 }, s: { x: 0.02, y: 0, z: -0.01 }, v: { x: 0.3, y: 0, z: 0.1 } };

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareSegment } from "./prepareSegment";
 
 const near = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): boolean =>

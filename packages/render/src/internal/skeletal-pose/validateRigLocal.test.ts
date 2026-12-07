@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRigLocalTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateRigLocal } from "./validateRigLocal";
 
 function local(translation: number[], rotation: number[]): IAutoMovieRigLocalTransform {

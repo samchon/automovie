@@ -1,7 +1,8 @@
-import { AutoMovieEnginePhysicalInertiaTensor as Tensor } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import { AutoMovieEnginePhysicalInertiaTensor as Tensor } from "../index";
 import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../test/src/support/unit";
 
 const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const identity: Tensor.IPlacement["inertiaRotation"] = { x: 0, y: 0, z: 0, w: 1 };

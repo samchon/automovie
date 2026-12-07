@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieProductionAudioAssetIdentity } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { normalizeAudioAssets } from "./normalizeAudioAssets";
 
 /** A two-second stereo placeholder stem at the mix rate. */

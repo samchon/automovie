@@ -1,5 +1,6 @@
-import { compileMaterialShaderSource } from "../../../../../test/src/support/render/compileMaterialShaderSource";
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import { createInspectionStrokes } from "./createInspectionStrokes";
 
 test("binds two vertices and colours per segment in pixel-width strokes", () => {

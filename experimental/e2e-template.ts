@@ -54,7 +54,7 @@ function copySdkCases(workspace: string, production: string): void {
   fs.cpSync(path.join(source, "integration", "sdk"), path.join(target, sdk), {
     recursive: true,
   });
-  const people: string = path.join("support", "people");
+  const people: string = path.join("internal", "people");
   fs.mkdirSync(path.join(target, people), { recursive: true });
   for (const file of ["M_AVERAGE.ts", "IMotionHumanPerson.ts"])
     fs.copyFileSync(

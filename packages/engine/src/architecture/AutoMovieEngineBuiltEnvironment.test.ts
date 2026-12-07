@@ -1,15 +1,13 @@
+import { throwsError, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieInstanceSetDesign,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import {
-  throwsError,
-} from "../../../../test/src/support/throwsError";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../test/src/support/unit";
+import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { AutoMovieEngineBuiltEnvironment } from "../index";
 
 test("bounds compact placements with variation and incomplete rows", (): void => {

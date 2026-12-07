@@ -3,16 +3,16 @@ import type {
   IAutoMovieMotionHumanPhasesScaled,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { beforeAll, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
 
 /** A body 1.75 m tall, its hips 3 m up, its leg 0.375 + 0.5 = 0.875 m long. */
 let context: IAutoMovieMotionHumanActionContext;
-before(async (): Promise<void> => {
+beforeAll(async (): Promise<void> => {
   const base: IAutoMovieMotionHumanActionContext = motionActionContext(await humanFixtureBody("m-average"), {});
   context = {
     ...base,

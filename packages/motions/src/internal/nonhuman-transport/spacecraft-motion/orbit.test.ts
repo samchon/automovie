@@ -1,15 +1,14 @@
+import { nclose, qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { orbit as spacecraftOrbit } from "./orbit";
 import { dock as spacecraftDock } from "./dock";
 import { orbitFromState as spacecraftOrbitFromState } from "./orbitFromState";
 import { land as spacecraftLand } from "./land";
 import { slew as spacecraftSlew } from "./slew";
 import { launch as spacecraftLaunch } from "./launch";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

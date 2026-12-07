@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMeshRayHit } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
 import { drawnHit } from "./drawnHit";

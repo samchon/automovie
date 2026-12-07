@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { magnusDewPoint } from "./magnusDewPoint";
 
 // Magnus form with Sonntag (1990) coefficients a = 17.62, b = 243.12 C.

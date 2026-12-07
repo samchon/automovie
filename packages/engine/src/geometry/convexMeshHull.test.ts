@@ -1,9 +1,9 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { nclose, throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieEngineGeometry } from "../index";
 import type { IAutoMovieMeshTopology, IAutoMovieVector3 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("convex mesh hull finds the cube hull while dropping interior points and rejecting degenerate inputs", (): void => {
   const corners: IAutoMovieVector3[] = [];

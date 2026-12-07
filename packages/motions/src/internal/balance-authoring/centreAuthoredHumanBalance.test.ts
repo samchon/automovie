@@ -1,7 +1,8 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import type { IAuthoredHumanBalanceRead } from "./IAuthoredHumanBalanceRead";
 import { centreAuthoredHumanBalance } from "./centreAuthoredHumanBalance";
 

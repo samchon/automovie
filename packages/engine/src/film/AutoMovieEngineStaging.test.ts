@@ -1,11 +1,12 @@
+import { qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieLight,
   IAutoMovieStageLight,
   IAutoMovieStageLightLegacyDirectional,
 } from "@automovie/interface";
 
-import { qclose } from "../../../../test/src/support/numeric/qclose";
-import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 
 test("light placement chooses a world transform", (): void => {

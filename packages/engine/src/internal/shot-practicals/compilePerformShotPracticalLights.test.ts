@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieViolationKind,
   IAutoMovieClip,
@@ -12,7 +14,6 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { compilePerformShotPracticalLights } from "./compilePerformShotPracticalLights";
 
 const IDENTITY_TRANSFORM: IAutoMovieTransform = {

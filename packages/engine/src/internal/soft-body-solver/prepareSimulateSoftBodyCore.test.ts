@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSimulateSoftBodyCore } from "./prepareSimulateSoftBodyCore";
 
 /** Two free particles one metre apart, falling under gravity. */

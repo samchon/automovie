@@ -1,9 +1,10 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieResolvedBone, IAutoMovieSoftSkin, IAutoMovieWearableSoftFrame } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { softPanel } from "../../../../test/src/support/engine/softPanel";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { hasViolation } from "../internal/test/archetypes/hasViolation";
+import { softPanel } from "../internal/test/engine/softPanel";
 import { AutoMovieEngineSoftBody } from "../index";
 
 describe("AutoMovieEngineSoftBody", (): void => {

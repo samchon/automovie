@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieMotionSampleSide } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareUnloopedPlayback } from "./prepareUnloopedPlayback";
 
 const project = (time: number, side: AutoMovieMotionSampleSide, rate: number | undefined): string =>

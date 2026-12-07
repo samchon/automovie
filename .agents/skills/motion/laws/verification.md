@@ -35,7 +35,7 @@ Take every bound from the requirement or its study, never widening one until a c
 
 Cover statures, proportions, partners and props with independent expectations and relations such as symmetry or body scaling. Check branch boundaries, cuts within declared windows and moving tracked targets.
 
-Guard fixed preparation and pure sampling under [work-count guards](../../development/testing/work-counts.md).
+Guard fixed preparation and pure sampling under [work-count guards](../../development/testing/unit.md#work-count-guards).
 
 ## Changes that move a plan
 

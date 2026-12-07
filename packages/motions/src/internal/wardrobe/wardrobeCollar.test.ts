@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { qclose, vclose } from "@automovie/config";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -9,15 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { wardrobeCollar } from "./wardrobeCollar";
 
 /** Rounding of a rigidly placed frame. */

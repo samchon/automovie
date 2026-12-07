@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 import type { IQuadrupedRootRangeConstraint } from "./IQuadrupedRootRangeConstraint";
 import { relaxQuadrupedRootRange } from "./relaxQuadrupedRootRange";

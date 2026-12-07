@@ -4,19 +4,10 @@
   "version": "0.5.1",
   "description": "automovie test runner, shared test support and repository integration checks",
   "main": "src/index.ts",
-  "imports": {
-    "#scenario-selection/parseScenarioSelection": "./src/parseScenarioSelection.ts",
-    "#scenario-selection/selectScenarioNames": "./src/selectScenarioNames.ts",
-    "#scenario-selection/skipVanishedEntries": "./src/skipVanishedEntries.ts"
-  },
   "scripts": {
-    "test": "node --enable-source-maps unit.config.mts --package",
+    "test": "ttsx src/index.ts",
     "build": "ttsc --noEmit",
     "start": "ttsx src/index.ts",
-    "esbuild": "node esbuild.config.mts",
-    "unit": "node --enable-source-maps unit.config.mts",
-    "coverage": "node coverage.config.mts",
-    "sweep:parts": "esbuild src/sweep/generateLawSweepParts.ts --bundle --platform=node --format=cjs --log-level=warning --outfile=bin/sweep-parts.cjs && node bin/sweep-parts.cjs",
     "evidence": "evidence"
   },
   "author": "Samchon",

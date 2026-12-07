@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { sampleContourRing64 } from "./sampleContourRing64";
 
 function ring(points: [number, number, number][]): IAutoMovieCubicBezierCurve64 {

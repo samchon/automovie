@@ -1,3 +1,6 @@
+import { nclose, qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieCamera,
   IAutoMovieClip,
@@ -6,10 +9,6 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { ICameraOutcome } from "./ICameraOutcome";
 import type { IShotCameraOutcomeInput } from "./IShotCameraOutcomeInput";
 import { prepareRealizeShotCameraOutcome } from "./prepareRealizeShotCameraOutcome";

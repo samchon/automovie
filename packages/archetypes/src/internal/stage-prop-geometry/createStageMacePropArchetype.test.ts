@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createStageMacePropArchetype } from "./createStageMacePropArchetype";
 
 test("caps the shaft with a ball 11.5% of the height across in radius, its top at the height", (): void => {

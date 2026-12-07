@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { Target } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/Target";
 import { prepareAcross } from "./prepareAcross";
 

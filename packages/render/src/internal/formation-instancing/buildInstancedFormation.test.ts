@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEnginePopulationRuntime } from "@automovie/engine";
 import type {
   IAutoMovieCompiledFormationLod,
@@ -6,8 +8,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createFormationShadowInputs } from "../../../../../test/src/support/render/createFormationShadowInputs";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
 import { readBoundCollisionInstances } from "../collision-inspection/readBoundCollisionInstances";
 import type { IAutoMovieRenderFormationViewerObject } from "../../scene/IAutoMovieRenderFormationViewerObject";
 

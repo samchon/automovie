@@ -1,9 +1,28 @@
 name: test-run
 on:
   pull_request:
-  push:
-    branches:
-      - master
+    paths:
+      - ".github/workflows/test-run.yml"
+      - "config/**"
+      - "packages/*/src/**/*.ts"
+      - "packages/*/src/**/*.tsx"
+      - "packages/*/src/**/*.mts"
+      - "packages/*/tsconfig.json"
+      - "packages/*/vitest.config.ts"
+      - "packages/*/package.json"
+      - "gallery/src/**/*.ts"
+      - "gallery/src/**/*.tsx"
+      - "gallery/vitest.config.ts"
+      - "gallery/package.json"
+      - "test/src/**/*.ts"
+      - "test/src/**/*.tsx"
+      - "test/src/**/*.cts"
+      - "test/src/**/*.mts"
+      - "test/vitest.config.ts"
+      - "test/package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanMinimumJerkSplineCyclicBlocked } from "./humanMinimumJerkSplineCyclicBlocked";
 
 test("places each point's pair at its two columns and zero elsewhere", () => {

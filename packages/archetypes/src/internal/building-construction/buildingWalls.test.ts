@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { buildingWalls } from "./buildingWalls";
 import { draftBuildingRegion } from "./draftBuildingRegion";
 import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";

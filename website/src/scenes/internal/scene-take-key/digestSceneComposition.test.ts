@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
 import { SCENES, SceneTake } from "@automovie/gallery";
 import type { IPlaygroundComposition, IScene } from "@automovie/gallery";

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineSpace } from "@automovie/engine";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureTerrainRouteGrade } from "./measureTerrainRouteGrade";
 
 describe("terrain route grade", (): void => {

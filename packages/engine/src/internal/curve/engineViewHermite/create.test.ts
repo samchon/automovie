@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionOutlineJet,
   IAutoMovieResult,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { create } from "./create";
 
 /** Two knots one unit apart at 0.5, the first carrying `jet`. */

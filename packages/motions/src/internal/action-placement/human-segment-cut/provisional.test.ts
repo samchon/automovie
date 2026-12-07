@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanInterruptRow } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IPrevious } from "./IPrevious";
 import { provisional } from "./provisional";

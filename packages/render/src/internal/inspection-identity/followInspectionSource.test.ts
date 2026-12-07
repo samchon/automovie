@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { followInspectionSource } from "./followInspectionSource";
 
 function close(actual: THREE.Matrix4, expected: THREE.Matrix4): void {

@@ -1,7 +1,8 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
 
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareSmoothMotionTrajectoryJerk } from "./prepareSmoothMotionTrajectoryJerk";
 
 // A rest-to-rest triangle: 2 m/s² for 1 s, then −2 m/s² for 1 s, covering 2 m.

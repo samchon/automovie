@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { prepareAlong } from "./prepareAlong";
 
 // A direction swinging about +z from +x: (cos s, sin s, 1/2).

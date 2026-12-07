@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parse } from "yaml";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createScaffold } from "./createScaffold";
 
 describe("createScaffold", (): void => {

@@ -1,7 +1,8 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { createStageLinkedPropArchetype } from "./createStageLinkedPropArchetype";
 
 test("hinges the connector and ball at the half-height shaft top and rides the end on the link", (): void => {

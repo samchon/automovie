@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieContourLoft64, IAutoMovieContourLoftEmission64, IAutoMovieContourLoftSink64 } from "@automovie/interface";
 
-import { contourStripOracle as O } from "../../../../../../test/src/support/engine/contourStripOracle";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { contourStripOracle as O } from "../../test/engine/contourStripOracle";
 import { generateContourLoft64 } from "./generateContourLoft64";
 
 const rectangle = (y: number): O.V[] => [

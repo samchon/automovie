@@ -4,7 +4,7 @@
   "version": "0.5.1",
   "description": "The AutoMovie guide, reference, scene studies and 3D gallery at https://samchon.github.io/automovie/",
   "scripts": {
-    "test": "node --enable-source-maps ../test/unit.config.mts --package",
+    "test": "vitest run",
     "build": "pnpm run build:prepare && pnpm run build:export",
     "build:prepare": "pnpm run build:preflight && pnpm run bake",
     "build:preflight": "rimraf .next out .next-workspace && pnpm run check && pnpm run typedoc",
@@ -69,6 +69,7 @@
     "ttsc": "catalog:samchon",
     "typedoc": "^0.28.20",
     "typescript": "~5.9.3",
-    "typescript-native": "npm:typescript@^7.0.2"
+    "typescript-native": "npm:typescript@^7.0.2",
+    "vitest": "catalog:vite"
   }
 }

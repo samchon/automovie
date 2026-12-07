@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieEvaluateImplicitProjection64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { evaluateImplicitProjection64 } from "./evaluateImplicitProjection64";
 
 type Props = IAutoMovieEvaluateImplicitProjection64.IProps;

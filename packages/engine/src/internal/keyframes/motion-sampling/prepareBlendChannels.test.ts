@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieExpression } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareBlendChannels } from "./prepareBlendChannels";
 
 function expression(blendshapes: IAutoMovieExpression["blendshapes"]): IAutoMovieExpression {

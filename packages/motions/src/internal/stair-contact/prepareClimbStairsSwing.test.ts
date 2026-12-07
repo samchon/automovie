@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { PREPARE_HUMAN_CLEARANCE_PATH_RADIUS } from "../pose-clearance/PREPARE_HUMAN_CLEARANCE_PATH_RADIUS";
 import { prepareClimbStairsSwing } from "./prepareClimbStairsSwing";

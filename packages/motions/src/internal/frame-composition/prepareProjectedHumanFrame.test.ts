@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -15,12 +17,11 @@ import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
-} from "@automovie/motions";
+} from "../../index";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
+import { preparedMotion } from "../test/motions/preparedMotion";
 import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { prepareProjectedHumanFrame } from "./prepareProjectedHumanFrame";

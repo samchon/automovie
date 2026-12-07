@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { preparePrepareMountHangDrive } from "./preparePrepareMountHangDrive";
 
 /** The minimum-jerk share, 10u^3 - 15u^4 + 6u^5 (Flash and Hogan 1985). */

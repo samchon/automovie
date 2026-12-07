@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieAimDriver, IAutoMovieTransform } from "@automovie/interface";
 
-import { translationMatrix } from "../../../../../../test/src/support/engine/translationMatrix";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { translationMatrix } from "../../test/engine/translationMatrix";
 import { applyAim } from "./applyAim";
 
 // 0.05 degrees, inside the identity deadzone an older shortest-arc helper

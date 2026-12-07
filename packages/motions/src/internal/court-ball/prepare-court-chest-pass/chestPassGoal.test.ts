@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -7,9 +9,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
+import { motionActionContext } from "../../test/motions/motionActionContext";
 import { CHEST_PASS_FRAME } from "./CHEST_PASS_FRAME";
 import { CHEST_PASS_KEYS } from "./CHEST_PASS_KEYS";
 import { CHEST_PASS_PALMS } from "./CHEST_PASS_PALMS";

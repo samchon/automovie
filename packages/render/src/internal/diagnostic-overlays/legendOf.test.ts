@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieInspectionDiagnostics, IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { ICreateInspectionDiagnosticOverlayWitness } from "./ICreateInspectionDiagnosticOverlayWitness";
 import { legendOf } from "./legendOf";
 import { select } from "./select";

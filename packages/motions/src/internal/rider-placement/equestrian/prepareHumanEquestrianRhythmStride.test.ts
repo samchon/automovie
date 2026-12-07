@@ -1,4 +1,5 @@
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import { prepareHumanEquestrianRhythmStride } from "./prepareHumanEquestrianRhythmStride";
 
 const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-12;

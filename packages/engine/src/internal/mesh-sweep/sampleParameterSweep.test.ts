@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieSampleParameterSweep,
   IAutoMovieSweepSection,
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { sampleParameterSweep } from "./sampleParameterSweep";
 
 /** A sweep whose unscaled shape at (u, v) is (2 u + 1, v). */

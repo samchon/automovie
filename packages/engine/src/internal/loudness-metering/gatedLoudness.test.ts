@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { gatedLoudness } from "./gatedLoudness";
 
 // BS.1770-5 section 2.8: L = -0.691 + 10 log10(mean energy), gated at -70 LUFS

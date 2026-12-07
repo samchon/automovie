@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieEnginePhysicalAngularMomentumIntegrator } from "../../physics/AutoMovieEnginePhysicalAngularMomentumIntegrator";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareAdvanceAngularMomentumIntegrator } from "./prepareAdvanceAngularMomentumIntegrator";
 
 const STILL: AutoMovieEnginePhysicalAngularMomentumIntegrator.IInput = {

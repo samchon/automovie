@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../../test/src/support/unit";
 import { preparePlan } from "./preparePlan";
 
 function posture(y: number): IAutoMovieMotionHumanPosture {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareClimbStairsRailLine } from "./prepareClimbStairsRailLine";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };

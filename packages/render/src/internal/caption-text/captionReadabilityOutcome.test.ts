@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptionGraphemeSegmentationIdentity,
   IAutoMovieCaptionReadabilityMeasurement,
   IAutoMovieCaptionReadabilityProfile,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { captionReadabilityOutcome } from "./captionReadabilityOutcome";
 
 describe("captionReadabilityOutcome", (): void => {

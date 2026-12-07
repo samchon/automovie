@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { incomingVelocity } from "./incomingVelocity";
 
 import { CONTACT } from "../../action-placement/human-segment-clock/CONTACT";
 import type { IHumanSweptWeapon } from "../IHumanSweptWeapon";
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 /** A weapon whose point travels along `path` over [start, end]. */
 function weapon(start: number, end: number, path: (t: number) => IAutoMovieVector3): IHumanSweptWeapon {

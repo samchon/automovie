@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieDeliveredCutEntry,
   IAutoMoviePlaybackEntry,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { planDeliveredCut } from "./planDeliveredCut";
 
 describe("planDeliveredCut", (): void => {

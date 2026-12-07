@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieGaitLimb } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { assertUniqueGaitAxes } from "./assertUniqueGaitAxes";
 
 const limb = (bone: string, axis?: IAutoMovieGaitLimb["axis"]): IAutoMovieGaitLimb =>

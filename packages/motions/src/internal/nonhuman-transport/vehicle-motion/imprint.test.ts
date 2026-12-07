@@ -1,12 +1,12 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineEntity, type AutoMovieEngineGroundImprint } from "@automovie/engine";
 import type { IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
-import { vehicleEntities } from "../../../../../../test/src/support/motions/vehicleEntities";
+import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { drive as vehicleDrive } from "./drive";
 import { imprint as vehicleImprint } from "./imprint";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

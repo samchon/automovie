@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieActorWorldFrame } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareCameraLocal } from "../../camera-projection/prepareCameraLocal";
 import { prepareActorPointInModelSpace } from "../../actor-synthesis/prepareActorPointInModelSpace";
 import { prepareLocalPoint } from "./prepareLocalPoint";

@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { orderHumanTracks } from "./orderHumanTracks";
 
 function joint(bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack {

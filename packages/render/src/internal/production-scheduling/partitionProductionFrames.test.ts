@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieProductionRenderFrame } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { partitionProductionFrames } from "./partitionProductionFrames";
 
 /** A well-formed fingerprint whose hex digits all repeat one character. */

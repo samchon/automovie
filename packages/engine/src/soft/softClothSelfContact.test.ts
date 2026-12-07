@@ -1,9 +1,10 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieProjectSoftClothSelfContact } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { softFurnishing } from "../../../../test/src/support/render/softFurnishing";
-import { softPanel } from "../../../../test/src/support/engine/softPanel";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { softFurnishing } from "../internal/test/render/softFurnishing";
+import { softPanel } from "../internal/test/engine/softPanel";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 import { AutoMovieEngineSoftFurnishing } from "./AutoMovieEngineSoftFurnishing";
 

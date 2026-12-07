@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMoviePlantingArrangement,
   IAutoMoviePlantingCluster,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { arrangePlantingCluster } from "./arrangePlantingCluster";
 

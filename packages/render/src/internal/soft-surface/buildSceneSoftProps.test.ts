@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRenderSoftPropFrame, IAutoMovieSoftBodySurface } from "@automovie/interface";
 import * as THREE from "three";
 
 import { readBoundCollisionCord } from "../collision-inspection/readBoundCollisionCord";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/IAutoMovieRenderSceneSoftProps";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildSceneSoftProps } from "./buildSceneSoftProps";
 
 const sheet: IAutoMovieSoftBodySurface = {

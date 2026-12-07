@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanProp, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IRigidCarrierAdaptable } from "./IRigidCarrierAdaptable";
 import type { IRigidCarrierAdapted } from "./IRigidCarrierAdapted";
 import { currentRigidCarrierSample } from "./currentRigidCarrierSample";

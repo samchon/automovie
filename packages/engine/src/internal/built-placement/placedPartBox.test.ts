@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { placedPartBox } from "./placedPartBox";
 
 void test("bounds packed positions moved by a column-major matrix", (): void => {

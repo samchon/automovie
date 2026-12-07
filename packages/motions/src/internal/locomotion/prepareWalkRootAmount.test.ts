@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareWalkRootAmount } from "./prepareWalkRootAmount";
 
 test("gathers and sheds the walk by minimum-jerk shares, clamped to [0, 1]", () => {

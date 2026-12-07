@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanBendEnclosureExcess } from "./prepareHumanBendEnclosureExcess";
 
 test("bounds reserved-range excess using the nearest turn of a fitted interval", (): void => {

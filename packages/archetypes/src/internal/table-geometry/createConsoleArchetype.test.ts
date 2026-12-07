@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { createConsoleArchetype } from "./createConsoleArchetype";
 
 /** A box part's axis-aligned extent. */

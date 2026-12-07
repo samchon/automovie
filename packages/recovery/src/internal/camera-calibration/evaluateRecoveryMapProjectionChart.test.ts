@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { evaluateRecoveryMapProjectionChart } from "./evaluateRecoveryMapProjectionChart";
 
 test("projects calibrated skew and scales the camera-coordinate gradient by inverse depth", (): void => {

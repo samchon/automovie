@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -9,7 +11,6 @@ import type {
   IAutoMovieHumanPreparedKinematics,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { humanPreparedKinematicsPrepare } from "./humanPreparedKinematicsPrepare";
 
 test("rebinds only a demanded joint whose pose or parent changed", () => {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IPosedBody } from "../body-momentum/IPosedBody";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { maximumAirborneShapeTurn } from "./maximumAirborneShapeTurn";
 import { tabulateAirborneShapeKnots } from "./tabulateAirborneShapeKnots";
 

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
@@ -8,10 +10,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanObject } from "@automovie/motions";
+import { AutoMovieMotionHumanObject } from "../../index";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";

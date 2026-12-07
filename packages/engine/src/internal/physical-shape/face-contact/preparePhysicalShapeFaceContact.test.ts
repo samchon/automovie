@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { it } from "vitest";
 import type {
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, it } from "../../../../../../test/src/support/unit";
 import { preparePhysicalShapeFaceContact } from "./preparePhysicalShapeFaceContact";
 
 it("keeps the signed sphere support and refuses lateral separation for either outline winding", () => {

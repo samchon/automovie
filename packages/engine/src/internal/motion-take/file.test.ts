@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { file } from "./file";
 
 const digest: string = "0123456789abcdef".repeat(4);

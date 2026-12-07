@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieWallOpening } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildWall } from "./buildWall";
 
 // Signed volume; positive when every triangle winds counter-clockwise from outside.

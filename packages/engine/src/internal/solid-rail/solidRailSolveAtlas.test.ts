@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidAtlas, IAutoMovieSolidBody, IAutoMovieSolidRailSolve, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidBodyCreate } from "../solid-body/solidBodyCreate";
 import { solidBodyMergeAtlas } from "../solid-body/solidBodyMergeAtlas";
 import { solidRailSolveAtlas } from "./solidRailSolveAtlas";

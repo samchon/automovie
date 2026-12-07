@@ -1,3 +1,4 @@
+import { nclose, throwsError } from "@automovie/config";
 import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
@@ -6,18 +7,14 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import {
   linearMotionClock,
-} from "../../../../../test/src/support/motions/synthetic/linearMotionClock";
+} from "../test/motions/synthetic/linearMotionClock";
 import {
   syntheticHumanPlan,
-} from "../../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
-import {
-  throwsError,
-} from "../../../../../test/src/support/throwsError";
+} from "../test/motions/synthetic/syntheticHumanPlan";
 import { composeMotionHumanAction } from "./composeMotionHumanAction";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "./motionClock";

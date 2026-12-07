@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { SHA256_INITIAL_STATE } from "./SHA256_INITIAL_STATE";
 import { compressSha256Block } from "./compressSha256Block";
 

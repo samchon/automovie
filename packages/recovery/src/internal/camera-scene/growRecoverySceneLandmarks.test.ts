@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryLinkedTrack,
   IAutoMovieRecoveryMapLandmark,
@@ -6,8 +8,7 @@ import type {
   IAutoMovieRecoverySceneWork,
 } from "@automovie/interface";
 
-import { createRecoverySceneNumericalFixture } from "../../../../../test/src/support/recovery/createRecoverySceneNumericalFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecoverySceneNumericalFixture } from "../test/recovery/createRecoverySceneNumericalFixture";
 import { admitRecoveryCameraScene } from "../camera-estimation/admitRecoveryCameraScene";
 import { linkRecoveryCameraTracks } from "../image-descriptors/linkRecoveryCameraTracks";
 import { growRecoverySceneLandmarks } from "./growRecoverySceneLandmarks";
