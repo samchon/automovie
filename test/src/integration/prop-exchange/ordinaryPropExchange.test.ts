@@ -5,11 +5,15 @@ import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanObject,
 } from "@automovie/motions";
+import { build } from "esbuild";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { describe, test } from "vitest";
 
 import { MOTION_HUMAN_PEOPLE } from "../../internal/people/MOTION_HUMAN_PEOPLE";
+import { registerTestModule } from "../../registerTestModule.mts";
+import { workspaceSourcePlugins } from "../../workspaceSourcePlugins.mts";
 
 interface IOrdinaryPropExchangeModule {
   exchangeChecks(
@@ -36,6 +40,35 @@ interface IOrdinaryPropExchangeModule {
   };
 }
 
+async function loadOrdinaryPropExchange(): Promise<IOrdinaryPropExchangeModule> {
+  const samplePath: string = path.resolve(
+    __dirname,
+    "../../../../packages/template/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange.ts",
+  );
+  const { outputFiles } = await build({
+    stdin: {
+      contents: fs.readFileSync(samplePath, "utf8"),
+      resolveDir: __dirname,
+      loader: "ts",
+    },
+    bundle: true,
+    write: false,
+    format: "esm",
+    platform: "node",
+    target: "node22",
+    plugins: workspaceSourcePlugins,
+  });
+  const mod = registerTestModule(
+    path.join(__dirname, ".ordinary-prop-exchange.mjs"),
+    outputFiles[0]!.text,
+  );
+  try {
+    return (await import(/* @vite-ignore */ mod.url)) as IOrdinaryPropExchangeModule;
+  } finally {
+    mod.deregister();
+  }
+}
+
 /*
  * The scaffold ships the ordinary prop exchange as an instruction a production
  * follows: a Motions performance hands over a carton that Archetypes builds.
@@ -45,16 +78,12 @@ interface IOrdinaryPropExchangeModule {
  */
 void describe("ordinary prop exchange", () => {
   void test("rests the carton on the counter, lifts it with the receiver and withholds the witness from the other passages", async () => {
-    const samplePath: string = path.resolve(
-      __dirname,
-      "../../../../packages/template/scaffold/instructions/.agents/skills/motion/compose/ordinary-prop-exchange.ts",
-    );
     const {
       exchangeChecks,
       prepareExchange,
       prepareIndependentSetup,
       transferWitness,
-    } = (await import(samplePath)) as IOrdinaryPropExchangeModule;
+    } = await loadOrdinaryPropExchange();
 
     // The instruction's adapter, with the stock average man as both performers.
     const person = MOTION_HUMAN_PEOPLE["m-average"];
