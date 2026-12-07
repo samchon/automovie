@@ -38,7 +38,7 @@ const IDENTITY: IAutoMovieRigidTransform = {
 describe("HumanRideHands", () => {
   it("adds pelvic tilt about the seated bearing when forward bicycle grips exceed spine-only reach", async () => {
     const body: IAutoMovieMotionHumanBody =
-      await humanFixtureBody("f-average");
+      await humanFixtureBody("f-small");
     const saddleFront: IAutoMovieVector3 = {
       x: 0,
       y: 0.867909,
@@ -96,6 +96,7 @@ describe("HumanRideHands", () => {
           frame: {
             translation: leftGrip,
             rotation: AutoMovieEngineQuaternion.identity(),
+            scale: { x: 1, y: 1, z: 1 },
           },
         },
         {
@@ -108,6 +109,7 @@ describe("HumanRideHands", () => {
           frame: {
             translation: rightGrip,
             rotation: AutoMovieEngineQuaternion.identity(),
+            scale: { x: 1, y: 1, z: 1 },
           },
         },
       ],
@@ -189,7 +191,7 @@ describe("HumanRideHands", () => {
 
   it("keeps zero pelvic tilt when grips are reachable by spine flexion alone", async () => {
     const body: IAutoMovieMotionHumanBody =
-      await humanFixtureBody("f-average");
+      await humanFixtureBody("f-small");
     const saddleFront: IAutoMovieVector3 = { x: 0, y: 0.7, z: 0 };
     const bearing: IAutoMovieVector3 = seatedPoint(body, {
       at: saddleFront,

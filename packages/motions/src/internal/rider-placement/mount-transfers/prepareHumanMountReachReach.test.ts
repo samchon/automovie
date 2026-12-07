@@ -25,7 +25,7 @@ import { prepareHumanMountReachReach } from "./prepareHumanMountReachReach";
 describe("prepareHumanMountReachReach", () => {
   it("returns zero lean when both grips are already inside arm reach and flexes to the exact reach boundary when forward", async () => {
     const body: IAutoMovieMotionHumanBody =
-      await humanFixtureBody("f-average");
+      await humanFixtureBody("f-small");
     const saddleFront: IAutoMovieVector3 = {
       x: 0,
       y: 0.867909,
