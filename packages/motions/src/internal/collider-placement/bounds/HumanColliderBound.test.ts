@@ -39,4 +39,22 @@ describe("HumanColliderBound", () => {
       1.3,
     );
   });
+
+  test("bounds a hull about its vertex mean by its farthest vertex", () => {
+    // The corner tetrahedron of edge 0.2: mean (0.05, 0.05, 0.05), farthest
+    // vertex (0.2, 0, 0) at √(0.15² + 0.05² + 0.05²) = √0.0275.
+    const hull: IHumanColliderBoundResult = HumanColliderBound({
+      ...base,
+      kind: "hull",
+      points: [
+        { x: 0, y: 0, z: 0 },
+        { x: 0.2, y: 0, z: 0 },
+        { x: 0, y: 0.2, z: 0 },
+        { x: 0, y: 0, z: 0.2 },
+      ],
+    });
+    for (const axis of ["x", "y", "z"] as const)
+      assert.ok(Math.abs(hull.centre[axis] - 0.05) < 1e-12, axis);
+    assert.ok(Math.abs(hull.radius - Math.sqrt(0.0275)) < 1e-12);
+  });
 });

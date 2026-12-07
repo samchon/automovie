@@ -29,6 +29,19 @@ describe("humanInteractionMeshLaplacianRows", () => {
     assert.deepEqual(rows[1], []);
   });
 
+  test("shares the weight among neighbours coincident with the point and gives a farther one none", () => {
+    // Two neighbours at distance zero are the closest; each takes half, and the
+    // one a metre away takes a signed zero.
+    const [row] = humanInteractionMeshLaplacianRows(
+      [REFERENCE[0]!, REFERENCE[0]!, REFERENCE[0]!, REFERENCE[1]!],
+      [[1, 2, 3]],
+      [],
+    );
+    assert.equal(row![1]!.value, -0.5);
+    assert.equal(row![2]!.value, -0.5);
+    assert.ok(Object.is(row![3]!.value, -0));
+  });
+
   test("gives no row to a point without neighbours", () => {
     assert.deepEqual(humanInteractionMeshLaplacianRows(REFERENCE, [[]], []), [[]]);
   });
