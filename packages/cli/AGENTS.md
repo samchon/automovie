@@ -4,14 +4,14 @@
 
 ## Hosts
 
-Change plans and drawing in `render` before adapting a host. Keep `@automovie/render`, `esbuild`, `playwright-core`, `ffmpeg-static` and `vite` optional peers; a command that needs one requires it in the production.
+Change plans and drawing in `render` before adapting a host. Keep `@automovie/render`, `esbuild`, `playwright-core`, `ffmpeg-static` and `vite` as optional peers; a command that needs one requires it in the production.
 
-Read a production's configuration the way its tool does, so a rename or customization the tool accepts is never dropped. Replace only AutoMovie's shipped instructions, `AGENTS.md` and `.agents/**`, in an existing production, and keep every other file it has. [What a production owns](../../.agents/skills/project/SKILL.md#what-a-production-owns)
+Keep edits to an existing production confined to `AGENTS.md` and `.agents/**`, and read each tool's configuration the way that tool reads it. [What a production owns](../../.agents/skills/project/SKILL.md#what-a-production-owns)
 
 ## Commands
 
-Give each command a topic folder with its private code under `internal/`. Keep `AutoMovieCliCommand.readArguments`, its JSDoc and the [CLI reference](../../website/src/content/reference/cli.mdx) in sync. `run` returns 0 or 1, and the executable sets `process.exitCode`.
+Give each command a topic folder under `src/` with command types in `src/command/` and private helpers under `src/internal/`. Keep `AutoMovieCliCommand.readArguments`, its JSDoc and the [CLI reference](../../website/src/content/reference/cli.mdx) in sync. `AutoMovieCliCommand.run` returns 0 or 1; `src/bin.ts` runs unconditionally without a `require.main === module` guard so `ttsx` executes it, and sets `process.exitCode`.
 
 ## Verify
 
-Run `pnpm automovie <command>` from the root. Select `test_cli_<case>` cases under [testing](../../.agents/skills/development/testing/running.md), using `pnpm test --include <names...>` for cases that resolve paths from their source files. For installer changes, verify the installed entry point and run `lint`, `evidence` and `test` in a generated project.
+Run `pnpm automovie <command>` from the root. Run affected unit suites with `pnpm test` from this package and host checks under `test/src/integration/` with `pnpm test:unit`. For installer changes, verify the installed entry point and run `lint`, `evidence` and `test` in a generated project. [Testing](../../.agents/skills/development/testing/running.md)

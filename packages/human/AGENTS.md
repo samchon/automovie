@@ -4,11 +4,11 @@
 
 ## Code
 
-Author anatomical nodes and frames here, under the [Human skill](../../.agents/skills/human/SKILL.md). Keep construction and capture helpers out of the public entry, and `src/capture` and `src/executable` out of the published package; `test_human_sdk_boundary` checks the entry. [Construction](../../.agents/skills/human/construction.md#body-construction)
+Author anatomical nodes and frames here under the [Human skill](../../.agents/skills/human/SKILL.md). Keep construction and capture helpers out of `src/index.ts`, which exports only `generation`, `lofting`, `schema`, `skeleton` and `typings`, and keep `src/capture` and `src/executable` excluded from `package.json`'s `files`. [Construction](../../.agents/skills/human/construction.md#body-construction)
 
 ## Verify
 
-Run the affected `test_human_` cases. Verify canonical body changes in the affected `test_motions_` cases. [Verification](../../.agents/skills/human/verification.md) · [Inspection commands](docs/inspection.md#commands) · [Selectors](docs/inspection.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
+Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/human/src`, and inspect visuals with `pnpm inspect` or `pnpm capture`. Verify canonical body changes in affected `packages/motions/src` unit suites. [Verification](../../.agents/skills/human/verification.md) · [Inspection commands](docs/inspection.md#commands) · [Selectors](docs/inspection.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
 
 ## Joint campaign
 

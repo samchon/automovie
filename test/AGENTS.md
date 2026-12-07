@@ -1,19 +1,19 @@
 # Test program
 
-`@automovie/test` runs package unit suites and repository scenarios. Follow the [testing guidance](../.agents/skills/development/testing/SKILL.md) when placing cases and choosing a runner.
+`@automovie/test` owns the unit, integration, scenario, coverage and benchmark runners, cross-package test support and the no-emit type-check program. Unit suites for package code belong beside their source in each owning package. [Testing](../.agents/skills/development/testing/SKILL.md)
 
-## Cases
+## Layout
 
-Put independently verifiable unit cases in `<Owner>.test.ts` beside their source. Put [integration checks](../.agents/skills/development/testing/integration.md) under `src/integration/<workflow>/` as `<behavior>.test.ts`. `src/features/` holds the repository scenarios. The scenario runner discovers their `test_*` exports and selects them by name substring. Keep benchmarks, sweeps and coverage tools in `src/benchmarks/`, `src/sweep/` and `src/coverage/`, outside scenario discovery.
+`unit.config.mts` discovers `*.test.{ts,tsx}` across `config/src/`, `gallery/src/`, `packages/*/src/` and `test/src/` (including `src/integration/`), excluding `test_*.test.*` and compile-only `*.types.test.*`. It discovers `website/src/` only under `--package`.
 
-Keep fixtures and adapters that several packages share in `src/support/`. Compare floating-point values with `nclose`, `vclose` or `qclose` from `src/support/numeric/`.
+`src/discoverScenarioInventory.ts` discovers remaining legacy `test_*` scenarios under `packages/*/src/` and `test/src/integration/` while legacy scenario files are retired under `#4847`. CI `test-run.yml` runs only `pnpm test:unit`.
 
-The scenarios and maintained helpers selected in `evidence.config.ts` follow the [contracts](../.agents/skills/contracts/SKILL.md).
+`src/features/typeCoverage.ts` imports every workspace package entry so `pnpm test:types:watch` reaches sources no test imports. Add each new workspace package there.
 
-## Runs
+Keep benchmarks in `src/benchmarks/` (run locally), sweeps in `src/sweep/` and coverage tooling in `src/coverage/`, outside test discovery.
 
-Select unit suites with repository-relative paths or `--test-name-pattern` after `pnpm test:unit`. `pnpm test:types:watch` checks both suites without emitting files. `src/features/typeCoverage.ts` imports every package index so the watch also reaches package sources that no test imports. Add each new package there. Use `pnpm test:coverage --root <path>` for coverage, with `--unit <path>` and `--include <term>` for focused unit and scenario input.
+Keep shared fixtures in `src/support/`, browser-safe unit runner exports in `src/support/unit.ts`, and floating-point comparators `nclose`, `vclose` and `qclose` in `src/support/numeric/`. Maintained helpers selected in `evidence.config.ts` follow [contracts](../.agents/skills/contracts/SKILL.md).
 
-Run `pnpm test` from a package to scope unit discovery to that package. Pass affected paths from the package or repository root, or select a case with `--test-name-pattern`. A package with compile-only tests reports them without running them.
+## Runners
 
-`pnpm test` runs scenarios from source and supports cases that rely on their source `__dirname` or computed `require` paths. `pnpm test:esbuild` bundles selected scenarios into a per-process directory and skips type and lint checks. CI type-checks the program in `test-build.yml` and runs unit suites in `test-run.yml`; motion benchmarks under `src/benchmarks/` run locally. Set `AUTOMOVIE_TEST_PROFILE=1` to report each scenario's CPU and garbage-collection time, its time per package and fixture, and its hottest functions.
+`esbuild.config.mts` bundles selected legacy scenarios into `bin/<pid>/` (removed on exit) without type or lint checks. Use `pnpm test:coverage --root <path>` for coverage, with `--unit <path>` and `--include <term>` for focused input. Run `pnpm test` from this folder for `@automovie/test`'s own unit suites. [Running](../.agents/skills/development/testing/running.md)

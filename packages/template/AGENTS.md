@@ -4,14 +4,12 @@
 
 ## Shipped files
 
-Edit the shipped `AGENTS.md` and skills, written for production agents, in `scaffold/instructions/`. Edit starter files in `scaffold/production/` or `scaffold/workspace/`. `build/prepare.ts` builds the published `generated/` from `scaffold/` and the root skills and catalog, so edit those sources, never `generated/`.
+Edit the shipped `AGENTS.md` and skills, written for production agents, in `scaffold/instructions/`. Edit starter files in `scaffold/production/` or `scaffold/workspace/`. `build/prepare.ts` builds the published `generated/` from `scaffold/`, the root skills and `pnpm-workspace.yaml`, so edit those sources, never `generated/`.
 
-Follow [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) for `$` placeholders. Name a shipped root ignore file `_gitignore`; the installer writes it as `.gitignore`. Write dependencies as `catalog:` references; the installer takes their ranges from `pnpm-workspace.yaml`.
+Follow [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) for `$` placeholders. Name a shipped root ignore file `_gitignore`; the installer writes it as `.gitignore`. Declare SDK dependencies with `catalog:automovie` and third-party dependencies with default `catalog:` so `build/prepare.ts` maps their ranges from `pnpm-workspace.yaml` without leaking internal catalog names.
 
-## What a production owns
-
-The scaffold writes each production file once. AutoMovie's own files in a production are only `AGENTS.md` and `.agents/**`. Ship `vite.config.ts` as a plain Vite config that imports nothing from AutoMovie, and ship no machinery or repository internals. [What a production owns](../../.agents/skills/project/SKILL.md#what-a-production-owns)
+Ship `vite.config.ts` as a plain Vite config that imports nothing from AutoMovie, and ship no machinery or repository internals. [What a production owns](../../.agents/skills/project/SKILL.md#what-a-production-owns)
 
 ## Verify
 
-Run `pnpm --filter @automovie/template prepare` after a scaffold or shared-skill change. Select `test_template_` cases under [testing](../../.agents/skills/development/testing/running.md). Check the files, substitutions and shared skills a new project receives. [Scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md)
+Run `pnpm --filter @automovie/template prepare` after a scaffold or shared-skill change. Run affected unit suites with `pnpm test` from this package, and run remaining legacy scaffold checks with `pnpm test:esbuild --include test_template_ test_instructions_markdown_links`. [Scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) · [Testing](../../.agents/skills/development/testing/running.md)
