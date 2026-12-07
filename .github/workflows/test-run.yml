@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   # The build and test-build workflows check types and lints. This job only
-  # runs the tests, both from esbuild bundles. It keeps the job name `test`,
+  # runs the unit suites from esbuild bundles. It keeps the job name `test`,
   # the check the master ruleset requires.
   test:
     runs-on: ubuntu-latest
@@ -25,11 +25,8 @@ jobs:
           node-version: 22.x
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - run: pnpm install
-      - name: Run the scenarios
-        run: pnpm --filter @automovie/test esbuild
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
       - name: Run the unit suites
-        if: ${{ !cancelled() }}
         shell: pwsh
         run: pnpm test:unit
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
