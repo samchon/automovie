@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { test } from "vitest";
 import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
 import {
   AutoMovieRenderInspection,

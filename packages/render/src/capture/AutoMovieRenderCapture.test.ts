@@ -560,6 +560,7 @@ describe("host request parity", (): void => {
       ["an option given twice", ["--rate", "5", "--rate", "6"], "--rate"],
     ] as const)
       assert.ok(throwsError((): unknown => AutoMovieRenderCapture.readArguments(argv), fragment),
+        title,
       );
   });
 });
