@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieViolationAppendRangeSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateMesh } from "./validateMesh";
 
 /** A range sink that records each fault as [kind, path, value]. */

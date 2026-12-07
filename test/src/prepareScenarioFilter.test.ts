@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareScenarioFilter } from "./prepareScenarioFilter";
-import { assert, test } from "./support/unit";
 
 void test("discovers without admitting modules and freezes the names eligible for execution", async () => {
   const names = ["test_plane.ts", "test_pose_arms.ts", "test_pose_slow.ts"];

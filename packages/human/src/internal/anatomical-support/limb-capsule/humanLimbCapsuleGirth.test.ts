@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS } from "./HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS";
 import { humanLimbCapsuleGirth } from "./humanLimbCapsuleGirth";
 

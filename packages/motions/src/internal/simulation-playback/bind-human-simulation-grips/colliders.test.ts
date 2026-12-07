@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { colliders } from "./colliders";
 import type { IGripping } from "./IGripping";

@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { softenTwoBoneDistance } from "./softenTwoBoneDistance";
 
 // f(d) = onset + r − r·81/((d − onset)/r + 3)⁴.

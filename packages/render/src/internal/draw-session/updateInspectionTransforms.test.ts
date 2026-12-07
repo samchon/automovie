@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieInspectionRequest, IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { prepareDrawInspectionMarks } from "./prepareDrawInspectionMarks";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";

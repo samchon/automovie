@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { makeMotionKeyFraction as f } from "../exact-polynomials/motionKeyFraction";
 import type { IFirstProjectilePlaneContactPlaneGap } from "./IFirstProjectilePlaneContactPlaneGap";
 import { samePlaneGap } from "./samePlaneGap";

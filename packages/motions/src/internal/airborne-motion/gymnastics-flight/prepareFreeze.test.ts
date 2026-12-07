@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 
 import type { IFreezeResult } from "./IFreezeResult";
 import { prepareFrozen } from "./prepareFrozen";

@@ -1,5 +1,6 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { lastChainJoints } from "./lastChainJoints";
 
 const chain = { upper: "leftUpperArm" as const, lower: "leftLowerArm" as const, effector: "leftHand" as const };

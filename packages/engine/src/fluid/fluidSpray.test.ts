@@ -1,3 +1,6 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpray,
@@ -5,10 +8,7 @@ import type {
   IAutoMovieFluidState,
 } from "@automovie/interface";
 
-import { fluidDomain } from "../../../../test/src/support/motions/fluidDomain";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { fluidDomain } from "../internal/test/motions/fluidDomain";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";
 
 // 8 particles per second for 1 s from the centre of cell (1, 1), straight up at 4 m/s.

@@ -1,8 +1,9 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieEngineGeometry } from "../index";
 import type { IAutoMovieMesh, IAutoMovieMeshWinding } from "@automovie/interface";
 
-import { outwardBoxMesh } from "../../../../test/src/support/engine/outwardBoxMesh";
-import { assert, test } from "../../../../test/src/support/unit.ts";
+import { outwardBoxMesh } from "../internal/test/engine/outwardBoxMesh";
 
 test("mesh winding distinguishes closed, open, mirrored, overlapping and degenerate components", (): void => {
   function close(a: number, b: number): boolean {

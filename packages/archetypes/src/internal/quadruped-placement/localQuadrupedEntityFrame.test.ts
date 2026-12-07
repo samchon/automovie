@@ -1,8 +1,9 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { localQuadrupedEntityFrame } from "./localQuadrupedEntityFrame";
 
 // A link at (1, 2, 3) turned a quarter turn about +Y.

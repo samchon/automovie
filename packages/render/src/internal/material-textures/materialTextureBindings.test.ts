@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieTextureBinding, IAutoMovieMaterial } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { materialTextureBindings } from "./materialTextureBindings";
 
 test("collects bindings in slot order and skips absent textures", () => {

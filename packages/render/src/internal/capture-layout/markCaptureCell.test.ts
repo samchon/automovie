@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { markCaptureCell } from "./markCaptureCell";
 
 test("fills the entire missing capture cell with opaque dark red", () => {

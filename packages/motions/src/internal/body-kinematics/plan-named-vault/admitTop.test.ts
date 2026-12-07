@@ -1,6 +1,7 @@
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieMotionHumanRefusal } from "../../../index";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { admitTop } from "./admitTop";
 
 test("admits a top ahead within the hip height and up to half its height", () => {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { buildingFrame } from "./buildingFrame";
 
 test("defaults to an identity rotation with unit scale at the origin given", (): void => {

@@ -1,10 +1,11 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMoviePlantingPlacement,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareCorners } from "./prepareCorners";
 
 function placement(

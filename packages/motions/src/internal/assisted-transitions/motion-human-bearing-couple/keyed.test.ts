@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanBearing } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { keyed } from "./keyed";
 import { row } from "./row";
 

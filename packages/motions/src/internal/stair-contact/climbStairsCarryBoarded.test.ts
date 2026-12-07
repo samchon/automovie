@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IClimbStairsCarryBoarding } from "./climb-stairs-carry-boarded/IClimbStairsCarryBoarding";
 import { climbStairsCarryBoarded } from "./climbStairsCarryBoarded";
 

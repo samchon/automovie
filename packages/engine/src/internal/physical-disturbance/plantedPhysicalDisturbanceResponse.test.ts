@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieEnginePhysicalDisturbanceResponse } from "../../physics/AutoMovieEnginePhysicalDisturbanceResponse";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { plantedPhysicalDisturbanceResponse } from "./plantedPhysicalDisturbanceResponse";
 
 describe("plantedPhysicalDisturbanceResponse", () => {

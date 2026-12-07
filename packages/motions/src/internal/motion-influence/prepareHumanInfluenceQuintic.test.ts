@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanInfluenceQuintic } from "./prepareHumanInfluenceQuintic";
 
 test("meets both values at the span's ends and rises halfway at its middle with resting ends", () => {

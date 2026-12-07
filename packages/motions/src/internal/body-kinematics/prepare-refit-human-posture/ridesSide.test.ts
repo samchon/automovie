@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { ridesSide } from "./ridesSide";
 
 test("rides a side only when the goal sits on one of that side's bones", () => {

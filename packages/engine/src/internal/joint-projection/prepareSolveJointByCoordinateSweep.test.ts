@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { declareOwnedClamp } from "../joint-rom/declareOwnedClamp";
 import { prepareClampJointRomValues } from "../joint-rom/prepareClampJointRomValues";
 import { prepareAdmitPreparedJointInto } from "../kinematics/forward-kinematics/prepareAdmitPreparedJointInto";

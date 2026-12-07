@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanEffector, IAutoMovieMotionSlot } from "@automovie/interface";
 
 import { roleOf } from "./roleOf";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 test("names the slot role each bearing part plays", () => {
   const rows: readonly [IAutoMovieMotionHumanEffector, IAutoMovieMotionSlot.Role][] = [

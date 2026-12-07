@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieRecoverySlabGraph } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 
 test("reuses prepared disconnected faces with crossed boundary order and no failed-query state", (): void => {

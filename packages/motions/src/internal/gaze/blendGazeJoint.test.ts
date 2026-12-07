@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { blendGazeJoint } from "./blendGazeJoint";
 
 test("moves each angle the weight's share of the way to its target", () => {

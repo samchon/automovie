@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { createLivingRoomKit } from "./createLivingRoomKit";
 import { measureFurnishRoom } from "./measureFurnishRoom";

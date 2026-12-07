@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { route } from "./route";
 
 test("goes onto the seat then the back when falling backward, on either side", () => {

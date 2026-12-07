@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanSegmentFrameForearm } from "./humanSegmentFrameForearm";
 
 const near = (a: IAutoMovieHumanSegmentFrame, b: IAutoMovieHumanSegmentFrame): boolean =>

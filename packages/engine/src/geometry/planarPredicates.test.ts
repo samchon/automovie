@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineGeometry as Geometry,
   AutoMovieEnginePlanarArea as Area,
   AutoMovieEnginePlanarGeometry as Architecture,
-} from "@automovie/engine";
+} from "../index";
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("planar orientation and area", () => {
   test("reports oriented double area and exact collinearity", () => {

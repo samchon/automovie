@@ -1,9 +1,8 @@
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieDeliveryCropNdc } from "@automovie/interface";
 
-import {
-  throwsError,
-} from "../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineProjection } from "../index";
 
 test("maps a top-left delivery crop to normalized device coordinates", (): void => {

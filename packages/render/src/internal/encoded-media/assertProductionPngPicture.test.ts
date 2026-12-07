@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieProductionPngPicture,
   IAutoMovieProductionPngProfile,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { assertProductionPngPicture } from "./assertProductionPngPicture";
 
 /** A 64 × 32 preview profile. */

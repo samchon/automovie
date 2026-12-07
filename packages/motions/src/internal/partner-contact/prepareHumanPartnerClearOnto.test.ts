@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanPartnerClearOnto } from "./prepareHumanPartnerClearOnto";
 
 /** A placed partner segment, named by its bone only. */

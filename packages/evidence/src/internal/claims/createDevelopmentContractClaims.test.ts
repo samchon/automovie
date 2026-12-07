@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { createDevelopmentContractClaims } from "./createDevelopmentContractClaims";
 
 test("selects only configured stages and roots them in the supplied skills tree", (): void => {

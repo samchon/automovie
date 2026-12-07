@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { HUMAN_BODY_PATHS_ANSUR_II_AGE } from "./HUMAN_BODY_PATHS_ANSUR_II_AGE";
 import { HUMAN_BODY_PATHS_LOWER_THIGH_MODEL } from "./HUMAN_BODY_PATHS_LOWER_THIGH_MODEL";
 import { humanBodyPathsLowerThigh } from "./humanBodyPathsLowerThigh";

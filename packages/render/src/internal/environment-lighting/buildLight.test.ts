@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLightBase, IAutoMovieLightShadow } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildLight } from "./buildLight";
 
 const base: IAutoMovieLightBase = {

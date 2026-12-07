@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieBuiltPlacementBody,
   IAutoMovieBuiltPlacementBounds,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bearingSolid } from "./bearingSolid";
 
 const box = (minX: number, maxX: number, minY: number, maxY: number, minZ: number = 0, maxZ: number = 1) => ({

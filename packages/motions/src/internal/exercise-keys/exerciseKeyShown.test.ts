@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMoviePose } from "@automovie/interface";
 
 import { exerciseKeyShown } from "./exerciseKeyShown";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 test("reads every displayed joint with an absent axis as zero and no tilt of its own", () => {
   const pose: IAutoMoviePose = {

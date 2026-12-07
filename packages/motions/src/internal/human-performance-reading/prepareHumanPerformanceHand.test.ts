@@ -1,3 +1,6 @@
+import { qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
@@ -8,10 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { prepareHumanPerformanceBones } from "./prepareHumanPerformanceBones";
 import { prepareHumanPerformanceHand } from "./prepareHumanPerformanceHand";
 

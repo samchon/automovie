@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
 import { createBarbellArchetype } from "./createBarbellArchetype";

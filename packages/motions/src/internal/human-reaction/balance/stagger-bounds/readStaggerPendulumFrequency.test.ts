@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineGravity, AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../../../test/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import { motionHumanBody } from "../../../test/human/motionHumanBody";
 import { readStaggerPendulumFrequency } from "./readStaggerPendulumFrequency";
 
 test("is the inverted-pendulum frequency sqrt(g / l) of the body's pendulum", () => {

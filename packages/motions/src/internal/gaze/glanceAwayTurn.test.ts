@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { glanceAwayTurn } from "./glanceAwayTurn";
 
 test("turns a cardinal aversion along one unit axis, left positive and up positive", () => {

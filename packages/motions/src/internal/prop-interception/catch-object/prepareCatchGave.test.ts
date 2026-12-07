@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareCatchGave } from "./prepareCatchGave";
 
 test("starts at none of the give and ends at all of it for any meeting speed", () => {

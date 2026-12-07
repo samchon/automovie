@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareSupportTrajectoryFootHeading } from "./prepareSupportTrajectoryFootHeading";
 
 test("turns each foot's heading with the whole body's yaw", async () => {

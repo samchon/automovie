@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineSkeletonPose,
@@ -12,7 +14,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { ISeatedAnkleCrossLegPose } from "./ISeatedAnkleCrossLegPose";
 import { prepareSeatedAnkleCrossFrames } from "./prepareSeatedAnkleCrossFrames";
 

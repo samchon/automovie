@@ -1,7 +1,8 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { prepareAim } from "./prepareAim";
 import { prepareCarried } from "./prepareCarried";

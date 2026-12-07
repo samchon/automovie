@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { WALK_STATION_TICK } from "./WALK_STATION_TICK";
 import { walkStationCadencedTravel } from "./walkStationCadencedTravel";
 

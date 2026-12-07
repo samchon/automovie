@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { ROOM_TONE_Q } from "./ROOM_TONE_Q";
 
 describe("ROOM_TONE_Q", (): void => {

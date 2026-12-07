@@ -1,12 +1,13 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieShotStoryTime,
   IAutoMovieStoryInterval,
   IAutoMovieStorySyncPoint,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { assert, test } from "../../../../test/src/support/unit";
+import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { AutoMovieEngineStory } from "../index";
 
 test("checks screenplay event order against the production story clock", (): void => {

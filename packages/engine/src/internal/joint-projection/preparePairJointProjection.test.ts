@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointPose, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePairJointProjection } from "./preparePairJointProjection";
 
 const JOINT: IAutoMovieJointPose = { bone: "leftLowerArm", flexion: 30, abduction: null, twist: null };

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { transformDrawingTriangles } from "./transformDrawingTriangles";
 
 void test("moves every corner of every triangle by the matrix", (): void => {

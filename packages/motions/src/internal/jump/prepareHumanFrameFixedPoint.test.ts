@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanFrameFixedPoint } from "./prepareHumanFrameFixedPoint";
 
 test("turns the local point by the heading about up and adds each origin", () => {

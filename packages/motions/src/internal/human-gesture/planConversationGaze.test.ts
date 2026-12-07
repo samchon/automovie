@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
 
-import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { captureRefusal } from "../test/motions/captureRefusal";
+import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IConversationGazeProps } from "./IConversationGazeProps";

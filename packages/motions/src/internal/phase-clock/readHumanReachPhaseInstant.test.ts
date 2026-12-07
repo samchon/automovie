@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";

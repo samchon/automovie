@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxis, IAutoMovieViewAxisJet } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { AutoMovieHumanPathRuns } from "../../../generation/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "../path-runs/humanPathRunsIdentity";
 import { humanMaterialPathCreate } from "./humanMaterialPathCreate";

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readStrikingTargetLine } from "./readStrikingTargetLine";
 
 test("points along the ground from the root to the target, ignoring height", () => {

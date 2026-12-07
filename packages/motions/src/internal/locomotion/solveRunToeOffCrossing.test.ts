@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineMath } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import type { IRunToeOffCrossing } from "./IRunToeOffCrossing";
 import type { ISolveRunToeOffCrossingProps } from "./ISolveRunToeOffCrossingProps";

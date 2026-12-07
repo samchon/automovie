@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { active } from "./active";
 
 test("is active on the half-open window [start, end)", () => {

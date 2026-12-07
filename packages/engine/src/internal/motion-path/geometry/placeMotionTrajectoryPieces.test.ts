@@ -1,5 +1,6 @@
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { placeMotionTrajectoryPieces } from "./placeMotionTrajectoryPieces";
 
 const CURSOR = { x: 2, y: 0, z: 3, heading: 90, length: 0, progress: 0 };

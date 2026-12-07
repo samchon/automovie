@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryFeasibleMapLinearization,
   IAutoMovieRecoveryMapLandmark,
@@ -6,8 +8,7 @@ import type {
   IAutoMovieRecoveryMapState,
 } from "@automovie/interface";
 
-import { createRecoveryMapNumericalFixture } from "../../../../../test/src/support/recovery/createRecoveryMapNumericalFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecoveryMapNumericalFixture";
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { linearizeRecoveryFeasibleMap } from "./linearizeRecoveryFeasibleMap";
 

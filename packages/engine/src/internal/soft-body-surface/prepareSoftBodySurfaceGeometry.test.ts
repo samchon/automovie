@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSoftBodySurfaceGeometry } from "./prepareSoftBodySurfaceGeometry";
 
 function lattice(columns: number, rows: number): IAutoMovieSoftBodyDomain {

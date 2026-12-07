@@ -1,5 +1,5 @@
-import { assertArchetypeSurface } from "../../../../../test/src/support/archetypes/assertArchetypeSurface";
-import { describe, test } from "../../../../../test/src/support/unit";
+import { describe, test } from "vitest";
+import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
 import { createCameraArchetype } from "./createCameraArchetype";
 
 describe("createCameraArchetype", (): void => {

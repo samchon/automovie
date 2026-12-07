@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieDialogueLipSync,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 
-import { createDialogueReceiptFixture } from "../../../../../test/src/support/engine/createDialogueReceiptFixture";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { unmeasured } from "./unmeasured";
 
 test("records a bound line as unmeasured for its actor and reason", () => {

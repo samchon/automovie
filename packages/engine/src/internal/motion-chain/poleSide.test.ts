@@ -1,7 +1,8 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { poleSide } from "./poleSide";
 
 const parent = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };

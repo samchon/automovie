@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFormationDesign } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { formationSlot } from "./formationSlot";
 
 // Two files 2 m apart about the anchor: slot 0 stands 1 m left of it, slot 1 1 m right.

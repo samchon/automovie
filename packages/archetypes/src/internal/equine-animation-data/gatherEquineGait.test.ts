@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { EQUINE_GAIT_FOLD } from "./EQUINE_GAIT_FOLD";
 import { EQUINE_GAIT_LIFT } from "./EQUINE_GAIT_LIFT";
 import { EQUINE_GAIT_NOD } from "./EQUINE_GAIT_NOD";

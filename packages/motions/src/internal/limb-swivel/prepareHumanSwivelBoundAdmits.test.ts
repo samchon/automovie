@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanSwivelBound } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanSwivelBoundAdmits } from "./prepareHumanSwivelBoundAdmits";
 
 // Shoulder at origin, upper = 0.3 m, lower = 0.3 m.

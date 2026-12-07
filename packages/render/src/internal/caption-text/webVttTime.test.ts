@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { webVttTime } from "./webVttTime";
 
 test("formats milliseconds with full precision and unbounded hours", () => {

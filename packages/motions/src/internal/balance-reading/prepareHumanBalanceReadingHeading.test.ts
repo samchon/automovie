@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanBalanceReadingHeading } from "./prepareHumanBalanceReadingHeading";
 
 test("turns the body's forward +Z about the vertical by the yaw, degrees", (): void => {

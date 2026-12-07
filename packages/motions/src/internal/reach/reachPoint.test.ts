@@ -1,13 +1,14 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";

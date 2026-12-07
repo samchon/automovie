@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { Plane, Vector3 } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 
 test("closes the clipped polygon in order without altering the input vertices", () => {

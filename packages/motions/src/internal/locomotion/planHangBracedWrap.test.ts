@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { planHangBracedWrap } from "./planHangBracedWrap";
 
 test("wraps degrees by whole turns into one turn about zero", () => {

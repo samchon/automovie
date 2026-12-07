@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFramebufferContext } from "../../scene/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { retireShadowCubeDepth } from "./retireShadowCubeDepth";
 
 /** An in-memory framebuffer host holding the `live` texture handles. */

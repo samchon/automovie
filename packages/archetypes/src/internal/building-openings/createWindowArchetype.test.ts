@@ -1,9 +1,9 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineModelValidation } from "@automovie/engine";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
 import { createWindowArchetype } from "./createWindowArchetype";
 

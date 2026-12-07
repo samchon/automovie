@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IInspectionSurface } from "./IInspectionSurface";
 import { isInspectionTriangleDrawn } from "./isInspectionTriangleDrawn";
 

@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
 import { prepareHumanExerciseKeys } from "./prepareHumanExerciseKeys";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 
 test("places each key over the entry root, turned by the entry heading and raised by its lift", async () => {
   const body = await humanFixtureBody("m-average");

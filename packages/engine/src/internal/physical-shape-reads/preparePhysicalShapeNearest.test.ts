@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBox,
@@ -9,7 +11,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { preparePhysicalShapeNearest } from "./preparePhysicalShapeNearest";
 
 const H = Math.SQRT1_2;

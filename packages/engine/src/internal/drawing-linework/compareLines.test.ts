@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieDrawingLine } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { compareLines } from "./compareLines";
 

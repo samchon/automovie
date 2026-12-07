@@ -1,5 +1,6 @@
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
 import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";

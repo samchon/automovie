@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { Matrix4, Quaternion, Vector3 } from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readNativeRigidFrame } from "./readNativeRigidFrame";
 
 const TURN: Quaternion = new Quaternion().setFromAxisAngle(new Vector3(1, 1, 0).normalize(), 0.9);

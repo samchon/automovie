@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieFormationChunk,
   IAutoMovieFormationDesign,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { compactFormationPasses } from "./compactFormationPasses";
 
 const design = { count: 5 } as IAutoMovieFormationDesign;

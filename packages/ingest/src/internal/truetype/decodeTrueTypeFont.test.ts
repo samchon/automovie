@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFont } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { decodeTrueTypeFont } from "./decodeTrueTypeFont";
 
 /** Big-endian table bytes written by `fill`. */

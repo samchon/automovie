@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
 
-import { PhysicalModelFixtures } from "../../../../../test/src/support/engine/PhysicalModelFixtures";
+import { PhysicalModelFixtures } from "../test/engine/PhysicalModelFixtures";
 import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readNativePhysicalSupportPose } from "./readNativePhysicalSupportPose";
 
 describe("readNativePhysicalSupportPose", () => {

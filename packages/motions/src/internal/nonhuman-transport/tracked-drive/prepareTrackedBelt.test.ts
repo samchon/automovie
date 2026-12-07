@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineMotionConveyor } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
@@ -7,7 +9,6 @@ import type {
   IAutoMovieVector3,
   IAutoMovieVehicleTracked,
 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import type { ITrackedBelt } from "./ITrackedBelt";
 import type { ITrackedLink } from "./ITrackedLink";

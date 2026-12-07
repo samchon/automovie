@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { compareNullable } from "./compareNullable";
 
 void test("orders null before every number and numbers ascending", (): void => {

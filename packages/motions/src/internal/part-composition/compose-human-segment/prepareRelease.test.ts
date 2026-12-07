@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { FADE } from "../../action-placement/human-segment-clock/FADE";
 import type { IReleased } from "./IReleased";
 import { prepareFadeOut } from "./prepareFadeOut";

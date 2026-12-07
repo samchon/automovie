@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   AutoMovieViolationKind,
   IAutoMovieFluidDomain,
@@ -7,12 +9,11 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { plantingCluster } from "../../../../test/src/support/render/plantingCluster";
-import { plantingInstallation } from "../../../../test/src/support/render/plantingInstallation";
-import { plantingRecipe } from "../../../../test/src/support/render/plantingRecipe";
-import { roomEnvironment } from "../../../../test/src/support/render/roomEnvironment";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { hasViolation } from "../internal/test/archetypes/hasViolation";
+import { plantingCluster } from "../internal/test/render/plantingCluster";
+import { plantingInstallation } from "../internal/test/render/plantingInstallation";
+import { plantingRecipe } from "../internal/test/render/plantingRecipe";
+import { roomEnvironment } from "../internal/test/render/roomEnvironment";
 import { AutoMovieEnginePlanting } from "./AutoMovieEnginePlanting";
 
 type Irrigation = NonNullable<IAutoMoviePlantingInstallation["irrigation"]>;

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
 

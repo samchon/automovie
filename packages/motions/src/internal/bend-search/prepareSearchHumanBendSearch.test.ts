@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
@@ -7,11 +9,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanPose } from "@automovie/motions";
+import { AutoMovieMotionHumanPose } from "../../index";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import { humanBendSearchStrained } from "./humanBendSearchStrained";
 import { prepareSearchHumanBendSearch } from "./prepareSearchHumanBendSearch";

@@ -1,4 +1,5 @@
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import { preparePhysicalShapeSupport } from "./preparePhysicalShapeSupport";
 
 const ORIGIN = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };

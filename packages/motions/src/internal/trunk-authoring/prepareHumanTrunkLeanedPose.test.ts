@@ -1,7 +1,8 @@
-import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { motionHumanBody } from "../test/human/motionHumanBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 import { prepareHumanTrunkLeanedPose } from "./prepareHumanTrunkLeanedPose";
 

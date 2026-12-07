@@ -6,15 +6,7 @@
     "rewriteRelativeImportExtensions": true,
     "resolveJsonModule": false,
     "jsx": "react-jsx",
-    "types": ["*"],
-    "paths": {
-      "@automovie/archetypes": ["../packages/archetypes/src/index.ts"],
-      "@automovie/archetypes/*": ["../packages/archetypes/src/*/index.ts"],
-      "@automovie/human": ["../packages/human/src/index.ts"],
-      "@automovie/ingest": ["../packages/ingest/src/index.ts"],
-      "@automovie/render": ["../packages/render/src/index.ts"],
-      "@automovie/viewer": ["../packages/viewer/src/index.ts"]
-    }
+    "types": ["*"]
   },
   "include": [
     "src",
@@ -24,9 +16,15 @@
     "../gallery/src/**/*.test.ts",
     "../gallery/src/**/*.test.tsx",
     "../packages/*/src/**/*.test.ts",
-    "../packages/*/src/**/*.test.tsx"
+    "../packages/*/src/**/*.test.tsx",
+    "../packages/*/src/internal/test/**/*.ts",
+    "../packages/*/src/internal/test/**/*.tsx"
   ],
   "exclude": [
-    "src/executable"
+    "src/executable",
+    "src/integration/**/test_*.ts",
+    "src/integration/**/test_*.tsx",
+    "../packages/*/src/**/test_*.test.ts",
+    "../packages/*/src/**/test_*.test.tsx"
   ]
 }

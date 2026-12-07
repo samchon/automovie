@@ -1,9 +1,9 @@
 import { AutoMovieCliTest } from "automovie";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
-import { repositoryRoot } from "../../support/evidence/repositoryRoot";
+import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 
 /*
  * `automovie test` imports a production's test files natively, with the

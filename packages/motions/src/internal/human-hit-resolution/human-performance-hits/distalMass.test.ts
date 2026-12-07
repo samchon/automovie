@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../../test/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { motionHumanBody } from "../../test/human/motionHumanBody";
 import { distalMass } from "./distalMass";
 
 test("reads the profile's mass of the forearm and the shank", () => {

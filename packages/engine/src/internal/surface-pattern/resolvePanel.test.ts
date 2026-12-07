@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { resolvePanel } from "./resolvePanel";
 
 void test("keeps the frame and derives the right-handed normal u x v", (): void => {

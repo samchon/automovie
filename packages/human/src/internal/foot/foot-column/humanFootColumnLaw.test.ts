@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanFootColumnLaw, IAutoMovieHumanFootGuide } from "@automovie/interface";
 import type { Singleton } from "tstl";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { HUMAN_FOOT_COLUMN_KNOTS } from "./HUMAN_FOOT_COLUMN_KNOTS";
 import { humanFootColumnLaw } from "./humanFootColumnLaw";
 

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { arcAboveMargin } from "./arcAboveMargin";
 
 const COSINE: IAutoMovieSwivelArcs.ISinusoid = { a: 0, b: 1, c: 0 };

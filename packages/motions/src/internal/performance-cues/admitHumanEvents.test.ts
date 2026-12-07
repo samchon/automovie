@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { preparedMotion } from "../test/motions/preparedMotion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanEvents } from "./admitHumanEvents";
 

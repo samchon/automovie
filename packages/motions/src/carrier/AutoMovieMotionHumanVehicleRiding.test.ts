@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 import {
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanVehicleRiding,
-} from "@automovie/motions";
+} from "../index";
 
-import { vehicleAdmissionContext } from "../../../../test/src/support/motions/fixtures/vehicleAdmissionContext";
-import { assert, test } from "../../../../test/src/support/unit";
+import { vehicleAdmissionContext } from "../internal/test/motions/fixtures/vehicleAdmissionContext";
 
 const handlebars: AutoMovieMotionHumanVehicleRiding.IHandlebarRide = {
   site: site("saddle"),

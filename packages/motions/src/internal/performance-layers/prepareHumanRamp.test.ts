@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanRamp } from "./prepareHumanRamp";
 
 test("keys a ramp up over the fade, a hold and a ramp down", () => {

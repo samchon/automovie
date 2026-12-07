@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanBindingLimb } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanLimbCapsuleFamily } from "./humanLimbCapsuleFamily";
 
 describe("humanLimbCapsuleFamily", () => {

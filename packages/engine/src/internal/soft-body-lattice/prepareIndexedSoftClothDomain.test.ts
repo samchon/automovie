@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieIndexedSoftCloth,
   IAutoMovieSoftBodyBoundarySample,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareIndexedSoftClothDomain } from "./prepareIndexedSoftClothDomain";
 
 /** One right triangle with unit legs, held still with no gravity. */

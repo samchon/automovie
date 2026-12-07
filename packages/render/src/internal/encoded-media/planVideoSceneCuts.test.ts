@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { planVideoSceneCuts } from "./planVideoSceneCuts";
 
 void test("writes only selected-stream cut metadata and quotes both filter path layers", () => {

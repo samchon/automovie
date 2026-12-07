@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieBlockingCoverage, IAutoMovieEnginePerformShotGateContext } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gateCoverage } from "./gateCoverage";
 
 const cameras = [{ id: "hero" }, { id: "side" }, { id: "top" }];

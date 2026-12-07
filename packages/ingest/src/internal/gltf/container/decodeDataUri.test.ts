@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { decodeDataUri } from "./decodeDataUri";
 
 test("decodes literal Unicode, percent octets and canonical base64", (): void => {

@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanCollapse, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
 
-import { motionActionContext } from "../../../../../../../test/src/support/motions/motionActionContext";
-import { motionHumanBody } from "../../../../../../../test/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import { motionActionContext } from "../../../test/motions/motionActionContext";
+import { motionHumanBody } from "../../../test/human/motionHumanBody";
 import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";
 import { away } from "./away";
 

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { deriveCenterOfMass } from "./deriveCenterOfMass";
 
 describe("deriveCenterOfMass", () => {

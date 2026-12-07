@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCamera, IAutoMovieEnginePerformShotGateContext } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateFramingCamera } from "./validateFramingCamera";
 
 function check(fovY: number): [unknown, unknown][] {

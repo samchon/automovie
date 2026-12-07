@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStep,
@@ -7,10 +10,8 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { stepLocomote } from "./stepLocomote";
 import { stepMeasureLocomote } from "./stepMeasureLocomote";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 
 test("alternates shuffle landings and preserves the final stance separation", async () => {
   const { context, route, target } = await shuffle();

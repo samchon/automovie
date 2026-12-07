@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { SHARED_CLOCK } from "./SHARED_CLOCK";
 import { sameSharedSecond } from "./sameSharedSecond";
 

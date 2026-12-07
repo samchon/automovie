@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { resolveModelPartFriction } from "./resolveModelPartFriction";
 
 test("reads the measured pair for a part's declared surface", (): void => {

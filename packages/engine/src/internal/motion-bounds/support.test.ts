@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { makeMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { FractionVector } from "./FractionVector";
 import { support } from "./support";
 

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieModel, IAutoMoviePropBox } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
 import type { IFurnishRoomGroupPart } from "./IFurnishRoomGroupPart";
 import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";

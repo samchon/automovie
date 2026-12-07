@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 

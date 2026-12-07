@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareNormals } from "./prepareNormals";
 
 const along = { x: 1, y: 0, z: 0 };

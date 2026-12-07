@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
 
 import { createBareStrikingTool } from "./createBareStrikingTool";
 
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 test("strikes with the grip socket itself along the hand's medial axis", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

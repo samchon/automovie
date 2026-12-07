@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { tyreUnitsArchetype } from "./tyreUnitsArchetype";
 
 test("adds both sidewalls, width times aspect, to the rim diameter in metres", (): void => {

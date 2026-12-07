@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanHandMeasures } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanArmConstructionExpected } from "./humanArmConstructionExpected";
 
 const TOLERANCE: number = 1e-9;

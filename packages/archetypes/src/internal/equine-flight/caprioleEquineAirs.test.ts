@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
@@ -6,7 +8,6 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import type { EquineBodyPoseLimb } from "../equine-body-placement/EquineBodyPoseLimb";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import type { IEquineStanceRowsState } from "../equine-footing/IEquineStanceRowsState";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { EQUINE_AIRS_TUCK } from "./EQUINE_AIRS_TUCK";
 import { caprioleEquineAirs } from "./caprioleEquineAirs";
 

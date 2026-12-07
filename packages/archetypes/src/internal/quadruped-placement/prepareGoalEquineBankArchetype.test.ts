@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 import { prepareGoalEquineBankArchetype } from "./prepareGoalEquineBankArchetype";
 

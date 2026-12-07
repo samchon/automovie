@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { loadedWalkPace } from "./loadedWalkPace";
 
 /** Middleton et al. 2022, Table 2: 4.75 km/h up to a fifth, 4.6 km/h at two fifths. */

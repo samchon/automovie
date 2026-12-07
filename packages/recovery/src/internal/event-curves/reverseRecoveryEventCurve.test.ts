@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryEventCurveArc } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRecoveryEventCurve } from "./createRecoveryEventCurve";
 import { readRecoveryEventCurveControls } from "./readRecoveryEventCurveControls";
 import { reverseRecoveryEventCurve } from "./reverseRecoveryEventCurve";

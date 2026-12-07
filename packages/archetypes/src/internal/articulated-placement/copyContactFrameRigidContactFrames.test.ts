@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { copyContactFrameRigidContactFrames } from "./copyContactFrameRigidContactFrames";
 
 test("copies every component so edits to either frame stay apart", (): void => {

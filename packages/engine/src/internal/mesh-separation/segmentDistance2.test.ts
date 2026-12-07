@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { segmentDistance2 } from "./segmentDistance2";
 
 /** Squared distance between segments a-b and c-d, each given as two XYZ triples. */

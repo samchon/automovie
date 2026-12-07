@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readBaseClimbArrivals } from "./readBaseClimbArrivals";
 
 const POSTURE: IAutoMovieMotionHumanPosture = {

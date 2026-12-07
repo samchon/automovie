@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanGazeSaccade } from "./prepareHumanGazeSaccade";
 
 test("times a saccade linearly in its amplitude either way", () => {

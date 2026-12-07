@@ -1,5 +1,6 @@
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-12;

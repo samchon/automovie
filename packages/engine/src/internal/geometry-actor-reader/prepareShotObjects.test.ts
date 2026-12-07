@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieClip, IAutoMovieCompiledShotSource } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IShotObjects } from "./IShotObjects";
 import { prepareShotObjects } from "./prepareShotObjects";
 

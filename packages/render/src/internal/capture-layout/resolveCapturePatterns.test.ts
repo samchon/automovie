@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCaptureResolution, IAutoMovieInspectionRequest } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import { resolveCapturePatterns } from "./resolveCapturePatterns";
 

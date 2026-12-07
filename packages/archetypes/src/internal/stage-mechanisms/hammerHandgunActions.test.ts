@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { hammerHandgunActions } from "./hammerHandgunActions";
 
 test("turns the spur's arc into the hammer's angle, s = r·θ about a 45 mm spur", (): void => {

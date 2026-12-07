@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { boxesMeet } from "./boxesMeet";
 
 const sweep = { panel: "p", element: "e", min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 2, z: 1 } };

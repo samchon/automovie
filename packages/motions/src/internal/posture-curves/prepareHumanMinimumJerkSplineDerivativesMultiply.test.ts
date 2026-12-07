@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { PrepareHumanMinimumJerkSplineDerivativesBlock as Block } from "./PrepareHumanMinimumJerkSplineDerivativesBlock";
 import { prepareHumanMinimumJerkSplineDerivativesMultiply } from "./prepareHumanMinimumJerkSplineDerivativesMultiply";
 

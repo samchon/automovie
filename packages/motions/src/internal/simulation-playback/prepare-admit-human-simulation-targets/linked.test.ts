@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMoviePhysicalProfile } from "@automovie/interface";
 
-import { humanFixture } from "../../../../../../test/src/support/human/fixtures/humanFixture";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { humanFixture } from "../../test/human/fixtures/humanFixture";
 
 import { linked } from "./linked";
 

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareExerciseKeyFrom } from "./prepareExerciseKeyFrom";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 test("writes the trunk, the shared limb and each side's own angles over the relaxed stand", async () => {
   const body = await humanFixtureBody("m-average");

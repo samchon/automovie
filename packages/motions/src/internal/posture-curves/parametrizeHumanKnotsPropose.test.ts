@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { HUMAN_KNOT_TIMING_MAX_SEG_LENGTH } from "./HUMAN_KNOT_TIMING_MAX_SEG_LENGTH";
 import { HUMAN_KNOT_TIMING_MIN_NB_POINTS } from "./HUMAN_KNOT_TIMING_MIN_NB_POINTS";
 import { parametrizeHumanKnotsPropose } from "./parametrizeHumanKnotsPropose";

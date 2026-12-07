@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { softBodyParticleDistance } from "./softBodyParticleDistance";
 
 test("measures the distance between two packed particles either way", () => {

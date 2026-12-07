@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { neighboursSiegeClearance } from "./neighboursSiegeClearance";
 
 test("adds each angle's binary64 neighbours that stay inside the domain", (): void => {

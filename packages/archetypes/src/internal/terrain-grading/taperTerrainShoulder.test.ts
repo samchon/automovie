@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { taperTerrainShoulder } from "./taperTerrainShoulder";
 
 test("weighs the grade fully inside its shoulder and not at all beyond it", (): void => {

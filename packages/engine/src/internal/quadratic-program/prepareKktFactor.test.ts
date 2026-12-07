@@ -1,7 +1,8 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineMath } from "../../index";
 import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
 import type { IQuadraticData } from "./IQuadraticData";
 import { prepareKktFactor } from "./prepareKktFactor";
 

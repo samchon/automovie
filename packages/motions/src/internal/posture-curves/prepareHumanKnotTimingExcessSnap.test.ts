@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanKnotTimingExcessSnap } from "./prepareHumanKnotTimingExcessSnap";
 
 /** A quintic in its own share s = t / T, by its coefficients. */

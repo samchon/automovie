@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import { HOLSTER_WULFLUND_SOURCE } from "./HOLSTER_WULFLUND_SOURCE";
 import { fitHolsterToSword } from "./fitHolsterToSword";

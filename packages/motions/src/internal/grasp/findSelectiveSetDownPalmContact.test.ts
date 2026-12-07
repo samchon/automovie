@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShapeBox,
@@ -8,7 +10,6 @@ import type {
 
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { findSelectiveSetDownPalmContact } from "./findSelectiveSetDownPalmContact";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

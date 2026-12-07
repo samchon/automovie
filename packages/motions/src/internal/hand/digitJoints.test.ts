@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { digitJoints } from "./digitJoints";
 
 test("keeps only the shape's joints of the given digit", () => {

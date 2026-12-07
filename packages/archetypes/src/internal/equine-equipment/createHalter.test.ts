@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { EQUINE_HALTER_NOSEBAND } from "./EQUINE_HALTER_NOSEBAND";
 import { EQUINE_HALTER_STRAP } from "./EQUINE_HALTER_STRAP";
 import { createHalter } from "./createHalter";

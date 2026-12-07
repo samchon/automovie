@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { local } from "./local";
 
 test("reads a point's offset along each chart axis", () => {

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { resolveModelSpanState } from "./resolveModelSpanState";
 
 test("refuses a span the archetype does not declare, listing the ones it does", (): void => {

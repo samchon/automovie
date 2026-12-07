@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IEvidenceClaim, IEvidenceConfig } from "@wrtnlabs/evidence";
 
-import { ProductionWorkflowFixture } from "../../../../../test/src/support/evidence/ProductionWorkflowFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { ProductionWorkflowFixture } from "../test/evidence/ProductionWorkflowFixture";
 import { createEvidenceConfiguration } from "./createEvidenceConfiguration";
 
 describe("createEvidenceConfiguration", (): void => {

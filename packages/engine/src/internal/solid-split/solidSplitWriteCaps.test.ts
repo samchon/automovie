@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import type { ISolidSplitBoundaryEdge } from "./ISolidSplitBoundaryEdge";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { MOTION_KEY_ZERO } from "../exact-polynomials/motionKeyFraction";
 import { solidSplitWriteCaps } from "./solidSplitWriteCaps";
 import { solidSplitWriteMesh } from "./solidSplitWriteMesh";

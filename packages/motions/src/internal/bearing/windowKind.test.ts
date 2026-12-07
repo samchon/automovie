@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanEffector } from "@automovie/interface";
 
 import { windowKind } from "./windowKind";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 test("plants a foot, seats the pelvis and bears every other part", () => {
   assert.equal(windowKind({ type: "foot", side: "left" }), "plant");

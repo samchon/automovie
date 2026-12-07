@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IMotionKeyClock } from "../key-clock/IMotionKeyClock";
 import { prepareMotionKeyClock } from "../prepareMotionKeyClock";
 import type { IMotionKeySourcePaths } from "./IMotionKeySourcePaths";

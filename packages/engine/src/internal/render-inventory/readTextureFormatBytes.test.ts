@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readTextureFormatBytes } from "./readTextureFormatBytes";
 
 void test("accounts for each actual channel width and leaves an unreported format unknown", () => {

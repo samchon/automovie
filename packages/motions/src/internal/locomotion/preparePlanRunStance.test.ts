@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
 import { preparePlanRunStance } from "./preparePlanRunStance";
 

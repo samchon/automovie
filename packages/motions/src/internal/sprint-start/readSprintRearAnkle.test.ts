@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readSprintRearAnkle } from "./readSprintRearAnkle";
 
 test("puts the rear ankle behind the hip at the prescribed knee angle", () => {

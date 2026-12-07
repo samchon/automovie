@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieSoftBodyDomain,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { validateSoftFurnishings } from "./validateSoftFurnishings";
 
 /** A room bounded by one box cell, |x|, |z| <= 2 and 0 <= y <= 2, and a volume-less yard. */

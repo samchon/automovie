@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { admitWindowPassageSearch } from "./admitWindowPassageSearch";
 
 test("admits a forward window with a positive step", (): void => {

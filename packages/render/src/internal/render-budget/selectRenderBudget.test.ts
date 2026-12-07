@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRenderBudget } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { selectRenderBudget } from "./selectRenderBudget";
 
 const PREVIEW: IAutoMovieRenderBudget = { version: 1, tier: "preview", limits: { drawCalls: 10 } };

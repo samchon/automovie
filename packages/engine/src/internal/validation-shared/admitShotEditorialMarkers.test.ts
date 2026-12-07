@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieEditorialMarker,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { admitShotEditorialMarkers } from "./admitShotEditorialMarkers";
 
 test("editorial marker admission owns the source clock and the copied authoring data", (): void => {

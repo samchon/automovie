@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { HUMAN_FIT_EXTERIOR_HELD_GOAL } from "../HUMAN_FIT_EXTERIOR_HELD_GOAL";
 import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
 import { humanFitExteriorGoal } from "./humanFitExteriorGoal";

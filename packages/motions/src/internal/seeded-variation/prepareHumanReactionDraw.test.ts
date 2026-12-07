@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { HUMAN_VARIATION_DRAW_NORMAL } from "./HUMAN_VARIATION_DRAW_NORMAL";
 import { HUMAN_VARIATION_MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
 import { prepareHumanReactionDraw } from "./prepareHumanReactionDraw";

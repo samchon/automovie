@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -6,9 +8,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
-import { preparedCurve } from "../../../../../test/src/support/motions/preparedCurve";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { motionHumanBody } from "../test/human/motionHumanBody";
+import { preparedCurve } from "../test/motions/preparedCurve";
 import type { IPreparedLimbJoints } from "./IPreparedLimbJoints";
 import { posePreparedLimb } from "./posePreparedLimb";
 import { prepareClosePreparedLimb } from "./prepareClosePreparedLimb";

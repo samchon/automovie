@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieInspectionShade,
   IAutoMovieDrawCall,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieDrawnPass,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { drawSessionFrame } from "./drawSessionFrame";
 import type { IDrawSession } from "./IDrawSession";
 

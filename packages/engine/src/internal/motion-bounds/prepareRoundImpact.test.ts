@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalShapeSphere } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareRoundImpact } from "./prepareRoundImpact";
 
 function sphere(radius: number): IAutoMoviePhysicalShapeSphere {

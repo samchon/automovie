@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readGltfClipDuration } from "./readGltfClipDuration";
 
 test("reads the latest terminal time from uneven channel clocks in either order", () => {

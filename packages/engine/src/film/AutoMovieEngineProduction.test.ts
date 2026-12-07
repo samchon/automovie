@@ -1,7 +1,6 @@
-import {
-  throwsError,
-} from "../../../../test/src/support/throwsError";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineProduction } from "../index";
 
 describe("AutoMovieEngineProduction", (): void => {

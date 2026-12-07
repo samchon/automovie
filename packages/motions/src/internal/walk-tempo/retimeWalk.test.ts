@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IWalkTempoClock } from "./IWalkTempoClock";
 import type { IWalkTempoPlan } from "./IWalkTempoPlan";
 import { retimeWalk } from "./retimeWalk";

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { weightKeys } from "./weightKeys";
 
 test("keys every point as a stop and steps where a point does not advance", () => {

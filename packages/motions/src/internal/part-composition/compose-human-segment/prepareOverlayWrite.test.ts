@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { prepareOverlayWrite } from "./prepareOverlayWrite";
 
 test("prepareOverlayWrite", async (t) => {

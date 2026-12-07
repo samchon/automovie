@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { coversQuadrupedFootingPlane } from "./coversQuadrupedFootingPlane";
 
 const PATCH = { x: [0, 2] as const, z: [-1, 1] as const };

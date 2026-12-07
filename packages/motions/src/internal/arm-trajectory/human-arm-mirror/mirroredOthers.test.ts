@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IHumanArmBase } from "../kinematics/IHumanArmBase";
 import { mirroredOthers } from "./mirroredOthers";
 

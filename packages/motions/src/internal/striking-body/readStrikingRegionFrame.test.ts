@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { readStrikingRegionFrame } from "./readStrikingRegionFrame";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 test("reads the stored region frame when no tangent offset is asked", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { samePoint } from "./samePoint";
 
 test("compares coordinates as the same values, not merely equal numbers", (): void => {

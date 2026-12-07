@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { preparePassed } from "./preparePassed";
 
 test("passes from the first share to the last on a minimum-jerk share", () => {

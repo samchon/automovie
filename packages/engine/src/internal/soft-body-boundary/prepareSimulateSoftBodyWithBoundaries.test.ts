@@ -1,11 +1,12 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSimulateSoftBodyWithBoundaries } from "./prepareSimulateSoftBodyWithBoundaries";
 
 /** A pair whose particle 0 is a moving anchor on the left hand. */

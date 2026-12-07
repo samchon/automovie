@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { digestSha256Bytes } from "./digestSha256Bytes";
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);

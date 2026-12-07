@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureSceneCollision } from "./measureSceneCollision";
 
 const box = (id: string, x: number): IAutoMovieSceneCollision.IPart => ({

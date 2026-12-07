@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createStageTwoHandedSwordPropArchetype } from "./createStageTwoHandedSwordPropArchetype";
 
 test("crosses a round bar the guard's width over the grip's top and grips with both hands", (): void => {

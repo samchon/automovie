@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import { approachBuiltRouteFloorPoint } from "./approachBuiltRouteFloorPoint";

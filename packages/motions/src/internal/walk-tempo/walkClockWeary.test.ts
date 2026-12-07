@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { MOTION_MANNER_PRESETS } from "../phase-clock/MOTION_MANNER_PRESETS";
 import { walkClockWeary } from "./walkClockWeary";
 

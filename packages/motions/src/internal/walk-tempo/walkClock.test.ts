@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IWalkTempoClock } from "./IWalkTempoClock";
 import type { IWalkTempoPlan } from "./IWalkTempoPlan";
 import { walkClock } from "./walkClock";

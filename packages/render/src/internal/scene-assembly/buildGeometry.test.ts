@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
   IAutoMovieMesh,
@@ -5,7 +7,6 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildGeometry } from "./buildGeometry";
 
 describe("buildGeometry", (): void => {

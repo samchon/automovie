@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanAuditTiming } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { measureHumanAuditEventSeparation } from "./measureHumanAuditEventSeparation";
 
 /** A 2 s wave from 1 s with `ready` at 0.5 s. */

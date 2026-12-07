@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { planEdges } from "./planEdges";
 
 test("closes a ring and keeps a two-point polygon as its one segment", () => {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCompiledShotSource, IAutoMovieGeometrySelector, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareSelectorPair } from "./prepareSelectorPair";
 
 function transform(x: number): IAutoMovieTransform {

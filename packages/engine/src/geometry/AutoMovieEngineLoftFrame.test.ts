@@ -1,7 +1,8 @@
-import { AutoMovieEngineLoftFrame } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieEngineLoftFrame } from "../index";
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
-import { assert, test } from "../../../../test/src/support/unit";
 
 test("AutoMovieEngineLoftFrame places a horizontal frame at the station with an upward normal", () => {
   const frame: IAutoMovieLoftSectionFrame = AutoMovieEngineLoftFrame.horizontal(5);

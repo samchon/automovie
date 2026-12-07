@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanLieDown } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { at } from "./at";
 
 const POSE: IAutoMovieMotionHumanLieDown.IPose = { pitch: -80, roll: 12, joints: { neck: [-20, 0, 0] } };

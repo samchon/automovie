@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { lineCrossings } from "./lineCrossings";
 
 test("returns the travel along the step at which each edge is crossed", () => {

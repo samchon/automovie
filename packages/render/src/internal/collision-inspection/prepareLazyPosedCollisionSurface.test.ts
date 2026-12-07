@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { Box3, Float32BufferAttribute, Vector3 } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import { prepareLazyPosedCollisionSurface } from "./prepareLazyPosedCollisionSurface";
 

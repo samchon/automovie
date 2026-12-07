@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineMotionProfile } from "@automovie/engine";
 import type { IAutoMovieMotionProfile } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { prepareHumanProfileError } from "./prepareHumanProfileError";
 

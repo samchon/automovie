@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { unitPlane } from "./unitPlane";
 
 void test("scales a plane's normal and offset by the normal's length", (): void => {

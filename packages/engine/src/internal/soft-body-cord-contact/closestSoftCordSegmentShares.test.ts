@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { closestSoftCordSegmentShares } from "./closestSoftCordSegmentShares";
 
 function shares(points: number[], a: number, b: number): [number, number] {

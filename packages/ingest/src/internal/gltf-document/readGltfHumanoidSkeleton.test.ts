@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieSkeleton } from "@automovie/interface";
 import { Document, type Node } from "@gltf-transform/core";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { readGltfHumanoidSkeleton } from "./readGltfHumanoidSkeleton";
 
 test("requires a skin joint mapped to hips", (): void => {

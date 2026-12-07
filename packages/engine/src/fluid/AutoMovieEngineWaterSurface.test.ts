@@ -1,12 +1,12 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieVector3,
   IAutoMovieWaterSurfaceGerstner,
   IAutoMovieWaterSurfaceSea,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineWaterSurface } from "../index";
 
 // One deep-water wave with a known 30° phase: horizontal bearing (0.6, 0.8),

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   AutoMovieEngineMotionAudit,
   AutoMovieEngineDefaultHumanoidRom,
@@ -28,8 +30,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { M_AVERAGE } from "../../../../../../test/src/support/people/M_AVERAGE";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 
 import { humanCanonicalBodyPrepare } from "../canonical-body/humanCanonicalBodyPrepare";
 import { humanCanonicalSolidsBuild } from "../canonical-solids/humanCanonicalSolidsBuild";

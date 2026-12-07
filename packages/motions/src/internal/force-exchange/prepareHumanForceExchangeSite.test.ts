@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -6,8 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { humanFixture } from "../../../../../test/src/support/human/fixtures/humanFixture";
+import { humanFixture } from "../test/human/fixtures/humanFixture";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 
 /** A half turn about +Y: (x, y, z) goes to (-x, y, -z). */

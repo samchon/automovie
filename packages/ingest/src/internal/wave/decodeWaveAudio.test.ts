@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { decodeWaveAudio } from "./decodeWaveAudio";
 
 test("scales signed PCM extrema and averages the two channels", (): void => {

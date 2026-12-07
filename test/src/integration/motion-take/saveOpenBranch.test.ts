@@ -9,10 +9,10 @@ import * as fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { after, before, describe, test } from "node:test";
+import { afterAll, beforeAll, describe, test } from "vitest";
 
-import { repositoryRoot } from "../../support/evidence/repositoryRoot";
-import { humanFixture } from "../../support/human/fixtures/humanFixture";
+import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
+import { humanFixture } from "../../internal/human/fixtures/humanFixture";
 
 /*
  * `automovie motion-take` loads a production's authored source natively with
@@ -34,13 +34,13 @@ void describe("automovie motion-take", () => {
   let root: string;
   let saved: IAutoMovieMotionTake;
 
-  before(async () => {
+  beforeAll(async () => {
     root = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-take-"));
     await writeProduction(root);
     saved = JSON.parse(await AutoMovieCliMotionTake.run({ root, args: SAVE }));
   });
 
-  after(async () => {
+  afterAll(async () => {
     await fs.rm(root, { recursive: true });
   });
 

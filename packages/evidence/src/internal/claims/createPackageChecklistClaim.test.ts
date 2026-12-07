@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createPackageChecklistClaim } from "./createPackageChecklistClaim";
 import type { IPackageChecklistClaimProps } from "./IPackageChecklistClaimProps";
 

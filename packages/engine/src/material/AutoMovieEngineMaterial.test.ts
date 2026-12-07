@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineMaterial } from "../index";
 
 test("matches the authored PCG3D reference words and normalized sample", (): void => {

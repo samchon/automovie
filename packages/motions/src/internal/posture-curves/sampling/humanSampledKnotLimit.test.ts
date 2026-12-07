@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanSampledKnotLimit } from "./humanSampledKnotLimit";
 
 test("takes the knots of the fewest halvings of a fifth that reach the step", () => {

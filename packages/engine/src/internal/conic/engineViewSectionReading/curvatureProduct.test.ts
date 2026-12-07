@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { curvatureProduct } from "./curvatureProduct";
 
 test("multiplies a log curvature by signed factors", (): void => {

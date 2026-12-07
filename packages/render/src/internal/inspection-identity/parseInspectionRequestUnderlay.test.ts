@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { cornerUnderlay } from "./cornerUnderlay";
 import { parseInspectionRequestUnderlay } from "./parseInspectionRequestUnderlay";
 import { pinUnderlay } from "./pinUnderlay";

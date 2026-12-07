@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanManoeuvre,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { resolve } from "../../ensemble/human-ensemble-members/resolve";
 import { travelSpeeds } from "./travelSpeeds";
 

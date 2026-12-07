@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { environmentItemPath } from "./environmentItemPath";
 
 test("quotes the item key as a JSON string index", (): void => {

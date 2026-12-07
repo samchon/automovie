@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
 import { releaseQuadrupedSwingChord } from "./releaseQuadrupedSwingChord";
 

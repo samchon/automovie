@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { limitTruePeak } from "./limitTruePeak";
 
 test("limits a stereo impulse in place without changing its channel balance", () => {

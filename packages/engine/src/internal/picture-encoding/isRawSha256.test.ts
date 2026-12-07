@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { isRawSha256 } from "./isRawSha256";
 
 void test("admits exactly 64 lowercase hexadecimal digits", () => {

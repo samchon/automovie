@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 
 test("reads each axis of the segment holding the time, the later one at a shared key", () => {

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HUMAN_ARM_SURFACE_PROBE } from "../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { ZERO } from "../reference-frames/ZERO";
 import { readHumanArmShapeSegment } from "./readHumanArmShapeSegment";

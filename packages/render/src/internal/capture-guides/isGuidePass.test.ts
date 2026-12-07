@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieGuidePass } from "@automovie/interface";
-import { AutoMovieRenderMedia } from "@automovie/render";
+import { AutoMovieRenderMedia } from "../../index";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { isGuidePass } from "./isGuidePass";
 
 test("admits exactly the registered guide pass names in registry order", () => {

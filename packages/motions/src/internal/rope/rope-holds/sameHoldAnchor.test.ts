@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { sameHoldAnchor } from "./sameHoldAnchor";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("matches a site by its entity and name", () => {
   const site = { type: "site", entity: "rope", site: "line" } as const;

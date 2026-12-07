@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieDrawing, IAutoMovieDrawingView } from "@automovie/interface";
 
-import { canonicalDrawingStyle } from "../../../../../test/src/support/engine/canonicalDrawingStyle";
-import { canonicalDrawingView } from "../../../../../test/src/support/engine/canonicalDrawingView";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { canonicalDrawingStyle } from "../test/engine/canonicalDrawingStyle";
+import { canonicalDrawingView } from "../test/engine/canonicalDrawingView";
 
 import { drawingToSvg } from "./drawingToSvg";
 

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { staleFeature } from "./staleFeature";
 
 void test("reports a stale feature with its reason and current count", (): void => {

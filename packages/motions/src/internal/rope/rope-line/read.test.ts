@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
@@ -10,8 +12,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import type { IRead } from "./IRead";
 import { read } from "./read";
 
-import { captureRefusal } from "../../../../../../test/src/support/motions/captureRefusal";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { captureRefusal } from "../../test/motions/captureRefusal";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 // A quarter turn about +Z stands a bar's +X axis upright; the opposite turn points it down.

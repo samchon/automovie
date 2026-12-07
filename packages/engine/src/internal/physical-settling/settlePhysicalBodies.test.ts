@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMoviePhysicalControllerCheckpoint,
   IAutoMoviePhysicalSegmentState,
@@ -7,8 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { PhysicalFixtures } from "../../../../../test/src/support/engine/PhysicalFixtures";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { PhysicalFixtures } from "../test/engine/PhysicalFixtures";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { bindPhysicalWorld } from "../physical-simulation/bindPhysicalWorld";
 import type { IXpbdWorldBuilder } from "../xpbd-world/IXpbdWorldBuilder";

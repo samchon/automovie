@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieInspectionLegendEntry, IAutoMovieInspectionRequest, IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { applyRenderInspection } from "./applyRenderInspection";
 import { parseInspectionRequest } from "./parseInspectionRequest";

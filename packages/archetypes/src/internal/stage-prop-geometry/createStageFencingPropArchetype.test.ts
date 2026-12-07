@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createStageFencingPropArchetype } from "./createStageFencingPropArchetype";
 
 test("gives the sabre alone a knuckle bow and an edge over its last 80%", (): void => {

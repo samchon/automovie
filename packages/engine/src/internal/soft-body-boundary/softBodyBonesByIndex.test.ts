@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { softBodyBonesByIndex } from "./softBodyBonesByIndex";
 
 function bone(name: AutoMovieHumanoidBone, y: number): IAutoMovieResolvedBone {

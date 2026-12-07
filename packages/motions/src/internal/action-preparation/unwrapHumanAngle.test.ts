@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { unwrapHumanAngle } from "./unwrapHumanAngle";
 
 test("moves an angle by whole turns to lie within half a turn of its neighbour", () => {

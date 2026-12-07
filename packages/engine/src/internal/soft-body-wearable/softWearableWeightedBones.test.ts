@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { softWearableWeightedBones } from "./softWearableWeightedBones";
 
 test("lists each weighted bone once, in the order it first appears", () => {

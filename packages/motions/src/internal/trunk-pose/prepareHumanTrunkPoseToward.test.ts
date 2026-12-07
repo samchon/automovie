@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanTrunkPoseToward } from "./prepareHumanTrunkPoseToward";
 
 test("moves the ratio's share of the way to the limit its signed direction names", () => {

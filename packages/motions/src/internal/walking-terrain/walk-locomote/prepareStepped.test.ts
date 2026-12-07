@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareStepped } from "./prepareStepped";
 
 test("reads a strike as stepped exactly when the walk landed then", () => {

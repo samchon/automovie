@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieMeshRayCaster, IAutoMovieMeshRayHit } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createMeshRayCaster } from "./createMeshRayCaster";
 import { createMeshRayRefitter } from "./createMeshRayRefitter";
 

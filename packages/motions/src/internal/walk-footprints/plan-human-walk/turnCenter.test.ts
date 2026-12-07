@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
+import { motionActionContext } from "../../test/motions/motionActionContext";
 import type { IWalkPath } from "../IWalkPath";
 import { ankleMiddle } from "./ankleMiddle";
 import { turnCenter } from "./turnCenter";

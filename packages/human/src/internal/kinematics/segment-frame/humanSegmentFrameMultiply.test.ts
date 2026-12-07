@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieMatrix3Tuple } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanSegmentFrameMultiply } from "./humanSegmentFrameMultiply";
 
 // A quarter turn about Z, and one about X.

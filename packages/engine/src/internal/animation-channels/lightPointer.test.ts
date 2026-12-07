@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieLightProperty } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { animatedLightProperties } from "./animatedLightProperties";
 import { formatAnimationLightPointer } from "./light-pointers/formatAnimationLightPointer";
 import { isAnimatedLightProperty } from "./light-pointers/isAnimatedLightProperty";

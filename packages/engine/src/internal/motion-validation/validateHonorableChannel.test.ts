@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateHonorableChannel } from "./validateHonorableChannel";
 
 describe("validateHonorableChannel", (): void => {

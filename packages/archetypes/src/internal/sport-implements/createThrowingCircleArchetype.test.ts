@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createThrowingCircleArchetype } from "./createThrowingCircleArchetype";
 
 /** World Athletics: the circles' inside diameters and the javelin runway's width and arc radius, metres. */

@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { solidMeshAuthoritiesConsumedByCell as consumed } from "./solidMeshAuthoritiesConsumedByCell";
 
 // The unit cell u in [0, 1], v in [0, 1].

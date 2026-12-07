@@ -1,5 +1,6 @@
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { bankedTrajectoryArchetype } from "./bankedTrajectoryArchetype";
 

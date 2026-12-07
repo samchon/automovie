@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareSelectInstancePrototype } from "./prepareSelectInstancePrototype";
 
 const OAK = { id: "oak", model: "tree/oak", weight: 3 };

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { sameDirection } from "./sameDirection";
 
 test("accepts a summed component difference below 1e-12 only", () => {

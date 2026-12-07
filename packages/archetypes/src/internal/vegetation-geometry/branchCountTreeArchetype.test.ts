@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { branchCountTreeArchetype } from "./branchCountTreeArchetype";
 
 test("admits a whole count from 0 to 6, and none when absent", (): void => {

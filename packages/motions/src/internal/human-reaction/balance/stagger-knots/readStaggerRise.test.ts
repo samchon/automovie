@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../../../test/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import { motionHumanBody } from "../../../test/human/motionHumanBody";
 import { HUMAN_FOOT_BEARING } from "../../../foot-support/HUMAN_FOOT_BEARING";
 import { STAGGER_FOOT_LIFT } from "../stagger-bounds/STAGGER_FOOT_LIFT";
 import { readStaggerRise } from "./readStaggerRise";

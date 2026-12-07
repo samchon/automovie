@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuiltEnvironment, IAutoMovieOpeningClearance, IAutoMovieStageSetPiece } from "@automovie/interface";
 
-import { builtOpeningTestPartition } from "../../../../../test/src/support/engine/builtOpeningTestPartition";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { builtOpeningTestPartition } from "../test/engine/builtOpeningTestPartition";
 
 import { environmentOpeningClearance } from "./environmentOpeningClearance";
 

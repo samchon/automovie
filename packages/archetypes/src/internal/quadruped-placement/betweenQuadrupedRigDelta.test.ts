@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { betweenQuadrupedRigDelta } from "./betweenQuadrupedRigDelta";
 
 const UNIT = { x: 1, y: 1, z: 1 };

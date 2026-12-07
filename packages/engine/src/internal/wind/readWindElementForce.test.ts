@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
 import { readWindElementForce } from "./readWindElementForce";
 

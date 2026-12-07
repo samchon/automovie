@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import * as path from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import { deriveScaffoldProjectName } from "./deriveScaffoldProjectName";
 

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createFilmMediumPass } from "./createFilmMediumPass";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 

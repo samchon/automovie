@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { encodePng } from "./encodePng";
 
 const decode = (text: string): Uint8Array => Uint8Array.from(atob(text), (c: string): number => c.charCodeAt(0));

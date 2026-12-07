@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { multiples } from "./multiples";
 
 test("lists every multiple of the step inside the range, ends included", () => {

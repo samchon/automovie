@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
 
 test("admits any positive total mass and refuses zero or less", (): void => {

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { places } from "./places";
 
 /** A massless segment on a bone, unplaced. */

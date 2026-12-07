@@ -1,12 +1,13 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieConicFieldJet,
   IAutoMovieViewConic,
   IAutoMovieViewSectionField,
 } from "@automovie/interface";
 
-import { ConstructionConicFieldOracle } from "../../../../../../test/src/support/engine/construction/ConstructionConicFieldOracle";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { ConstructionConicFieldOracle } from "../../test/engine/construction/ConstructionConicFieldOracle";
 import { curvatures } from "../engineConicPreparation/curvatures";
 import { geometry } from "../engineConicPreparation/geometry";
 import { AD } from "../engineConicFieldJet/AD";

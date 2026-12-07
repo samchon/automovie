@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { inverse } from "./inverse";
 
 const E: number = Math.SQRT2 - 1;

@@ -1,5 +1,6 @@
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { readPrehensionDuration } from "./readPrehensionDuration";
 
 describe("readPrehensionDuration", () => {

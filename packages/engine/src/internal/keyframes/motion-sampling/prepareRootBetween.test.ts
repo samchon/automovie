@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieKeyframe, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareRootBetween } from "./prepareRootBetween";
 
 function key(root: IAutoMovieTransform | null): IAutoMovieKeyframe {

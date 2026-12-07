@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { predict } from "./predict";
 
 test("extrapolates the last step linearly by the given number of steps", () => {

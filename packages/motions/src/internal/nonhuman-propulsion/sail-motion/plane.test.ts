@@ -1,10 +1,11 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 import { steady as sailSteady } from "./steady";
 import { turn as sailTurn } from "./turn";
 import { plane as sailPlane } from "./plane";
 import { prepareWake as sailPrepareWake } from "./prepareWake";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { offsetLens } from "./offsetLens";
 
 test("moves the eye across the base view and shears the projection toward the focus plane", () => {

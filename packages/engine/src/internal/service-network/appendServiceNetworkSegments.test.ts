@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieServiceNetwork, IAutoMovieServicePenetration, IAutoMovieServiceSegment, IAutoMovieServiceSystem } from "@automovie/interface";
 
-import { serviceEnvironment } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { withSegment } from "../../../../../test/src/support/engine/serviceFixturesInternal/withSegment";
+import { serviceEnvironment } from "../test/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceNetwork } from "../test/engine/serviceFixturesInternal/serviceNetwork";
+import { withSegment } from "../test/engine/serviceFixturesInternal/withSegment";
 import { spatialDistance } from "../built-route/spatialDistance";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { appendServiceNetworkSegments } from "./appendServiceNetworkSegments";
 import { coincident } from "./coincident";

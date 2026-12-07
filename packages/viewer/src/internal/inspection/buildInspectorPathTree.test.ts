@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieViewerInspectorPathNode } from "../../inspector/IAutoMovieViewerInspectorPathNode";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildInspectorPathTree } from "./buildInspectorPathTree";
 
 describe("buildInspectorPathTree", (): void => {

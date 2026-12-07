@@ -1,7 +1,8 @@
+import { qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { planArchetypeTrajectoryTimed } from "../trajectory/planArchetypeTrajectoryTimed";
 import type { IQuadrupedHoofTrackStraightAnchor } from "./IQuadrupedHoofTrackStraightAnchor";

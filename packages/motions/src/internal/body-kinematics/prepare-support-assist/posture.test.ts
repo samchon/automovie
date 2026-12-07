@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionMeetingRole } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { posture } from "./posture";
 
 test("keeps the entry posture when the role has one", () => {

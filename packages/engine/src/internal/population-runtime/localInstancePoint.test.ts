@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieInstanceSetPlacement } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { localInstancePoint } from "./localInstancePoint";
 
 const SET = { id: "trees", seed: 9 } as IAutoMovieInstanceSetPlacement;

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieViewConic } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { ConstructionConicFieldOracle } from "../../../../../../test/src/support/engine/construction/ConstructionConicFieldOracle";
+import { ConstructionConicFieldOracle } from "../../test/engine/construction/ConstructionConicFieldOracle";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
 import { create } from "./create";

@@ -1,5 +1,6 @@
-import { softPanel } from "../../../../../test/src/support/engine/softPanel";
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import { softPanel } from "../test/engine/softPanel";
 import { prepareSoftBodyTethers } from "./prepareSoftBodyTethers";
 
 // A 3 x 3 sheet of half-metre cells held at its top corners, particles 0 and 2.

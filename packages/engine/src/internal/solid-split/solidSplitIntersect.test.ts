@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { ISolidSplitVertex } from "./ISolidSplitVertex";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { MOTION_KEY_ZERO, toMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import { solidSplitIntersect } from "./solidSplitIntersect";
 

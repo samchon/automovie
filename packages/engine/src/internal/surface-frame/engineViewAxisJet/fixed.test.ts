@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxisJet } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { fixed } from "./fixed";
 
 test("differentiates only the origin and copies its derivatives", () => {

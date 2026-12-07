@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { sameTrack } from "./sameTrack";
 
 test("matches tracks with the same cues in the same order", () => {

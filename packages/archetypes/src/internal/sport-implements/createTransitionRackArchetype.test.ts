@@ -1,6 +1,7 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createTransitionRackArchetype } from "./createTransitionRackArchetype";
 
 const LEGS: string[] = ["left-front", "left-back", "right-front", "right-back"];

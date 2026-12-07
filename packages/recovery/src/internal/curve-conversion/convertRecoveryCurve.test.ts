@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCubicBezierCurve64,
   IAutoMovieRecoveryHermiteCurve,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { convertRecoveryCurve } from "./convertRecoveryCurve";
 
 describe("convertRecoveryCurve", (): void => {

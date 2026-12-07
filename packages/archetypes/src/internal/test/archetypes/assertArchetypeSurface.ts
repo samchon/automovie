@@ -1,0 +1,144 @@
+import assert from "node:assert/strict";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieMesh,
+  IAutoMovieMeshRayHit,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+
+/** How far out along the surface's `+Y` the probe ray starts, metres. */
+const PROBE: number = 0.005;
+
+/** How far from the surface centre the probe may meet the model, metres. */
+const MILLIMETRE: number = 0.001;
+
+/** The angular tolerance of the normal and the reading direction, radians. */
+const DEGREE: number = Math.PI / 180;
+
+/**
+ * Assert that a graphic-bearing surface states a positive area, lies on the
+ * model's outer surface with `+Y` as its outward normal, and reads with `-Z`
+ * toward its top.
+ *
+ * A ray cast from 5 mm out along the frame's `+Y` back to its centre must meet
+ * the model's own triangles within 1 mm of the centre, on a face whose normal
+ * is within 1 degree of `+Y`. `top` is `"upright"` for a face whose top is
+ * model `+Y` projected onto the met face, or a fixed model direction for a face
+ * lying flat; `-Z` must lie within 1 degree of it.
+ */
+export function assertArchetypeSurface(
+  model: IAutoMovieModel,
+  id: string,
+  top: "upright" | IAutoMovieVector3,
+): void {
+  const label: string = `${model.name} ${id}`;
+  const surface: IAutoMovieAffordance | undefined = model.affordances?.find(
+    (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
+  );
+  assert.ok(surface !== undefined, `${label} is listed`);
+  assert.ok(
+    surface.width! > 0 && surface.depth! > 0,
+    `${label} states an area`,
+  );
+
+  const mesh: IAutoMovieMesh = AutoMovieEngineGeometry.mergeMeshes(
+    model.parts.map(placedMesh),
+  );
+  const centre: IAutoMovieVector3 = surface.frame.translation;
+  const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    surface.frame.rotation,
+    AutoMovieEngineVector3.create(0, 1, 0),
+  );
+  const reading: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    surface.frame.rotation,
+    AutoMovieEngineVector3.create(0, 0, -1),
+  );
+  const origin: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    centre,
+    out,
+    PROBE,
+  );
+  const hit: IAutoMovieMeshRayHit | null =
+    AutoMovieEngineGeometry.createMeshRayCaster(mesh).nearestHit(
+      AutoMovieEngineVector3.toTuple(origin),
+      [-out.x, -out.y, -out.z],
+      Infinity,
+    );
+  assert.ok(hit !== null, `${label}: the probe meets geometry`);
+  const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+    origin,
+    out,
+    -hit.distance,
+  );
+  const offset: number = AutoMovieEngineVector3.distance(point, centre);
+  assert.ok(offset <= MILLIMETRE, `${label}: met ${offset} m from the centre`);
+
+  const normal: IAutoMovieVector3 = triangleNormal(mesh, hit.triangle);
+  assert.ok(
+    angle(normal, out) <= DEGREE,
+    `${label}: +Y is the met face's normal`,
+  );
+  const expected: IAutoMovieVector3 =
+    top === "upright"
+      ? AutoMovieEngineVector3.addScaled(
+          AutoMovieEngineVector3.create(0, 1, 0),
+          normal,
+          -normal.y,
+        )
+      : top;
+  assert.ok(
+    angle(reading, expected) <= DEGREE,
+    `${label}: -Z points to the top`,
+  );
+}
+
+/** One rigid root part's triangles in the model frame. */
+function placedMesh(part: IAutoMovieModelPart): IAutoMovieMesh {
+  if (part.geometry.type === "bicubic-atlas")
+    throw new Error(`${part.id}: the probe reads primitive and mesh parts only`);
+  const local: IAutoMovieMesh =
+    part.geometry.type === "primitive"
+      ? AutoMovieEngineGeometry.tessellateToMesh(part.geometry.shape)
+      : part.geometry.mesh;
+  return part.transform === null
+    ? local
+    : AutoMovieEngineGeometry.transformMesh(local, part.transform);
+}
+
+/** The unit normal of a triangle by its winding. */
+function triangleNormal(mesh: IAutoMovieMesh, triangle: number): IAutoMovieVector3 {
+  const corner = (k: number): IAutoMovieVector3 => {
+    const index: number =
+      mesh.indices === null
+        ? 3 * triangle + k
+        : mesh.indices[3 * triangle + k]!;
+    return AutoMovieEngineVector3.create(
+      mesh.positions[3 * index]!,
+      mesh.positions[3 * index + 1]!,
+      mesh.positions[3 * index + 2]!,
+    );
+  };
+  const a: IAutoMovieVector3 = corner(0);
+  return AutoMovieEngineVector3.normalize(
+    AutoMovieEngineVector3.cross(
+      AutoMovieEngineVector3.subtract(corner(1), a),
+      AutoMovieEngineVector3.subtract(corner(2), a),
+    ),
+  );
+}
+
+/** The angle between two directions, radians. */
+function angle(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  const cosine: number =
+    AutoMovieEngineVector3.dot(a, b) /
+    (AutoMovieEngineVector3.length(a) * AutoMovieEngineVector3.length(b));
+  return Math.acos(Math.min(1, Math.max(-1, cosine)));
+}

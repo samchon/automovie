@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { cylinderSiegeClearance } from "./cylinderSiegeClearance";
 
 /** Asserts `low` bounds `exact` from below within a few binary64 places. */

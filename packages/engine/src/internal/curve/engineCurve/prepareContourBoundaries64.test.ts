@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMoviePrepareContourBoundaries64, IAutoMoviePrepareContourBoundaries64Group, IAutoMoviePrepareContourBoundaries64Ring } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareContourBoundaries64 } from "./prepareContourBoundaries64";
 
 type Ring = IAutoMoviePrepareContourBoundaries64Ring;

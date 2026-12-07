@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieViewChain } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { evaluate } from "./evaluate";
 
 // The quarter circle of radius 2: weight 1/sqrt(2) through the corner (2, 2).

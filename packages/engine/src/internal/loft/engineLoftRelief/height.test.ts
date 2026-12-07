@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { height } from "./height";
 
 /** One 9 mm control at the centre of a 7 × 7 net over 20 mm and one radian. */

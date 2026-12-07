@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { pipeFrontLongGunLock } from "./pipeFrontLongGunLock";
 
 test("seats the front pipe 100 mm behind the muzzle", (): void => {

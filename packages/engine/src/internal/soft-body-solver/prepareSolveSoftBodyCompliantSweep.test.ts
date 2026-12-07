@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareSolveSoftBodyCompliantSweep } from "./prepareSolveSoftBodyCompliantSweep";
 
 /** A 2 x 1 strip, its second particle stretched to 2 m from the first. */

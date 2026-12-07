@@ -1,6 +1,7 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareStandStance } from "../foot-support/prepareStandStance";
 import { prepareKneePlanes } from "./prepareKneePlanes";
 

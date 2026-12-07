@@ -1,16 +1,13 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { throwsError } from "@automovie/config";
+import { AutoMovieEngineGeometry } from "../index";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshDefect,
   IAutoMovieMeshTransform,
 } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/support/throwsError";
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../test/src/support/unit.ts";
 
 describe("mesh publication", () => {
   test("transforms reflected winding and inverse normals without losing finite small coordinates", (): void => {

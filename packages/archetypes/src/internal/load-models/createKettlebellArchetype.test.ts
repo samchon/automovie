@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createKettlebellArchetype } from "./createKettlebellArchetype";
 import { KETTLEBELL_WINDOW } from "./KETTLEBELL_WINDOW";
 

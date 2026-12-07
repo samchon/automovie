@@ -1,8 +1,8 @@
+import { qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { foldRoot } from "./foldRoot";
 
 describe("foldRoot", (): void => {

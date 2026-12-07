@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -5,10 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { testAffordance } from "../test/motions/testAffordance";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IWearableSite } from "./prepare-wearable-site/IWearableSite";
 import { prepareWearablePlacement } from "./prepareWearablePlacement";

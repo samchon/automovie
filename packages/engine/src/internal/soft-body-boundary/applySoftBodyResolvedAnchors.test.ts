@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { applySoftBodyResolvedAnchors } from "./applySoftBodyResolvedAnchors";
 
 test("overwrites each anchored particle and no other, the last target winning", () => {

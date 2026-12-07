@@ -1,4 +1,5 @@
-import { assert, it } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { it } from "vitest";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import { prepareXpbdJointMotorCap } from "./prepareXpbdJointMotorCap";
 

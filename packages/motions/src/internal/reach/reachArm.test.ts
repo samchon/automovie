@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -18,12 +20,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { preparedCurve } from "../../../../../test/src/support/motions/preparedCurve";
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { captureRefusal } from "../test/motions/captureRefusal";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
+import { preparedCurve } from "../test/motions/preparedCurve";
+import { preparedMotion } from "../test/motions/preparedMotion";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";

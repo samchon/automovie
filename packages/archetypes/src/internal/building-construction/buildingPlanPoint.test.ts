@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { buildingPlanPoint } from "./buildingPlanPoint";
 
 test("maps building X and Z to planar X and Y", (): void => {

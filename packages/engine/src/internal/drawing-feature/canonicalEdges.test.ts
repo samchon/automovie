@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieDrawingTriangle, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import type { IWeldedEdge } from "./IWeldedEdge";
 import { canonicalEdges } from "./canonicalEdges";

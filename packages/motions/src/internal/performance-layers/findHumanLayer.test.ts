@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 import { prepareBreath } from "../performance-breath/prepareBreath";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { findHumanLayer } from "./findHumanLayer";
 

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { unit } from "./unit";
 
 void test("normalizes an axis and returns a vanishing axis unchanged", (): void => {

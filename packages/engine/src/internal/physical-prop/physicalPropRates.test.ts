@@ -1,4 +1,5 @@
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import { physicalPropRollStop } from "./physicalPropRollStop";
 import { preparePhysicalPropFlutterRate } from "./preparePhysicalPropFlutterRate";

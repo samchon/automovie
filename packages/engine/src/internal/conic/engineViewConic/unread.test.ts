@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { unread } from "./unread";
 
 test("names the failure, or the phase without a ray", (): void => {

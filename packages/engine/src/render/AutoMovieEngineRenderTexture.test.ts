@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineRenderTexture } from "../index";
 
 test("measureTextureStorage is the bytes of a texture", (): void => {

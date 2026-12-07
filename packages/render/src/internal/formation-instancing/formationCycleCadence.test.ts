@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { DataTexture } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
 import { formationCycleCadence } from "./formationCycleCadence";
 

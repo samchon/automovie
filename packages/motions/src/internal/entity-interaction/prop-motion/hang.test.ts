@@ -1,10 +1,11 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSheath, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanFixture } from "../../../../../../test/src/support/engine/fixtures/IHumanFixture";
-import { humanFixture } from "../../../../../../test/src/support/human/fixtures/humanFixture";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import type { IHumanFixture } from "../../test/engine/fixtures/IHumanFixture";
+import { humanFixture } from "../../test/human/fixtures/humanFixture";
 import { hang as propHang } from "./hang";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

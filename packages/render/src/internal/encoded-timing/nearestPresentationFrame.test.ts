@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { nearestPresentationFrame } from "./nearestPresentationFrame";
 
 test("selects the nearest regular frame until the actual endpoint", () => {

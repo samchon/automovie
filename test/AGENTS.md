@@ -1,10 +1,16 @@
 # Test program
 
-`@automovie/test` owns the unit, integration, scenario, coverage and benchmark runners, cross-package test support and the no-emit type-check program. Unit suites for package code belong beside their source in each owning package. [Testing](../.agents/skills/development/testing/SKILL.md)
+`@automovie/test` owns cross-package integration checks (`src/integration/`), benchmarks, sweeps, coverage tooling, legacy `test_*` scenario retirement (`#4847`) and the no-emit test type-check program. Package unit suites and their fixtures belong to each owning package, never here. [Testing](../.agents/skills/development/testing/SKILL.md)
+
+## Ownership
+
+Each package owns and runs its own unit suites directly with `pnpm test` using `config/vitest.config.ts`, or repo-wide with `pnpm test:unit`. Put package-specific unit fixtures in the owning package's `src/internal/test/`, never in `test/`.
+
+Import `describe`, `it` and `test` directly from `vitest`, `assert` directly from `node:assert/strict` (never through a wrapper in `test/`, `TestValidator` or Chai), and shared pure helpers (`nclose`, `vclose`, `qclose`, `throwsError`) from `@automovie/config`.
 
 ## Layout
 
-`unit.config.mts` discovers `*.test.{ts,tsx}` across `config/src/`, `gallery/src/`, `packages/*/src/` and `test/src/` (including `src/integration/`), excluding `test_*.test.*` and compile-only `*.types.test.*`. It discovers `website/src/` only under `--package`.
+Put cross-package integration checks in `src/integration/<workflow>/<behavior>.test.ts` with host-specific fixtures beside them. Each workspace package owns its own `vitest.config.ts` (re-exporting `config/vitest.config.ts`) and runs `pnpm test` (`vitest run`) directly; root `pnpm test:unit` runs `pnpm -r test` across `config`, `packages/*`, `gallery` and `test` (excluding `website/`, where `pnpm --filter @automovie/website test` runs it directly).
 
 `src/discoverScenarioInventory.ts` discovers remaining legacy `test_*` scenarios under `packages/*/src/` and `test/src/integration/` while legacy scenario files are retired under `#4847`. CI `test-run.yml` runs only `pnpm test:unit`.
 
@@ -12,8 +18,6 @@
 
 Keep benchmarks in `src/benchmarks/` (run locally), sweeps in `src/sweep/` and coverage tooling in `src/coverage/`, outside test discovery.
 
-Keep shared fixtures in `src/support/`, browser-safe unit runner exports in `src/support/unit.ts`, and floating-point comparators `nclose`, `vclose` and `qclose` in `src/support/numeric/`. Maintained helpers selected in `evidence.config.ts` follow [contracts](../.agents/skills/contracts/SKILL.md).
-
 ## Runners
 
-`esbuild.config.mts` bundles selected legacy scenarios into `bin/<pid>/` (removed on exit) without type or lint checks. Use `pnpm test:coverage --root <path>` for coverage, with `--unit <path>` and `--include <term>` for focused input. Run `pnpm test` from this folder for `@automovie/test`'s own unit suites. [Running](../.agents/skills/development/testing/running.md)
+Run `pnpm test` (`pnpm test <path>` or `pnpm test -t <name>`) from this folder to run `@automovie/test`'s own unit suites and integration checks with Vitest. `esbuild.config.mts` bundles selected legacy scenarios into `bin/<pid>/` (removed on exit) without type or lint checks. Use `pnpm test:coverage --root <path>` for coverage, with `--unit <path>` and `--include <term>` for focused input. [Running](../.agents/skills/development/testing/running.md)

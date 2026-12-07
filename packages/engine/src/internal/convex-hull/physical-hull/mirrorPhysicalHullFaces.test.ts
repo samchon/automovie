@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalHullFaces } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { buildPhysicalHullFaces } from "./buildPhysicalHullFaces";
 import { mirrorPhysicalHullFaces } from "./mirrorPhysicalHullFaces";
 

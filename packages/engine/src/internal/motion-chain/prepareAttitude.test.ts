@@ -1,6 +1,6 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { nclose, qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { prepareAttitude } from "./prepareAttitude";
 import { prepareLink } from "./prepareLink";
 import { prepareReacher } from "./prepareReacher";

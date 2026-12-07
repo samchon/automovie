@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { mirrored } from "./mirrored";
 
 test("lists the two points the offset reaches on either side of the origin, flat", () => {

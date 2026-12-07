@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { floorHumanKnotTiming } from "../floor-support/floorHumanKnotTiming";
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { parametrizeHumanKnots } from "./parametrizeHumanKnots";

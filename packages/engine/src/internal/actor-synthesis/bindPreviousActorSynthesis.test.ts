@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieActionSynthesizer,
   IAutoMovieBeatEndState,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bindPreviousActorSynthesis } from "./bindPreviousActorSynthesis";
 
 const previous = { actors: [] } as unknown as IAutoMovieBeatEndState;

@@ -1,12 +1,9 @@
-import { AutoMovieEngineCurve, AutoMovieEngineGeometry } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { throwsError } from "@automovie/config";
+import { AutoMovieEngineCurve, AutoMovieEngineGeometry } from "../index";
 import type { IAutoMovieCubicBezierCurve64, IAutoMovieMesh } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/support/throwsError";
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../test/src/support/unit.ts";
 
 describe("geometry numeric admission", () => {
   test("bounds cubic length integration over admitted panel counts and coordinate scales", (): void => {

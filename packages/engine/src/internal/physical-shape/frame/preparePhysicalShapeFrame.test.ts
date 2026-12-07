@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { it } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, it } from "../../../../../../test/src/support/unit";
 import { preparePhysicalShapeFrame } from "./preparePhysicalShapeFrame";
 
 it("places a shape frame in the parent's current axes", () => {

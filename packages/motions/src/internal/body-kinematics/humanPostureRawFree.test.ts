@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { humanPostureRawFree } from "./humanPostureRawFree";
 
 const free: IAutoMovieHumanLimbGoal = { point: { x: 0, y: 1, z: 0.3 }, bend: { x: 0, y: 0, z: 1 }, reach: "toward", rotation: { x: 0, y: 0, z: 0, w: 1 } };

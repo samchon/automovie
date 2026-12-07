@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { horizontal } from "./horizontal";
 
 test("lies at the world height with u = +X and v = +Z", () => {

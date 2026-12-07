@@ -1,8 +1,7 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { speechEndFrame } from "./speechEndFrame";
-import {
-  throwsError,
-} from "../../../../../test/src/support/throwsError";
 
 describe("speechEndFrame", (): void => {
   const film = { fps: 24, sampleRate: 48_000 as const };

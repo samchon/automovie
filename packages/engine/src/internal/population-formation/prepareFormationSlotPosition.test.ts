@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFormationLayout, IAutoMovieFormationPlacement } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareFormationSlotPosition } from "./prepareFormationSlotPosition";
 
 // Two files 2 m apart about the anchor; the column puts slot 1 3 m ahead.

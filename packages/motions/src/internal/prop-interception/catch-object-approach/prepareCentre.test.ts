@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieMotionHumanThrowObjectLaunch } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 import { prepareCentre } from "./prepareCentre";
 

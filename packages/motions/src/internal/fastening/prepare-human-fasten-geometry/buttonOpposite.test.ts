@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
@@ -7,8 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { testAffordance } from "../../../../../../test/src/support/motions/testAffordance";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { testAffordance } from "../../test/motions/testAffordance";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { buttonOpposite } from "./buttonOpposite";
 

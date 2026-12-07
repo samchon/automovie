@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AD } from "./AD";
 
 test("reads the primal, lifts constants and adds componentwise", (): void => {

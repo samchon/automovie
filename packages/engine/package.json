@@ -4,7 +4,7 @@
   "description": "automovie deterministic engine, kinematics, ROM validation, motion sampling, tessellation",
   "main": "src/index.ts",
   "scripts": {
-    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
+    "test": "vitest run",
     "build": "rimraf lib && ttsc && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
@@ -21,6 +21,8 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
     "package.json",
     "LICENSE",
     "README.md"
@@ -44,7 +46,6 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
-    "@nestia/e2e": "catalog:samchon",
     "@ttsc/evidence": "catalog:samchon",
     "@ttsc/lint": "catalog:samchon",
     "@wrtnlabs/evidence": "catalog:samchon",
@@ -52,6 +53,7 @@
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
     "@types/node": "catalog:utils",
-    "rolldown": "catalog:rolldown"
+    "rolldown": "catalog:rolldown",
+    "vitest": "catalog:vite"
   }
 }

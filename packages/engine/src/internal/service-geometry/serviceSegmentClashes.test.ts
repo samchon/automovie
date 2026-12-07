@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieServiceNetwork } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { serviceSegmentClashes } from "./serviceSegmentClashes";
 

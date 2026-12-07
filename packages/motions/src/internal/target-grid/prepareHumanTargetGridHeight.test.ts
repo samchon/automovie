@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
 
 /** Measures chosen so every named height is an exact binary fraction of 2 m. */

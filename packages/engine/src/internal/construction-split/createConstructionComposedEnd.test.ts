@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { createConstructionComposedEnd } from "./createConstructionComposedEnd";
 import type {
   AutoMovieVector3Tuple,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 const turn: number = 2 * Math.PI;
 

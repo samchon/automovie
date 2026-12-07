@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { projectTerrainSegment } from "./projectTerrainSegment";
 
 test("measures the closest point's distance along a 3-4-5 segment", (): void => {

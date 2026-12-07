@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanFitVariablesBounds } from "./prepareHumanFitVariablesBounds";
 
 describe("prepareHumanFitVariablesBounds", () => {

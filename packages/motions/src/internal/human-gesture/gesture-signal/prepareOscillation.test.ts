@@ -1,5 +1,6 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { prepareOscillation } from "./prepareOscillation";
 
 /** Minimum-jerk share 10x^3 - 15x^4 + 6x^5 (Flash and Hogan 1985). */

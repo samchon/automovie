@@ -1,6 +1,7 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { prepareThroughRoot } from "./prepareThroughRoot";
 
 const about = (x: number, y: number, z: number, degrees: number) => {

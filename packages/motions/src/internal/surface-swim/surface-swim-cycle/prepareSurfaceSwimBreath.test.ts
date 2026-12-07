@@ -1,7 +1,8 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanJoints } from "@automovie/interface";
 
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { SURFACE_SWIM_CYCLE_PULL } from "../SURFACE_SWIM_CYCLE_PULL";
 import { SURFACE_SWIM_CYCLE_TURN } from "../SURFACE_SWIM_CYCLE_TURN";

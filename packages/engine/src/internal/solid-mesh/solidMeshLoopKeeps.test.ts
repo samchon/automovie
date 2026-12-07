@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshLoopKeeps } from "./solidMeshLoopKeeps";
 
 const loop = (kind: IAutoMovieSolidMesh.ILoop["kind"]): IAutoMovieSolidMesh.ILoop => ({ kind, vertices: [0, 1, 2, 3], chart: [[0, 0], [1, 0], [1, 1], [0, 1]] });

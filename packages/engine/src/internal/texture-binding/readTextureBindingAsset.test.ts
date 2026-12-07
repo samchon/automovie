@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readTextureBindingAsset } from "./readTextureBindingAsset";
 
 void test("reads a bare id and a structured reference as the same asset", () => {

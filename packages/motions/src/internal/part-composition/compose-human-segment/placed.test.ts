@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { placed } from "./placed";
 
 test("placed", async (t) => {

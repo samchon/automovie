@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMoviePlantingState } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { plantingStateDigest } from "./plantingStateDigest";
 
 function state(stage: number, endY: number = 2): IAutoMoviePlantingState {

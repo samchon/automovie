@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieValidateProfileCapabilities,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateProfileCapabilities } from "./validateProfileCapabilities";
 
 const trait = (over: object = {}): object => ({

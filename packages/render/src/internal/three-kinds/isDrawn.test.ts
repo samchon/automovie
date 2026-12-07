@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 import { LineSegments2 } from "#three-addon/lines/LineSegments2";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { isDrawn } from "./isDrawn";
 
 describe("isDrawn", (): void => {

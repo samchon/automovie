@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { alignedAxis } from "./alignedAxis";
 
 void test("names the one world axis a normal faces along", (): void => {

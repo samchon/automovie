@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieContourLoftCurves64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { at } from "./at";
 
 /** A 4 × 2 mm rectangle, 12 mm around, starting at the origin. */

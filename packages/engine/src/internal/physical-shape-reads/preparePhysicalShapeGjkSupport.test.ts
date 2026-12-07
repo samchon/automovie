@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { preparePhysicalShapeGjkSupport } from "./preparePhysicalShapeGjkSupport";
 
 const ORIGIN: IAutoMovieRigidTransform = {

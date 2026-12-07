@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { measureStrikingReach } from "./measureStrikingReach";
 
 test("measures the chord of two segments by the law of cosines at the joint's flexion", () => {

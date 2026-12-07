@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSweep, IAutoMovieSweepFrame, IAutoMovieSweepSurface, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { compileSweep } from "./compileSweep";
 import { SWEEP_GUIDE_STEP } from "./SWEEP_GUIDE_STEP";
 

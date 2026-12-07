@@ -1,3 +1,6 @@
+import { nclose, qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
@@ -5,10 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import {
   type AutoMovieArchetypeCanineAttention,
   AutoMovieArchetypeDog,

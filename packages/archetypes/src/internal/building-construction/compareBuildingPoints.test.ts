@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { compareBuildingPoints } from "./compareBuildingPoints";
 
 test("orders by X, then by planar Y", (): void => {

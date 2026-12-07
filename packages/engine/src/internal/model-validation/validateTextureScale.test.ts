@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieConstraintViolation,
   IAutoMovieValidateTextureScale,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateTextureScale } from "./validateTextureScale";
 
 // A mesh whose UVs span 2 by 0.5: a normalized texture set across it repeats

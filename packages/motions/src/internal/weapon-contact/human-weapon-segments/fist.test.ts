@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { fist } from "./fist";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 
 test("pulls each fist socket in toward the hand by the forearm radius", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

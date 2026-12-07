@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftContract, IAutoMovieSolidJoin, IAutoMovieSolidRail, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { HumanSolidShapes } from "../../../../../test/src/support/engine/HumanSolidShapes";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { HumanSolidShapes } from "../test/engine/HumanSolidShapes";
 import { solidJoinCompose } from "./solidJoinCompose";
 
 // A column of radius 20 standing on the floor plane z = 0, seeded at phase 0.

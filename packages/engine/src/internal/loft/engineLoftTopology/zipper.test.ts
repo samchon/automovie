@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { zipper } from "./zipper";
 
 const third: number = (2 * Math.PI) / 3;

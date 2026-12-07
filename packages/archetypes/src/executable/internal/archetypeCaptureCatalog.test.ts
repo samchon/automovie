@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 import { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";

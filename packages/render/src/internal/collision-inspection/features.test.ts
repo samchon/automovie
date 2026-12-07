@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { IFeaturesResult } from "./IFeaturesResult";
 import { features } from "./features";
 

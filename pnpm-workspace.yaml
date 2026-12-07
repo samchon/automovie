@@ -32,6 +32,7 @@ catalogs:
     rolldown: ^1.1.5
   vite:
     vite: ^5.4.10
+    vitest: ^3.2.7
     esbuild: ^0.21.5
   media:
     "@playwright/mcp": 0.0.84

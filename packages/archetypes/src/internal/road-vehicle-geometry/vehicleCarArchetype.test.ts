@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { vehicleCarArchetype } from "./vehicleCarArchetype";
 
 function drawn(value: number | undefined, name: string): number {

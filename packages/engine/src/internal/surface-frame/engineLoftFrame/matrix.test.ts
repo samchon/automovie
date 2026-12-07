@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { matrix } from "./matrix";
 
 test("stacks u, v × u and v as the columns", () => {

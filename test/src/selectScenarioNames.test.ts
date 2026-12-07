@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { selectScenarioNames } from "./selectScenarioNames";
-import { assert, test } from "./support/unit";
 
 const names = [
   "test_pose_slow.ts",

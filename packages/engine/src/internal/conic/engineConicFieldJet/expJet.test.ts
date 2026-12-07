@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { ConstructionConicFieldOracle } from "../../../../../../test/src/support/engine/construction/ConstructionConicFieldOracle";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { ConstructionConicFieldOracle } from "../../test/engine/construction/ConstructionConicFieldOracle";
 import { expJet } from "./expJet";
 import { logJet } from "./logJet";
 

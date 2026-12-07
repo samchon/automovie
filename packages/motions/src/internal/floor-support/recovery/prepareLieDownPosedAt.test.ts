@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanLieDown, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareLieDownPosedAt } from "./prepareLieDownPosedAt";
 

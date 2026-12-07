@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareTrackedRideKeys } from "./prepareTrackedRideKeys";
 
 const STATIONS: readonly number[] = [0, 2, 4, 6, 8, 10];

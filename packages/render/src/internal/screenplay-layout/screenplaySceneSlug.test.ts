@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { screenplaySceneSlug } from "./screenplaySceneSlug";
 
 test("joins the scene fields into an uppercase screenplay slug", () => {

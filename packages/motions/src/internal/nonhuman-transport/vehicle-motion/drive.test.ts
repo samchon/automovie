@@ -1,11 +1,10 @@
+import { nclose, qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionGround, IAutoMovieMotionPose, IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive, IAutoMovieMotionCycle, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieVehicle, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieTransform, IAutoMovieVehicleTracked, IAutoMovieMotionVehicle } from "@automovie/interface";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { vehicleEntities } from "../../../../../../test/src/support/motions/vehicleEntities";
+import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { drive as vehicleDrive } from "./drive";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { AutoMovieEngineQuaternion, AutoMovieEngineEntity, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity } from "@automovie/engine";
-import { qclose } from "../../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { ocean as waveOcean } from "../../nonhuman-propulsion/wave-motion/ocean";
 import type { AutoMovieMotionVehicle } from "../../../entity/AutoMovieMotionVehicle";
 import { imprint as vehicleImprint } from "./imprint";

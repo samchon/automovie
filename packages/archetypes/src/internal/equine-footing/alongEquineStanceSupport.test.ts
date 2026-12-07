@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -7,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { alongEquineStanceSupport } from "./alongEquineStanceSupport";
 
 describe("alongEquineStanceSupport", (): void => {

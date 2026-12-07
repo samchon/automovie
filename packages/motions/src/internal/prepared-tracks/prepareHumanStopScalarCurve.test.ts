@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanStopScalarCurve } from "./prepareHumanStopScalarCurve";

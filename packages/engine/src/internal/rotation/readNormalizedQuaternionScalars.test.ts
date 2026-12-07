@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { readNormalizedQuaternionScalars } from "./readNormalizedQuaternionScalars";
 
 const collect = (x: number, y: number, z: number, w: number, context: string) => [

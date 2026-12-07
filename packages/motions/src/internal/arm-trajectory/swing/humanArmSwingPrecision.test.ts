@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
 
 test("turns the film's jump tolerance at the fingertip into shoulder degrees", () => {

@@ -1,8 +1,9 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createBellFrameArchetype } from "./createBellFrameArchetype";
 
 const BELL = createBellFrameArchetype({}, 71);

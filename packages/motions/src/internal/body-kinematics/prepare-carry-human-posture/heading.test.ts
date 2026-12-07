@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { heading } from "./heading";
 
 test("reads the yaw of the rotated forward axis, degrees", () => {

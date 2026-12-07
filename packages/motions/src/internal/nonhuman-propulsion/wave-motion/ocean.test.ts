@@ -1,10 +1,10 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionGround, IAutoMovieVector3, IAutoMovieWaterSurfaceGerstner, IAutoMovieWaterSurfaceSea } from "@automovie/interface";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { vehicleEntities } from "../../../../../../test/src/support/motions/vehicleEntities";
+import { vehicleEntities } from "../../test/motions/vehicleEntities";
 import { ocean as waveOcean } from "./ocean";
 import { drive as vehicleDrive } from "../../nonhuman-transport/vehicle-motion/drive";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean | (() => boolean)): void {

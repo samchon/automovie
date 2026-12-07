@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieBuildup,
   IAutoMovieDesignLineage,
   IAutoMovieDesignPhaseState,
 } from "@automovie/interface";
-import { renovationLineage } from "../../../../../test/src/support/engine/renovationLineage";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { renovationLineage } from "../test/engine/renovationLineage";
 
 import { resolveBuildup } from "../buildup/resolveBuildup";
 import { designLineageBuildup } from "./designLineageBuildup";

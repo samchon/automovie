@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanJointsChannels } from "./humanJointsChannels";
 
 test("lists the channels of the angles' bones once each, body first and arms last", () => {

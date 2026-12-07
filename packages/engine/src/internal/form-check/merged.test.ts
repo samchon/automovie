@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { merged } from "./merged";
 
 const part = (id: string, x: number): IAutoMovieModelPart => ({

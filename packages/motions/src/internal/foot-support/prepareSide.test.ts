@@ -1,5 +1,6 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 import { prepareSide } from "./prepareSide";

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import { BONE_NAMES } from "../skeleton-bones/BONE_NAMES";
 import { prepareMassModel } from "./prepareMassModel";

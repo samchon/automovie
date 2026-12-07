@@ -1,7 +1,8 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { createStageHammerPropArchetype } from "./createStageHammerPropArchetype";
 
 test("puts the striking face on the head's +X side at its centre height, facing +X", (): void => {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import type { IMp4Box } from "./IMp4Box";
 import { readMp4AacDescription } from "./readMp4AacDescription";

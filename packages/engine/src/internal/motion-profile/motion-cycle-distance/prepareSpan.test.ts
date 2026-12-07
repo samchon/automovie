@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionCycle, IAutoMovieSpeedProfile } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IAffine } from "./IAffine";
 import { preparePiece } from "./preparePiece";
 import { prepareSpan } from "./prepareSpan";

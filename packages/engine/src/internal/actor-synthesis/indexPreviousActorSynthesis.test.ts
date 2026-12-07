@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieBeatEndActorState, IAutoMovieBeatEndState } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { indexPreviousActorSynthesis } from "./indexPreviousActorSynthesis";
 
 function row(node: string, time: number): IAutoMovieBeatEndActorState {

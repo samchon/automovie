@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
   IAutoMoviePolylineFit,
   IAutoMoviePolylineFitInput,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { fitRecoveryBezierPolyline } from "./fitRecoveryBezierPolyline";
 
 describe("fitRecoveryBezierPolyline", (): void => {

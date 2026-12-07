@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { validateUniqueIds } from "./validateUniqueIds";
 
 test("validateUniqueIds reports a repeated record id at the later record's id path", (): void => {

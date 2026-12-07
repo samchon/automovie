@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAimed } from "./IAimed";
 import type { Region } from "./Region";
 import { prepareBone } from "./prepareBone";

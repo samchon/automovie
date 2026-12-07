@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanFootFrame } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanFootFrameOf } from "../foot-frame/humanFootFrameOf";
 import { humanFootColumnCentre } from "./humanFootColumnCentre";
 

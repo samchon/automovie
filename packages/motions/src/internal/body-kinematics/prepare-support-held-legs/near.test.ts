@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { near } from "./near";
 
 test("seeks near a seed's branch and swivel at the swivel resolution", () => {

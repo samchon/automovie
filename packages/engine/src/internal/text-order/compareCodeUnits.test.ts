@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { compareCodeUnits } from "./compareCodeUnits";
 
 test("returns zero only for identical code-unit sequences", () => {

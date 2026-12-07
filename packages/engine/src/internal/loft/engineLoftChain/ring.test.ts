@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { ring } from "./ring";
 
 const slopes: number[] = [0.1, 0.1, 0.1, 0.1, 0, 0, 0, 0];

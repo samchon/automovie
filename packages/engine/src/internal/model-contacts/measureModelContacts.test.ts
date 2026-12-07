@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelContact, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureModelContacts } from "./measureModelContacts";
 
 const QUADS: readonly (readonly number[])[] = [

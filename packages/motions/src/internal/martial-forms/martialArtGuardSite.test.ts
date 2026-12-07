@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { martialArtGuardSite } from "./martialArtGuardSite";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 const MEASURE = { shoulderHalfWidth: 0.2, upperArm: 0.3, forearm: 0.25, chestDepth: 0.24, forearmRadius: 0.04 };
 

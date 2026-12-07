@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieLinearizePhysicalTargetRows, IAutoMoviePoses } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { prepareLinearizePhysicalTargetRows } from "./prepareLinearizePhysicalTargetRows";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };

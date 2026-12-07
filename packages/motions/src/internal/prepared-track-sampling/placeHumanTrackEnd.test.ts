@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { placeHumanTrackEnd } from "./placeHumanTrackEnd";
 
 test("holds a track that lasts to the action's end on past it", () => {

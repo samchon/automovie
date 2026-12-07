@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { restitutionMaterialArchetype } from "./restitutionMaterialArchetype";
 
 test("states no restitution unless one is given", (): void => {

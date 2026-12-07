@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { drawingRange } from "./drawingRange";
 
 void test("folds the least and greatest value of any iterable", (): void => {

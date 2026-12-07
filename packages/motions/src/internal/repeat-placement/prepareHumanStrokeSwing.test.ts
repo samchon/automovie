@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 
 test("prepareHumanStrokeSwing rests at both ends and the turn and is symmetric about it", () => {

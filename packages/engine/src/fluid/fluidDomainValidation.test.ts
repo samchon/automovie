@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   AutoMovieViolationKind,
   IAutoMovieFluidDomain,
@@ -7,9 +9,8 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { flatBasin } from "../../../../test/src/support/motions/flatBasin";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { flatBasin } from "../internal/test/motions/flatBasin";
+import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import {
   AutoMovieEngineFluid,
   AutoMovieEngineFluidMaxCells,

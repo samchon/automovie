@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMark, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { markSlip } from "./markSlip";
 
 test("markSlip draws each planted contact as a segment from its plant to where it is", (): void => {

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -7,9 +9,8 @@ import type {
 import { enteredBranch } from "./enteredBranch";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
+import { motionActionContext } from "../../test/motions/motionActionContext";
 
 function on(subject: string, site: { affordance: string } | { point: string }): IAutoMovieMotionHumanContactWindow.ISupport {
   return { kind: "prop", subject, ...site };

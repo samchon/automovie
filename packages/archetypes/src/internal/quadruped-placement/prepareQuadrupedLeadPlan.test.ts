@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
 import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
 

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMoviePlaybackTimeline,
   IAutoMovieSequence,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieSequenceRenderTransitionSpan,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { frameSamples } from "./frameSamples";
 import { transitionSpans } from "./transitionSpans";
 

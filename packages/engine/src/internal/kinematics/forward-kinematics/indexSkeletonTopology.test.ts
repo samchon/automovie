@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieBone, IAutoMovieSkeletonTopology, IAutoMovieTransform, IAutoMovieSkeleton } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 

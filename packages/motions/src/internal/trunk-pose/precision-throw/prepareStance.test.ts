@@ -1,6 +1,7 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
-import { motionHumanBody } from "../../../../../../test/src/support/human/motionHumanBody";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { motionActionContext } from "../../test/motions/motionActionContext";
+import { motionHumanBody } from "../../test/human/motionHumanBody";
 import { prepareStance } from "./prepareStance";
 
 const context = motionActionContext(motionHumanBody("m-average"), {});

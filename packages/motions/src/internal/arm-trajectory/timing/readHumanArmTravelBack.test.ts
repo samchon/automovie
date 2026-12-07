@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { readHumanArmTravelBack } from "./readHumanArmTravelBack";
 
 const AT: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

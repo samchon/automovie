@@ -1,4 +1,7 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { nclose, throwsError } from "@automovie/config";
+import { AutoMovieEngineGeometry } from "../index";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshDeformationField,
@@ -6,13 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../test/src/support/throwsError";
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../test/src/support/unit.ts";
 
 describe("mesh deformation", () => {
   test("detects triangle inversion and preserves orientation under valid deformation and scaling", (): void => {

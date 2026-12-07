@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { soundSeed } from "./soundSeed";
 
 // 32-bit FNV-1a; vectors from Fowler, Noll and Vo's reference test suite.

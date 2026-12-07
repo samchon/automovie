@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
 import type { IStep } from "./IStep";
 import { oneFootAtATime } from "./oneFootAtATime";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 function hold(type: "hand" | "foot", side: "left" | "right", site: string): IAutoMovieMotionHumanBase.IHold {
   return { effector: { type, side }, target: { type: "site", entity: "rope", site } };

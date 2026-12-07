@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareDrinkingShoulder } from "./prepareDrinkingShoulder";
 
 /** Rounding of one arccosine, degrees. */

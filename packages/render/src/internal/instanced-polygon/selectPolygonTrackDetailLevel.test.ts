@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { DEFAULT_POLYGON_TRACK_DETAIL_THRESHOLDS } from "./DEFAULT_POLYGON_TRACK_DETAIL_THRESHOLDS";
 import { selectPolygonTrackDetailLevel } from "./selectPolygonTrackDetailLevel";
 

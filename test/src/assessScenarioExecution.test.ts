@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IScenarioExecutionAssessment } from "./IScenarioExecutionAssessment";
 import { assessScenarioExecution } from "./assessScenarioExecution";
-import { assert, test } from "./support/unit";
 
 type Execution = IScenarioExecutionAssessment["execution"];
 

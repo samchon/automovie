@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftViewRead, IAutoMovieViewSectionField } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { chained } from "./chained";
 
 const flat: IAutoMovieViewSectionField.IStationJet = [1, 0, 0];

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCompiledFilmEffect,
   IAutoMovieEffectRecipe,
@@ -7,13 +9,12 @@ import type {
   IAutoMovieWorldEffectZone,
 } from "@automovie/interface";
 
-import { filmEffectCue } from "../../../../test/src/support/engine/filmEffectCue";
-import { filmEffectIdentity } from "../../../../test/src/support/engine/filmEffectIdentity";
-import { filmEffectRecipe } from "../../../../test/src/support/engine/filmEffectRecipe";
-import { filmEffectTimeline } from "../../../../test/src/support/engine/filmEffectTimeline";
-import { filmEffectWorld } from "../../../../test/src/support/engine/filmEffectWorld";
-import { filmEffectZone } from "../../../../test/src/support/engine/filmEffectZone";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { filmEffectCue } from "../internal/test/engine/filmEffectCue";
+import { filmEffectIdentity } from "../internal/test/engine/filmEffectIdentity";
+import { filmEffectRecipe } from "../internal/test/engine/filmEffectRecipe";
+import { filmEffectTimeline } from "../internal/test/engine/filmEffectTimeline";
+import { filmEffectWorld } from "../internal/test/engine/filmEffectWorld";
+import { filmEffectZone } from "../internal/test/engine/filmEffectZone";
 import { AutoMovieEngineEffect, AutoMovieEngineFilmEffectRuntimeError } from "../index";
 
 /** Materialize a timeline's cues at 24 fps against a world. */

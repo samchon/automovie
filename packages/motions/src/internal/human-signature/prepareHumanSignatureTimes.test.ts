@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanSignatureTimes } from "./prepareHumanSignatureTimes";
 
 test("prepareHumanSignatureTimes includes both ends at a rate that divides the window", () => {

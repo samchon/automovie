@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { applyCaptureCanvasSize } from "./applyCaptureCanvasSize";
 
 describe("applyCaptureCanvasSize", (): void => {

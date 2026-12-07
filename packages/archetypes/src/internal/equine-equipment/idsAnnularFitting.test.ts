@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { idsAnnularFitting } from "./idsAnnularFitting";
 
 import { ANNULAR_FITTING_SEGMENTS } from "./ANNULAR_FITTING_SEGMENTS";

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import type { Profiler } from "node:inspector";
 import path from "node:path";
 
-import { repositoryRoot } from "../support/evidence/repositoryRoot";
+import { repositoryRoot } from "../internal/evidence/repositoryRoot";
 import type { IModuleCoverage } from "./IModuleCoverage";
 import { listUnloadedCoverage } from "./listUnloadedCoverage";
 import { measureModuleCoverage } from "./measureModuleCoverage";
@@ -52,9 +52,8 @@ interface IUnitReading {
 async function main(): Promise<void> {
   const options: IOptions = parse(process.argv.slice(2));
   const root: string = repositoryRoot();
-  const tests: string = path.join(root, "test");
   const result: { status: number; reading?: IUnitReading } =
-    await runCoverage(options, tests);
+    await runCoverage(options, root);
   const modules: IModuleCoverage[] = collect(options, root, result.reading);
   print(options, root, modules);
   if (options.json !== null)
@@ -68,31 +67,31 @@ async function main(): Promise<void> {
 /** Read the measured bundle and ranges from the isolated test process. */
 function runCoverage(
   options: IOptions,
-  tests: string,
+  root: string,
 ): Promise<{ status: number; reading?: IUnitReading }> {
   return new Promise((resolve, reject): void => {
-    const child = fork(path.join(tests, "unit.config.mts"), options.units, {
-      cwd: tests,
-      execArgv: [],
-      stdio: ["ignore", "inherit", "inherit", "ipc"],
-      env: {
-        ...runnerEnvironment(),
-        AUTOMOVIE_TEST_COVERAGE_REQUEST: JSON.stringify({
-          unitRoots:
-            options.selection.length !== 0 && options.units.length === 0
-              ? null
-              : options.roots.map((root: string): string =>
-                  fs.statSync(root, { throwIfNoEntry: false })?.isFile()
-                    ? path.dirname(path.resolve(root))
-                    : path.resolve(root),
-                ),
-          scenarios:
-            options.units.length !== 0 && options.selection.length === 0
-              ? null
-              : options.selection,
-        }),
+    const child = fork(
+      path.join(root, "config", "test.config.ts"),
+      options.units,
+      {
+        cwd: root,
+        execArgv: [],
+        stdio: ["ignore", "inherit", "inherit", "ipc"],
+        env: {
+          ...runnerEnvironment(),
+          AUTOMOVIE_TEST_COVERAGE_REQUEST: JSON.stringify({
+            unitRoots:
+              options.selection.length !== 0 && options.units.length === 0
+                ? null
+                : options.roots.map((entry: string): string =>
+                    fs.statSync(entry, { throwIfNoEntry: false })?.isFile()
+                      ? path.dirname(path.resolve(entry))
+                      : path.resolve(entry),
+                  ),
+          }),
+        },
       },
-    });
+    );
     let reading: IUnitReading | undefined;
     child.once("message", (message): void => {
       reading = message as IUnitReading;

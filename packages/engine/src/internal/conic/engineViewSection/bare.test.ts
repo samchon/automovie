@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieQuarters, IAutoMovieViewSection } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { bare } from "./bare";
 
 const E: number = Math.SQRT2 - 1;

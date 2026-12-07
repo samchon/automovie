@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionFixture } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
-import { fixtureEntities } from "../../../../../../test/src/support/motions/fixtureEntities";
+import { fixtureEntities } from "../../test/motions/fixtureEntities";
 import { elevator } from "./elevator";
 
 describe("elevator", () => {

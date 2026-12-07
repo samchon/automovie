@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanKeyedSupportContactBodyPart as part } from "./prepareHumanKeyedSupportContactBodyPart";
 
 test("reads the hips as the seat, or the back where the region is behind", () => {

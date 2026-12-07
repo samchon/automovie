@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameTarget,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanContactFreedomResidual } from "./humanContactFreedomResidual";
 import { readResolvedContactFreedomResidualAxes } from "./readResolvedContactFreedomResidualAxes";

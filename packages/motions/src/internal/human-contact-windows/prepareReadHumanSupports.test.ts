@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
+import { preparedMotion } from "../test/motions/preparedMotion";
 import { prepareReadHumanSupports } from "./prepareReadHumanSupports";
 
 /** A foot planted throughout, a seat bearing from three quarters on, and a grip. */

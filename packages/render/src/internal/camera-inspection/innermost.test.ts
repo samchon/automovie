@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { innermost } from "./innermost";
 
 test("measures the signed distance of the box corner deepest along the plane normal", () => {

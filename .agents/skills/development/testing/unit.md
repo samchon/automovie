@@ -22,10 +22,10 @@ Compare floating-point results within a stated tolerance, never by deep equality
 
 ## Suites
 
-Put each suite beside its source as `<owner>.test.ts`. Use `node:test` with `describe` and `test`, and `node:assert/strict`. Where a package forbids direct `node:` imports, import both from `test/src/support/unit.ts`.
+Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`. Import `describe`, `it` and `test` directly from `vitest` and `assert` directly from `node:assert/strict` in every package; unit suites and `src/internal/test/` are excluded from production builds and browser bundles. Never wrap `vitest` or `node:assert/strict` through `test/`, and never use `TestValidator` or Chai. Import shared pure test helpers (`nclose`, `vclose`, `qclose`, `throwsError`) from `@automovie/config`.
 
-Build inputs in memory from typed declarations and deterministic builders. Keep a fixture that several suites share in `test/src/support/<package>/`. Reduce a recorded failure to the smallest input that still reproduces it.
+Build inputs in memory from typed declarations and deterministic builders. Keep fixtures shared across a package's suites in that package's `src/internal/test/`, never in `test/`. Reduce a recorded failure to the smallest input that still reproduces it.
 
 Keep cases independent, and group equivalent variants in a table. Never replace globals or foreign methods in a test.
 
-Give each package a `test` script that runs its suites. Include `*.types.test.ts` in the no-emit test program and exclude them from runtime discovery. Exclude test files from production emission, package exports and published files.
+Give each package its own `vitest.config.ts` (re-exporting `config/vitest.config.ts`) and `"test": "vitest run"` script covering `src/**/*.test.{ts,tsx}` (excluding legacy `test_*.test.*`). Include unit suites and `src/internal/test/` in the no-emit test program, and exclude unit suites and `src/internal/test/` from production emission, Evidence, package exports and published files.

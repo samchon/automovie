@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { HumanAuditFloor } from "./HumanAuditFloor";
 import { prepareHumanAuditFloors } from "./prepareHumanAuditFloors";
 import { prepareHumanAuditFootFloor } from "./prepareHumanAuditFootFloor";

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { softBodyEdges } from "./softBodyEdges";
 
 test("lists each particle's present edges in neighbour order", () => {

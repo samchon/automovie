@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { DEFAULT_HARDNESS } from "./DEFAULT_HARDNESS";
 import { DEFAULT_PENETRABILITY } from "./DEFAULT_PENETRABILITY";
 import { impactBody } from "./impactBody";

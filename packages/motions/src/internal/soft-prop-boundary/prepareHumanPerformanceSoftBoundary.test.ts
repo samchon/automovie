@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieIndexedSoftCloth,
@@ -6,8 +8,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { prepareHumanPerformanceSoftBoundary } from "./prepareHumanPerformanceSoftBoundary";
 
 describe("prepareHumanPerformanceSoftBoundary", async () => {

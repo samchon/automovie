@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalSegment,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { walkRootDistalShare } from "./walkRootDistalShare";
 
 test("scales the legs' rotated mass moments by both legs and total body mass", async () => {

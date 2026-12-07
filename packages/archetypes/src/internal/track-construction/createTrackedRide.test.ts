@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieEnvironmentModule,
   IAutoMovieModel,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { coasterCarEnvironmentRideArchetype } from "./coasterCarEnvironmentRideArchetype";
 import { createTrackedPath } from "./createTrackedPath";
 import { createTrackedRide } from "./createTrackedRide";

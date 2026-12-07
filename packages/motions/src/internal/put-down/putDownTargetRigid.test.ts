@@ -1,5 +1,6 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { putDownTargetRigid } from "./putDownTargetRigid";
 
 const ORIGIN = { x: 0, y: 0, z: 0 };

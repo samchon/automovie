@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareCatchBall } from "./prepareCatchBall";
 
 test("places one sphere of the ball's radius at the centre", () => {

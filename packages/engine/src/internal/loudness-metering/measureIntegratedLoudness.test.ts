@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { measureIntegratedLoudness } from "./measureIntegratedLoudness";
 
 function stereoSine(dbfs: number, seconds: number, hz: number = 1000): Float32Array {

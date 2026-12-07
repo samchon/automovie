@@ -1,13 +1,13 @@
+import { nclose, qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieArchetypeDog, AutoMovieArchetypeQuadruped, AutoMovieArchetypeQuadrupedEntity } from "@automovie/archetypes";
 import { AutoMovieEngineEntity, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieQuadrupedLink, IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionEntityReader, IAutoMovieMotionLegged, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../../../test/src/support/numeric/qclose";
 import { sit as quadrupedSit } from "./sit";
 import { stand as quadrupedStand } from "./stand";
 import { shake as quadrupedShake } from "./shake";
 import { attend as quadrupedAttend } from "./attend";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { perpendicular } from "./perpendicular";
 
 test("turns a horizontal direction a right angle about the vertical, keeping its length", () => {

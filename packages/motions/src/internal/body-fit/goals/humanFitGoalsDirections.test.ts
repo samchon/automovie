@@ -1,5 +1,6 @@
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
 
 describe("humanFitGoalsDirections", () => {

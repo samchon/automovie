@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { aimShares } from "./aimShares";
 import type { ILink } from "./ILink";
 import { prepareLink } from "./prepareLink";

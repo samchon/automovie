@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionFrameSample, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { framePrepareTransform } from "./framePrepareTransform";
 import type { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
 

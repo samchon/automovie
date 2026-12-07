@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePlaybackEvent } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resolveCaptureCue } from "./resolveCaptureCue";
 
 /** A cue played by an entry at a source second and a film second. */

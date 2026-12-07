@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieInspectionGrid } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { IFloorText } from "./IFloorText";
 import { parseInspectionRequestFloor } from "./parseInspectionRequestFloor";
 import { parseInspectionRequestGrid } from "./parseInspectionRequestGrid";

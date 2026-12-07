@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareDeferredMotionSampler } from "./prepareDeferredMotionSampler";
 
 type Sampler = ReturnType<typeof prepareDeferredMotionSampler>;

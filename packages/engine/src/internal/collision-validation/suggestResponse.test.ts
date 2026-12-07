@@ -1,8 +1,9 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCollisionActor, IAutoMovieVector3 } from "@automovie/interface";
 
-import { staticActor } from "../../../../../test/src/support/engine/staticActor";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { staticActor } from "../test/engine/staticActor";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import type { IPenetration } from "./IPenetration";
 import { suggestResponse } from "./suggestResponse";

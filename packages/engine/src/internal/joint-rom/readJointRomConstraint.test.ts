@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { readJointRomConstraint } from "./readJointRomConstraint";
 

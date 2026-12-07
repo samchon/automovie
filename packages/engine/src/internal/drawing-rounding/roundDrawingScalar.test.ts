@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { roundDrawingScalar } from "./roundDrawingScalar";
 
 void test("rounds to the micrometre drawing grid", (): void => {

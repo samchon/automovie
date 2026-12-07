@@ -1,6 +1,7 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieHumanoidSurfaces, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareResolveHumanoidSurfaceNormal } from "./prepareResolveHumanoidSurfaceNormal";
 import { prepareResolveHumanoidSurfacePlace } from "./prepareResolveHumanoidSurfacePlace";
 import { prepareResolveHumanoidSurfacePoint } from "./prepareResolveHumanoidSurfacePoint";

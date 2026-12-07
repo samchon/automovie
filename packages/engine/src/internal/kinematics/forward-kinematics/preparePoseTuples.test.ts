@@ -1,3 +1,6 @@
+import { qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -8,9 +11,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { qclose } from "../../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";

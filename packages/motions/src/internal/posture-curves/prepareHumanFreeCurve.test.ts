@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineRomTolerance,
@@ -11,8 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IPrepareHumanFreeCurveReader } from "./IPrepareHumanFreeCurveReader";
 import { prepareHumanFreeCurve } from "./prepareHumanFreeCurve";

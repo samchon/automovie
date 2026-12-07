@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain, IAutoMovieViewLoft, IAutoMovieViewPart } from "@automovie/interface";
 
-import { ConstructionNativeContinuation as Made } from "../../../../../../test/src/support/engine/construction/ConstructionNativeContinuation";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { ConstructionNativeContinuation as Made } from "../../test/engine/construction/ConstructionNativeContinuation";
 import { CONTINUITY } from "./CONTINUITY";
 import { create } from "./create";
 

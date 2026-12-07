@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { inverse, multiply, prepareAxisAngle } from "../rotation/quaternion";
 import { FORWARD } from "./airborne-takeoff-angles-data/FORWARD";
 import { LATERAL } from "./airborne-takeoff-angles-data/LATERAL";

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieContourLoft64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareContourDocument64 } from "./prepareContourDocument64";
 
 const loop = (winding: 1 | -1) => ({ curve: {} as IAutoMovieContourLoft64.ISectionLoop["curve"], winding });

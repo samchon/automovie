@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPrepared,
@@ -9,8 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { preparedMotion } from "../test/motions/preparedMotion";
 import { collectHumanGrips } from "./collectHumanGrips";
 import { indexHumanGripSources } from "./indexHumanGripSources";
 

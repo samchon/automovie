@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { createDepthPrecisionRendererDouble } from "../../../../../test/src/support/render/createDepthPrecisionRendererDouble";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createDepthPrecisionRendererDouble } from "../test/render/createDepthPrecisionRendererDouble";
 import { assertViewerCameraDepthPrecision } from "./assertViewerCameraDepthPrecision";
 
 describe("assertViewerCameraDepthPrecision", (): void => {

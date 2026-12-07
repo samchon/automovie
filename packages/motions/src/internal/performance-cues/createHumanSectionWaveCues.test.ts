@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createHumanSectionWaveCues } from "./createHumanSectionWaveCues";
 
 test("cues each section at its distance over the wave's speed from its origin", () => {

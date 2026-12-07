@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { admitArchetypeTrajectoryLegs } from "./admitArchetypeTrajectoryLegs";
 
 test("passes a planned result's plan through", (): void => {

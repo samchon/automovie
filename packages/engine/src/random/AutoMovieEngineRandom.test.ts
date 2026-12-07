@@ -1,9 +1,8 @@
-import { makeRng } from "../../../../test/src/support/engine/makeRng";
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import {
-  throwsError,
-} from "../../../../test/src/support/throwsError";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { makeRng } from "../internal/test/engine/makeRng";
+import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { AutoMovieEngineRandom } from "../index";
 import { test_random_reference_vectors } from "./test_random_reference_vectors.test";
 

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 import { prepareStrikingLegGoals } from "./prepareStrikingLegGoals";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 const FEET: Record<"left" | "right", IAutoMovieMotionHumanFoot.IPlacement> = {
   left: { ankle: { x: 0.1, y: 0.08, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },

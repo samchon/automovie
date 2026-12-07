@@ -1,8 +1,8 @@
+import { nclose } from "@automovie/config";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { prepareHumanHandFingers } from "./prepareHumanHandFingers";
 
 test(

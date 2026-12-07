@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { prepareHumanoidSurfaceSphereExit } from "./prepareHumanoidSurfaceSphereExit";
 
 // A sphere of radius 2 about (1, 2, 3), probed along +x.

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { isDisplayed } from "./isDisplayed";
 
 test("displays an object whose every ancestor up to the scene is visible", () => {

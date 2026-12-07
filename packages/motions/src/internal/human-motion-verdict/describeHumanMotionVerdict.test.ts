@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanVerdicts } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { describeHumanMotionVerdict } from "./describeHumanMotionVerdict";
 
 const FINDING: IAutoMovieMotionHumanVerdicts.IFinding = {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFormationDesign, IAutoMovieFormationStageMarkSet } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { compileFormationStageMarks } from "./compileFormationStageMarks";
 
 // Two files 2 m apart and two ranks 3 m apart: slot 0 rests at (-1, 0) and

@@ -1,7 +1,8 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { plantingYaw } from "./plantingYaw";
 
 function assertYaw(actual: IAutoMovieQuaternion, y: number, w: number): void {

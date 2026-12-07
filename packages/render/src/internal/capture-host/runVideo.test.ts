@@ -1,5 +1,6 @@
-import { createCaptureMemory } from "../../../../../test/src/support/render/capture/createCaptureMemory";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { createCaptureMemory } from "../test/render/capture/createCaptureMemory";
 import { parseCapturePlanRequest } from "./parseCapturePlanRequest";
 import { runVideo } from "./runVideo";
 

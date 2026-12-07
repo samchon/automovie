@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieConicHermite } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { unread } from "./unread";
 
 test("names the end's span and the unread angle", (): void => {

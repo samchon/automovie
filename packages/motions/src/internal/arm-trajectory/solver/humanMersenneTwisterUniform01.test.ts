@@ -1,5 +1,6 @@
-import { emittingHumanMersenneTwister } from "../../../../../../test/src/support/motions/armPlanner/emittingHumanMersenneTwister";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { emittingHumanMersenneTwister } from "../../test/motions/armPlanner/emittingHumanMersenneTwister";
 import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { humanMersenneTwisterCreate } from "./humanMersenneTwisterCreate";

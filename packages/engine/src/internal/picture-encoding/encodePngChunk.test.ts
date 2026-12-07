@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { encodePngChunk } from "./encodePngChunk";
 
 void test("frames an IEND chunk with the CRC every PNG file ends in", () => {

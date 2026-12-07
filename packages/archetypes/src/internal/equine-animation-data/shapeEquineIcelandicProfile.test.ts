@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
 import { EQUINE_ICELANDIC_PROFILE_TABLE } from "./EQUINE_ICELANDIC_PROFILE_TABLE";
 import { shapeEquineIcelandicProfile } from "./shapeEquineIcelandicProfile";

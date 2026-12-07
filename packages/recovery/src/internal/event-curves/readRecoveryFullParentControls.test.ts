@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieCubicBezierControls3,
   IAutoMovieCubicBezierCurve64,
   IAutoMovieRecoveryEventCurveSource,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readRecoveryFullParentControls } from "./readRecoveryFullParentControls";
 
 describe("readRecoveryFullParentControls", (): void => {

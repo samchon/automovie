@@ -1,5 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createChessBoardArchetype } from "./createChessBoardArchetype";
 
 /** FIDE section 3.3: a square 5 to 6 cm on its side. */

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { passageLandingName } from "./passageLandingName";
 
 test("names a bare anchor by its path and an opening by its opening path", (): void => {

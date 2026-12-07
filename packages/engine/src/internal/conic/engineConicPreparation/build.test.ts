@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieConicFieldJet, IAutoMovieViewConic } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { build } from "./build";
 import type { Own } from "./Own";

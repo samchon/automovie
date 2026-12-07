@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 import type { IWalkReachStance } from "../../locomotion/IWalkReachStance";
 import { WALK_REACH_CLAIM } from "../../locomotion/WALK_REACH_CLAIM";

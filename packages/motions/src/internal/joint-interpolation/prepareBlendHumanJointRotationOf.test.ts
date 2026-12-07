@@ -1,5 +1,6 @@
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 import { prepareBlendHumanJointReadRotation } from "./prepareBlendHumanJointReadRotation";
 import { prepareBlendHumanJointRotationOf } from "./prepareBlendHumanJointRotationOf";

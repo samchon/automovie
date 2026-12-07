@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { projectUnitDirection } from "./projectUnitDirection";
 
 void test("drops the tangent component and normalises the rest", (): void => {

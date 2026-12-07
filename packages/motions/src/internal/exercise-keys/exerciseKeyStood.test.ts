@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { exerciseKeyStood } from "./exerciseKeyStood";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 test("closes the leg chain so the thigh meets the pitched pelvis on a level foot", () => {
   // A flat foot keeps the sole level: the ankle takes the shank's lean, and

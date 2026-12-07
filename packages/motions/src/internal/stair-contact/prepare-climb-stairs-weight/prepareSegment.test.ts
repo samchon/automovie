@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareSegment } from "./prepareSegment";
 
 test("eases the right foot's share from one knot to the next", () => {

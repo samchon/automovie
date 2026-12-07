@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { webVttCaptionLanguage } from "./webVttCaptionLanguage";
 
 test("keeps the supplied language tag spelling and refuses malformed tags", () => {

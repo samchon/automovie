@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionLabelPlacement,
@@ -9,7 +11,6 @@ import type {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 import { reportInspectorLabels } from "./reportInspectorLabels";

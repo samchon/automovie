@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { encloseSockPoints } from "./encloseSockPoints";
 
 describe("encloseSockPoints", () => {

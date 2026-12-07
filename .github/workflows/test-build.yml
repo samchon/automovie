@@ -18,7 +18,6 @@ on:
       - "test/src/**/*.tsx"
       - "test/src/**/*.cts"
       - "test/src/**/*.mts"
-      - "test/unit.config.mts"
       - "test/tsconfig.json"
       - "test/lint.config.ts"
       - "test/package.json"

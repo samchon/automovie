@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import type { Own } from "./Own";
 import { policy } from "./policy";

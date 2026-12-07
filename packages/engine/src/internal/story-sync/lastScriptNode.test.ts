@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieScriptNode } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { lastScriptNode } from "./lastScriptNode";
 
 function node(id: string, name: string): IAutoMovieScriptNode {

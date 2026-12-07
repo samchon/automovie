@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFormationPlacement, IAutoMovieWorldSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareGroundedFormationPoint } from "./prepareGroundedFormationPoint";
 
 // A 20 m square rising half a metre per metre along +X.

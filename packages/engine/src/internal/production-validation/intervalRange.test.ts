@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { intervalRange } from "./intervalRange";
 
 function sink(): { items: unknown[][]; push: (...args: unknown[]) => void } {

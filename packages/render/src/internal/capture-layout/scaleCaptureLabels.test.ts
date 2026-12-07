@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { scaleCaptureLabels } from "./scaleCaptureLabels";
 
 test("scales from the shortest edges, rounds up and keeps at least one pixel", () => {

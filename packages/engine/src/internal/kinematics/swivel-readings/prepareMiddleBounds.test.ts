@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareMiddleBounds } from "./prepareMiddleBounds";
 
 // The sinusoid a + b cos s + c sin s at swivel s, degrees.

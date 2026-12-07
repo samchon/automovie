@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmGeometry,
@@ -6,9 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { armTrajectoryReading } from "../../../../../../test/src/support/motions/armTrajectoryReading";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { armTrajectoryReading } from "../../test/motions/armTrajectoryReading";
 import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox";
 import { ZERO } from "../../reference-frames/ZERO";
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";

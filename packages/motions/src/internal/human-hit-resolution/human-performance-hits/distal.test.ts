@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieMotionHumanChannel } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
 import { distal } from "./distal";
 

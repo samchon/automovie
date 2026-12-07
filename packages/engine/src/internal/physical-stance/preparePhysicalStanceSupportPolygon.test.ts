@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFootfallPattern, IAutoMoviePhysicalProfile, IAutoMovieVector3 } from "@automovie/interface";
 
-import { PhysicalModelFixtures } from "../../../../../test/src/support/engine/PhysicalModelFixtures";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { PhysicalModelFixtures } from "../test/engine/PhysicalModelFixtures";
 import { preparePhysicalStanceSupportPolygon } from "./preparePhysicalStanceSupportPolygon";
 
 describe("preparePhysicalStanceSupportPolygon", () => {

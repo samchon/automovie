@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalJoint } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { subtreeSolvePhysicalTargetForest } from "./subtreeSolvePhysicalTargetForest";
 
 describe("subtreeSolvePhysicalTargetForest", () => {

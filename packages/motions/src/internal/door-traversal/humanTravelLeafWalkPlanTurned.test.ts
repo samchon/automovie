@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanTravelLeafWalkPlanTurned } from "./humanTravelLeafWalkPlanTurned";
 
 test("turns from one heading to another the short way round", () => {

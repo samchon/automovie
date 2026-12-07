@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { atLeast } from "./atLeast";
 
 void test("accepts the limit itself and refuses a value below it", (): void => {

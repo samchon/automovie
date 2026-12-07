@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieChannelLimit,
   IAutoMovieClip,
@@ -10,7 +12,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { deferPreparation } from "./deferPreparation";
 import { prepareResolveFrame } from "./prepareResolveFrame";
 import { prepareSceneComposition } from "./prepareSceneComposition";

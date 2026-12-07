@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { staggerContacts } from "./staggerContacts";
 import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
 import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";

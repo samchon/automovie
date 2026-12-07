@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { sortIndexedHumanCues } from "./sortIndexedHumanCues";
 
 test("orders cues by time, then by their declared order at a shared time", () => {

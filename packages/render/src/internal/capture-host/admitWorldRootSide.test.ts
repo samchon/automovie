@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRetainedWorldRootComparison } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitWorldRootSide } from "./admitWorldRootSide";
 import { worldRootSha256 } from "./worldRootSha256";
 

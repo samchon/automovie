@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieConicFieldJet, IAutoMovieViewChain } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { jets } from "./jets";
 
 const E: number = Math.SQRT2 - 1;

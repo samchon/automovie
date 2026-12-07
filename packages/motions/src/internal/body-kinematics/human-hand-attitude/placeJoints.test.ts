@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { placeJoints } from "./placeJoints";
 
 test("places each bone's first record at its index and leaves other bones empty", () => {

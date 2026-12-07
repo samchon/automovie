@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieCubicBezierControls3,
   IAutoMovieCubicBezierCurve64,
   IAutoMovieLocalHermiteStream64,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { planLocalHermite64 } from "./planLocalHermite64";
 
 function path(y: number, span: (y: number) => AutoMovieCubicBezierControls3): IAutoMovieCubicBezierCurve64 {

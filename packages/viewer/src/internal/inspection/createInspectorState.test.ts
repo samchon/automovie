@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieViewerInspectorState } from "../../inspector/IAutoMovieViewerInspectorState";
 
-import { createCaptureRequest } from "../../../../../test/src/support/viewer/createCaptureRequest";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createCaptureRequest } from "../test/viewer/createCaptureRequest";
 import { createInspectorState } from "./createInspectorState";
 
 describe("createInspectorState", (): void => {

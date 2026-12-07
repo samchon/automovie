@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { omitted } from "./omitted";
 
 test("omitted", async (t) => {

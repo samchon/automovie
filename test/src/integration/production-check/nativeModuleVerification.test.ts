@@ -6,10 +6,10 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { after, before, describe, test } from "node:test";
+import { afterAll, beforeAll, describe, test } from "vitest";
 import { pathToFileURL } from "node:url";
 
-import { repositoryRoot } from "../../support/evidence/repositoryRoot";
+import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 
 /*
  * `automovie check` loads a type-module production's checks natively in its
@@ -23,7 +23,7 @@ void describe("automovie check", () => {
   let cli: string;
   let productions: number = 0;
 
-  before(async () => {
+  beforeAll(async () => {
     workspace = await fs.mkdtemp(
       path.join(os.tmpdir(), "automovie-check-module-"),
     );
@@ -38,7 +38,7 @@ void describe("automovie check", () => {
     });
   });
 
-  after(async () => {
+  afterAll(async () => {
     await fs.rm(workspace, { recursive: true });
   });
 

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { push } from "./push";
 
 test("opens a bucket on the first value and appends after", () => {

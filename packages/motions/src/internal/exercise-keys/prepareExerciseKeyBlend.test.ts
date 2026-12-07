@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
 import { prepareExerciseKeyBlend } from "./prepareExerciseKeyBlend";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 const A: IAutoMovieMotionHumanExerciseKey.IKey = {
   pitch: 0,

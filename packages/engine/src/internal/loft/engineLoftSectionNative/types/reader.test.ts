@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieViewChain } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../../test/src/support/unit";
 import type { Reader } from "../Reader";
 import { need } from "../need";
 import { valued } from "../valued";

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { walkReachTurn } from "./walkReachTurn";

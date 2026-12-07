@@ -1,5 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createStageSpongeRammerArchetype } from "./createStageSpongeRammerArchetype";
 
 function close(actual: number, expected: number, label: string): void {

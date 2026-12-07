@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { triangleIndicesOf } from "./triangleIndicesOf";
 
 function mesh(positions: number[], indices: number[] | null): IAutoMovieMesh {

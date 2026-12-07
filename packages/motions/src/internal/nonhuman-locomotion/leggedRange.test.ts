@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionStride } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import type { ILeggedRange } from "./ILeggedRange";
 import { leggedRange } from "./leggedRange";

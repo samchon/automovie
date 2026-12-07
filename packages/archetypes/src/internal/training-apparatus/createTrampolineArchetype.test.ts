@@ -1,5 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createTrampolineArchetype } from "./createTrampolineArchetype";
 
 /** FIG Apparatus Norms, the trampoline: a frame 5.05 m by 2.91 m, its bed 4.28 m by 2.14 m, 1.155 m above the floor. */

@@ -1,5 +1,6 @@
-import { encodeGlbFixture } from "../../../../../../test/src/support/ingest/encodeGlbFixture";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { encodeGlbFixture } from "../../test/ingest/encodeGlbFixture";
 import type { IParsedContainer } from "./IParsedContainer";
 import { decodeGlb } from "./decodeGlb";
 

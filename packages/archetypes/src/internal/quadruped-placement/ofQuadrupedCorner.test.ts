@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { ofQuadrupedCorner } from "./ofQuadrupedCorner";
 
 // Level ground to x = 5, a 45-degree bank up to x = 10, and a level top.

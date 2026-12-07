@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftFurnishing,
@@ -6,11 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { roomEnvironment } from "../../../../test/src/support/render/roomEnvironment";
-import { softFurnishing } from "../../../../test/src/support/render/softFurnishing";
-import { softPanel } from "../../../../test/src/support/engine/softPanel";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { hasViolation } from "../internal/test/archetypes/hasViolation";
+import { roomEnvironment } from "../internal/test/render/roomEnvironment";
+import { softFurnishing } from "../internal/test/render/softFurnishing";
+import { softPanel } from "../internal/test/engine/softPanel";
 import { AutoMovieEngineSoftFurnishing } from "./AutoMovieEngineSoftFurnishing";
 
 /** A 3 x 3 curtain hung from a hook, well inside the room's convex cell, with an "open" state. */

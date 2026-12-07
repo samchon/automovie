@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 
 const row = { turn: 30, pitch: 10, legs: [80, 90, 5], arms: [[20, 30, 70], null] } as unknown as IAutoMovieMotionHumanCarried.IRow;

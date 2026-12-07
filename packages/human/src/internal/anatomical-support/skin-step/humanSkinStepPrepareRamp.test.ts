@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanSkinStepPrepareRamp } from "./humanSkinStepPrepareRamp";
 
 void test("maps signed skin coordinates to fixed quintic blends and clamps both ends", () => {

@@ -1,8 +1,8 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../../test/src/support/unit";
 import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
 

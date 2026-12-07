@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplitBand, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createConstructionSplitBandBuild } from "./createConstructionSplitBandBuild";
 
 // A cylinder of radius r about the vertical line through (0, cy), its stations running along z from z0 in direction dir.

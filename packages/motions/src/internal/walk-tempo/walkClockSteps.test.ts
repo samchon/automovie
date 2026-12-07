@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type {
@@ -5,8 +7,7 @@ import type {
   IAutoMovieMotionHumanGait,
 } from "@automovie/interface";
 
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { m1 } from "../../executable/population/human-parameters/internal/m1";
 import { humanGaitDoubleTime } from "../locomotion/humanGaitDoubleTime";

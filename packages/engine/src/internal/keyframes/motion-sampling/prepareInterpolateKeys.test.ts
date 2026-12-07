@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieExpression, IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareInterpolateKeys } from "./prepareInterpolateKeys";
 
 function key(time: number, flexion: number, expression: IAutoMovieExpression | null): IAutoMovieKeyframe {

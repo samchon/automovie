@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareFluidSurfaceGeometry } from "./prepareFluidSurfaceGeometry";
 
 /** A 2 x 1 pond of unit cells over a bed stepping from 0 to 1. */

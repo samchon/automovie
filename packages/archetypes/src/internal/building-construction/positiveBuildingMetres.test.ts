@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { positiveBuildingMetres } from "./positiveBuildingMetres";
 
 test("returns a positive metre value unchanged", (): void => {

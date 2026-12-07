@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieContactReceipt,
   IAutoMoviePhysicalShape,
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IPlacedPhysicalGeometryShape } from "./IPlacedPhysicalGeometryShape";
 import { createNativePhysicalGeometryQueries } from "./createNativePhysicalGeometryQueries";
 import { readPlacedPhysicalGeometryContact } from "./readPlacedPhysicalGeometryContact";

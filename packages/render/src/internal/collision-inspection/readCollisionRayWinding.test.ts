@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { createCollisionShellGeometry } from "../../../../../test/src/support/render/createCollisionShellGeometry";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createCollisionShellGeometry } from "../test/render/createCollisionShellGeometry";
 
 import type { IPosedSurface } from "./IPosedSurface";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";

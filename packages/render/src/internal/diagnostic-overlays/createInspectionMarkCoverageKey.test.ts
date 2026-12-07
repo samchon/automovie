@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createInspectionMarkCoverageKey } from "./createInspectionMarkCoverageKey";
 
 describe("createInspectionMarkCoverageKey", (): void => {

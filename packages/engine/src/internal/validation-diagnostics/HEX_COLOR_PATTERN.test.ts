@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { HEX_COLOR_PATTERN } from "./HEX_COLOR_PATTERN";
 
 describe("HEX_COLOR_PATTERN", (): void => {

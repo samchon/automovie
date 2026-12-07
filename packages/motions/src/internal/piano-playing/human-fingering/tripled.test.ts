@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { tripled } from "./tripled";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("adds three-four-five for three distinct outer fingers (rule 7)", () => {
   // 3-5 spans E to G within MaxComf 5: no position change.

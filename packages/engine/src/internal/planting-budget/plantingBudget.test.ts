@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMoviePlantingCluster,
   IAutoMoviePlantingDomain,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { plantingBudget } from "./plantingBudget";
 
 /** Three levels of two children, foliage from level 1 at four leaves a metre. */

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
 
 const ONE = { significand: 1n, exponent: 0 };

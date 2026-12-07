@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { inverseJacobian } from "./inverseJacobian";
 
 test("leaves a vector unchanged at zero rotation and along the axis", () => {

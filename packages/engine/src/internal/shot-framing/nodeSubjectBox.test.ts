@@ -1,7 +1,8 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSubjectBox, IAutoMovieTransform } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { nodeSubjectBox } from "./nodeSubjectBox";
 
 function place(x: number, y: number, z: number, turned: boolean): IAutoMovieTransform {

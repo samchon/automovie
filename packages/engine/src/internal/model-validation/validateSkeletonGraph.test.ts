@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSkeleton, IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validateSkeletonGraph } from "./validateSkeletonGraph";
 
 function check(parents: [string, string | null][]): [unknown, unknown][] {

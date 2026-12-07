@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareScatter } from "./prepareScatter";
 
-import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { motionActionContext } from "../../test/motions/motionActionContext";
 
 test("scatters in proportion to the distance and against the duration", () => {
   const scatter = prepareScatter(motionActionContext.skill(0.5, "unit"));

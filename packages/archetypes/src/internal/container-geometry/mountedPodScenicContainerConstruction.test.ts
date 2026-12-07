@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { mountedPodScenicContainerConstruction } from "./mountedPodScenicContainerConstruction";
 import { scenicPodScenicContainerConstruction } from "./scenicPodScenicContainerConstruction";
 

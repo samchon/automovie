@@ -1,10 +1,11 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { phonemesToVisemes } from "./phonemesToVisemes";
 import type {
   AutoMovieViseme,
   IAutoMovieProductionViseme,
 } from "@automovie/interface";
-import { throwsError } from "../../../../../test/src/support/throwsError";
 
 describe("phonemesToVisemes", (): void => {
   test("splits each chunk evenly among its phonemes and ends the last on the chunk's end", (): void => {

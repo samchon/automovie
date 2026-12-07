@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieProceduralSurface,
   IAutoMovieValidateMaterialProcedural,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validatePiece } from "./validatePiece";
 
 function check(tile: { u: number; v: number }, parts: object[]): [unknown, unknown][] {

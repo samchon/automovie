@@ -1,9 +1,9 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assertArchetypeSurface } from "../../../../../test/src/support/archetypes/assertArchetypeSurface";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assertArchetypeSurface } from "../test/archetypes/assertArchetypeSurface";
 import { createPhoneArchetype } from "./createPhoneArchetype";
 
 describe("createPhoneArchetype", (): void => {

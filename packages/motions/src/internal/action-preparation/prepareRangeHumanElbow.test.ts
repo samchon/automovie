@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareRangeHumanElbow } from "./prepareRangeHumanElbow";
 
 // Segments of 3/8 and 1/2 m, binary-exact: a 5/8 m reach is the right angle of

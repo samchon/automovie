@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConvexSpaceCell,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { builtSpaceSliceBoundary } from "./builtSpaceSliceBoundary";
 
 /** A metre-high cell with unit width in Z and the given X bounds. */

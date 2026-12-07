@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { normalizeShadowFilter } from "./normalizeShadowFilter";
 
 void test("maps both authored PCF spellings to one filter and preserves VSM", () => {

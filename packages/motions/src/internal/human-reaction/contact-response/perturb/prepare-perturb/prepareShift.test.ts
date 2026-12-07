@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareShift } from "./prepareShift";
 
 test("starts at rest at the push and peaks at speed / (w0 e) one time constant later", () => {

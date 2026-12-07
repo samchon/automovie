@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
 import type { IDrawBeautyLayer } from "../film-compositing/IDrawBeautyLayer";
 import { sampleDrawFilmLayer } from "./sampleDrawFilmLayer";

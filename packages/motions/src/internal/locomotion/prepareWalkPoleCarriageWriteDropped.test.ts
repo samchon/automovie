@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareWalkPoleCarriageWriteDropped } from "./prepareWalkPoleCarriageWriteDropped";
 
 test("lowers the prop by a minimum-jerk share of its drop, clamped to the drop", () => {

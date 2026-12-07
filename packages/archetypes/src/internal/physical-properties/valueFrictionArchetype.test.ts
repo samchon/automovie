@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { valueFrictionArchetype } from "./valueFrictionArchetype";
 
 test("keeps a single coefficient and reduces a measured range to its midpoint", (): void => {

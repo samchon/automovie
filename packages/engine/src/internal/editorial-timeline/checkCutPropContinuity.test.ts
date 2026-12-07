@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieClip,
   IAutoMovieSequence,
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { checkCutPropContinuity } from "./checkCutPropContinuity";
 import type { PropContinuityRequirement } from "./PropContinuityRequirement";

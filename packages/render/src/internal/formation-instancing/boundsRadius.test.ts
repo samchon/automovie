@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieFormationBounds, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { boundsRadius } from "./boundsRadius";
 
 test("reaches the farthest corner from the centroid", () => {

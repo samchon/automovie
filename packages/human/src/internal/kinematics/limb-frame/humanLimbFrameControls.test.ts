@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineSplineCurve } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanLimbFrame, IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanLimbFrameControls } from "./humanLimbFrameControls";
 
 const TOLERANCE: number = 1e-12;

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { hull } from "./hull";
 
 void test("spans every present interval and skips the absent ones", (): void => {

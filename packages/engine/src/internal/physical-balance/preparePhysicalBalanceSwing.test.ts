@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { physicalBalanceDuration } from "./physicalBalanceDuration";
 import { preparePhysicalBalanceSwing } from "./preparePhysicalBalanceSwing";
 

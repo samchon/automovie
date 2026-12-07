@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMeasureLipSyncLag } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureLipSyncLag } from "./measureLipSyncLag";
 
 // Syllable-like pulses of uneven length and spacing over 72 frames, so only the

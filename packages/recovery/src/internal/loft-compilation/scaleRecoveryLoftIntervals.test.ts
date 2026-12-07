@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieEllipticLoftSpan,
   IAutoMoviePhysicalYInterval,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { scaleRecoveryLoftIntervals } from "./scaleRecoveryLoftIntervals";
 
 describe("scaleRecoveryLoftIntervals", (): void => {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryInput } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareRecoveryMeshIncidence } from "./prepareRecoveryMeshIncidence";
 
 describe("prepareRecoveryMeshIncidence", (): void => {

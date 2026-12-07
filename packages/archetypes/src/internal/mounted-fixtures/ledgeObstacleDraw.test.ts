@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { ledgeObstacleDraw } from "./ledgeObstacleDraw";
 import type { ObstacleDrawLedgeContact } from "./ObstacleDrawLedgeContact";
 

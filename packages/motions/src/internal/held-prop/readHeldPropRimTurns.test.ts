@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readHeldPropRimTurns } from "./readHeldPropRimTurns";
 
 test("keeps the first trial on the facing side and mirrors search order", (): void => {

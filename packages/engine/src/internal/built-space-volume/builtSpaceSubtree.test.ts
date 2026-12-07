@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuiltSpace } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { builtSpaceSubtree } from "./builtSpaceSubtree";
 
 function space(id: string, parent: string | null): IAutoMovieBuiltSpace {

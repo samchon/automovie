@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { signatureBonesReader } from "../../../../../test/src/support/motions/signatureBonesReader";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { signatureBonesReader } from "../test/motions/signatureBonesReader";
 import { prepareHumanSignatureJointPoint } from "./prepareHumanSignatureJointPoint";
 
 test("prepareHumanSignatureJointPoint reads the named bone's world position", () => {

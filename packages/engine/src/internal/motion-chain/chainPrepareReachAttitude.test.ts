@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionChain,
   IAutoMovieQuaternion,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
 import { chainPrepareReach } from "./chainPrepareReach";
 import { chainPrepareReachAttitude } from "./chainPrepareReachAttitude";

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { isCaptureFileName } from "./isCaptureFileName";
 
 void test("admits a plain name inside the output directory", () => {

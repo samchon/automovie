@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieRenderDraw,
   AutoMovieRenderDrawFilm,
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { filmResponseRendererFields } from "../../../../../test/src/support/viewer/filmResponseRendererFields";
+import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererFields";
 import type { IInspectorTransition } from "./IInspectorTransition";
 import { finishInspectorTransition } from "./finishInspectorTransition";
 

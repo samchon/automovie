@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitQuadrupedEquipmentRod } from "./admitQuadrupedEquipmentRod";
 
 const FROM = { x: 0, y: 0, z: 0 };

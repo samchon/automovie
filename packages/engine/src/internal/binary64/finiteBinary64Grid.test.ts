@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { finiteBinary64Grid } from "./finiteBinary64Grid";
 
 describe("finiteBinary64Grid", () => {

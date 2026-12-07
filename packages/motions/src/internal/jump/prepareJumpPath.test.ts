@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareJumpPath } from "./prepareJumpPath";
 
 const rest: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieRingPlacement } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import { holdsBuiltRouteFloorPoint } from "./holdsBuiltRouteFloorPoint";

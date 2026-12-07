@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCubicBezierCurve64, IAutoMovieCurveGrid64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { tessellate } from "./tessellate";
 
 // Straight 3 mm paths along x at height z: the grid of two is the flat 3 by 1 mm strip.

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanSkill, IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { scatterHumanQuantity } from "./scatterHumanQuantity";
 
 const RANGE: IAutoMovieMotionHumanVariation.IRange = {

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { panel } from "./panel";
 
 test("integrates polynomials through degree 15 exactly", (): void => {

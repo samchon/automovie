@@ -1,5 +1,6 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { betterPlant } from "./betterPlant";
 
 const joint = { bone: "rightLowerArm" as const, flexion: 0, abduction: 0, twist: 0 };

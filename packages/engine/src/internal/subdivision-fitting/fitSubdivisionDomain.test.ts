@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFitSubdivisionDomain, IAutoMovieSubdivisionCage } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { fitSubdivisionDomain } from "./fitSubdivisionDomain";
 
 const SQUARE: IAutoMovieSubdivisionCage = { positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], faces: [[0, 1, 2, 3]] };

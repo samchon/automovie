@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { humanLegSeedTimes } from "./humanLegSeedTimes";
 
 test("lists one second per frame from 0, the last clamped to the end", () => {

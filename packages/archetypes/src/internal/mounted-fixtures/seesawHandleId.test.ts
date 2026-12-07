@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { seesawHandleId } from "./seesawHandleId";
 
 test("names the front handles at +z and the rear handles at -z, per hand", (): void => {

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { inside } from "./inside";
 
 test("admits integer indices in [0, limit)", () => {

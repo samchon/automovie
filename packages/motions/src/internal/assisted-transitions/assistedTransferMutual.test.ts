@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanAssistedTransfer } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { assistedTransferMutual } from "./assistedTransferMutual";
 
 test("casts each role's body act with the other role's subject as its partner", () => {

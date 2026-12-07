@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanFootColumnLaw } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanFootColumnLawPlan } from "./humanFootColumnLawPlan";
 
 const TOLERANCE: number = 1e-9;

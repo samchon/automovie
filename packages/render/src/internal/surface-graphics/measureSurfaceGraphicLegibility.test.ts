@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineRenderNode } from "@automovie/engine";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderSurfaceGraphicLegibility } from "../../scene/IAutoMovieRenderSurfaceGraphicLegibility";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureSurfaceGraphicLegibility } from "./measureSurfaceGraphicLegibility";
 
 function stage(eyeY: number): [THREE.Scene, THREE.PerspectiveCamera] {

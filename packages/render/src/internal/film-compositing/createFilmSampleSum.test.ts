@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createFilmSampleSum } from "./createFilmSampleSum";
 import type { IFilmSampleSum } from "./IFilmSampleSum";
 

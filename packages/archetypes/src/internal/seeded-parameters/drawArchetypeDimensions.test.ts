@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";

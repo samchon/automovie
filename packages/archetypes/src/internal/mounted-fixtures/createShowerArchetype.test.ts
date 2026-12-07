@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { createShowerArchetype } from "./createShowerArchetype";
 
 test("turns the valve the pressure-balance cartridge's 150 degrees about its own +Y, in place", (): void => {

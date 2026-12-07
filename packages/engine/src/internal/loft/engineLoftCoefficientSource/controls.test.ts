@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain, IAutoMovieLoftCoefficientSource } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { controls } from "./controls";
 
 const parameter: IAutoMovieLoftCoefficientSource.ISource["parameter"] = { type: "root", pole: -1, end: "bottom" };

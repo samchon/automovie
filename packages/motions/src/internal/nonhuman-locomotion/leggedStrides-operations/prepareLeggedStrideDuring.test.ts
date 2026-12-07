@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineMotionCycle, AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type { IAutoMovieMotionCycle } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import type { ILeggedStride } from "./ILeggedStride";
 import { prepareLeggedStrideDuring } from "./prepareLeggedStrideDuring";

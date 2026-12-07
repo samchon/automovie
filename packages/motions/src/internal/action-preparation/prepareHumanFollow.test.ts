@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { beforeAll, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
+import { preparedMotion } from "../test/motions/preparedMotion";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanFollow } from "./prepareHumanFollow";
@@ -29,7 +29,7 @@ const ZETA: number = 0.3;
 
 let body: IAutoMovieMotionHumanBody;
 let context: IAutoMovieMotionHumanActionContext;
-before(async (): Promise<void> => {
+beforeAll(async (): Promise<void> => {
   body = await humanFixtureBody("m-average");
   context = motionActionContext(body, {});
 });

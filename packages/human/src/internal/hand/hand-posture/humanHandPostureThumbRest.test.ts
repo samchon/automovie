@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanHandPosture } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { HUMAN_HAND_POSTURE_FINGERS } from "./HUMAN_HAND_POSTURE_FINGERS";
 import { humanHandPostureThumbRest } from "./humanHandPostureThumbRest";
 

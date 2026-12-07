@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineSwivelJointReadings } from "@automovie/engine";
 import type { IAutoMovieJointAxes, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePremised } from "./preparePremised";
 
 describe("preparePremised", () => {

@@ -7,7 +7,7 @@
     "automovie": "lib/bin.js"
   },
   "scripts": {
-    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
+    "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "start": "ttsx src/bin.ts",
@@ -32,6 +32,8 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
     "package.json",
     "LICENSE",
     "README.md"
@@ -92,14 +94,15 @@
   "devDependencies": {
     "@automovie/config": "workspace:^",
     "@automovie/render": "workspace:^",
-    "@nestia/e2e": "catalog:samchon",
     "@ttsc/evidence": "catalog:samchon",
     "@types/node": "catalog:utils",
     "esbuild": "catalog:vite",
     "rimraf": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
+    "vite": "catalog:vite",
     "@ttsc/lint": "catalog:samchon",
-    "@wrtnlabs/evidence": "catalog:samchon"
+    "@wrtnlabs/evidence": "catalog:samchon",
+    "vitest": "catalog:vite"
   }
 }

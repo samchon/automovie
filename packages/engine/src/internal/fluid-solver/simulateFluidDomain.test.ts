@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { simulateFluidDomain } from "./simulateFluidDomain";
 
 /** Unit cells in one row at dt = 0.1, g = 10, walled, over a level bed. */

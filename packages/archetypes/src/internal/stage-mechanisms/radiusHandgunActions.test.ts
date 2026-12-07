@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { radiusHandgunActions } from "./radiusHandgunActions";
 
 test("runs the sight line one 40 mm cylinder longer than the barrel", (): void => {

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createHumanLayerInstants } from "./createHumanLayerInstants";
 
 test("names the onset, full, offset and end of a window faded in and out", () => {

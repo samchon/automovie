@@ -1,7 +1,8 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { local } from "./local";
 
 test("reads a point in the frame's floor plane, dropping its height", () => {

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { hurdleHeightBand } from "./hurdleHeightBand";
 
 test("admits the rule's height to 3 mm either way, in metres", (): void => {

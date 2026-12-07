@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanGaze,
@@ -6,10 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
 import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
 import { prepareHumanGazeLayer } from "./prepareHumanGazeLayer";

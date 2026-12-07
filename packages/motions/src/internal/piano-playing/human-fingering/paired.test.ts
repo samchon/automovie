@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { isBlack } from "./isBlack";
 import { paired } from "./paired";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 function score(f: number, g: number, sign: number, pitches: readonly number[]): number {
   return paired(f, g, 0, sign, pitches, pitches.map(isBlack));

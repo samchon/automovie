@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLaunchAction } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { firstActor } from "./firstActor";
 
 function launch(actor: IAutoMovieLaunchAction["actor"]): IAutoMovieLaunchAction {

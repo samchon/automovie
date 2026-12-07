@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { on } from "./on";
 
 test("holds only the bones of a settling side's arm and hand", () => {

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { escapeWebVttText } from "./escapeWebVttText";
 
 test("escapes markup and existing entities while preserving quotes", () => {

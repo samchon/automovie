@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -6,12 +9,10 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { everydayKneel } from "./everydayKneel";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 describe("everydayKneel", () => {
   test("keeps the knee bearing window of a balanced half kneel and replays its rise", async () => {

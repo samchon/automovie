@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { aim } from "./aim";
 
 void test("aims a station at its target with a unit direction", (): void => {

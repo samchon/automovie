@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readStrikingLegBendOffset } from "./readStrikingLegBendOffset";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 const BODY = { measure: { shank: 0.4 } };
 

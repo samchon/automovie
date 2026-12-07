@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHeldHumanBalanceRead } from "./prepareHeldHumanBalanceRead";
 
 test("prepares a held reading once and keeps its live sample times", () => {

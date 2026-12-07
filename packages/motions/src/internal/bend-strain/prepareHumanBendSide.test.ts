@@ -1,7 +1,8 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IHumanBendSearchCandidate } from "../bend-search/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../bend-search/IHumanBendSearchScore";
 import { prepareHumanBendSide } from "./prepareHumanBendSide";

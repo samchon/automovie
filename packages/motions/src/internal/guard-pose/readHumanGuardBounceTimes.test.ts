@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readHumanGuardBounceTimes } from "./readHumanGuardBounceTimes";
 
 test("places a bounce every quarter stance cycle strictly inside the span", () => {

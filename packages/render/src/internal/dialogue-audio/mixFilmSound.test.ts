@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound } from "@automovie/interface";
 
-import { createDialogueReceiptFixture } from "../../../../../test/src/support/engine/createDialogueReceiptFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { mixFilmSound } from "./mixFilmSound";
 
 describe("mixFilmSound", (): void => {

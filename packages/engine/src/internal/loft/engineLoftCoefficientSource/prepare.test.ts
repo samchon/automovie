@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain, IAutoMovieResult } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepare } from "./prepare";
 
 /** Layers whose single coefficient equals c = sqrt(s + 1), closed at s = -1. */

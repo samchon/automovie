@@ -1,5 +1,6 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { HUMAN_TIMING_BASE } from "./HUMAN_TIMING_BASE";
 import { HUMAN_TIMING_RATE } from "./HUMAN_TIMING_RATE";
 import { humanTimingTransport } from "./humanTimingTransport";

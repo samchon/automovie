@@ -1,3 +1,6 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
@@ -5,8 +8,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { halfEquineBar } from "./halfEquineBar";
 
 function part(

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuthoring,
@@ -10,10 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { indexHumanPerformanceView } from "../test/motions/indexHumanPerformanceView";
+import { preparedMotion } from "../test/motions/preparedMotion";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";

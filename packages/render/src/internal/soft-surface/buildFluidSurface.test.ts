@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieFluidSurface } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/IAutoMovieRenderFluidSurfaceObject";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildFluidSurface } from "./buildFluidSurface";
 
 function surface(step: number, bounds: IAutoMovieFluidSurface["bounds"]): IAutoMovieFluidSurface {

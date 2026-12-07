@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieHumanDigitGoal,
   IAutoMovieHumanLimbGoal,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanArmPlayedWritten } from "./prepareHumanArmPlayedWritten";
 
 test("writes only the played arm and removes its goals before refitting", () => {

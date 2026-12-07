@@ -1,9 +1,10 @@
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieDeriveSoundPropagation, IAutoMovieSoundPropagationProfile } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { deriveSoundPropagation } from "./deriveSoundPropagation";
-import { createSoundPropagationTestInputs } from "../../../../../test/src/support/engine/audio/createSoundPropagationTestInputs";
-import { throwsError } from "../../../../../test/src/support/throwsError";
+import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
 
 const PROFILE: IAutoMovieSoundPropagationProfile = {
   id: "air",

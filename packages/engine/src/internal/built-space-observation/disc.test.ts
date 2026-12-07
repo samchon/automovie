@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { disc } from "./disc";
 
 const CENTRE = { x: 0, y: 0, z: 0 };

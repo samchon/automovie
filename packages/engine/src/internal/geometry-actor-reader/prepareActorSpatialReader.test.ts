@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCompiledShotSource, IAutoMovieGeometryActorReader, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareActorSpatialReader } from "./prepareActorSpatialReader";
 
 const REST: IAutoMovieTransform = {

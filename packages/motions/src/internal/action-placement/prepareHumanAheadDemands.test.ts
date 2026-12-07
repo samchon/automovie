@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanActionContext,
@@ -5,11 +7,10 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { prepareHumanAheadDemands } from "./prepareHumanAheadDemands";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
+import { indexHumanPerformanceView } from "../test/motions/indexHumanPerformanceView";
 
 /** An intent carrying a playing, as a chain stores it. */
 function intent(playing: IAutoMovieMotionHumanPlaying): IAutoMovieIntent {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { sameFrame } from "./sameFrame";
 
 const FRAME: IAutoMovieLoftSectionFrame = { origin: [1, 2, 3], u: [1, 0, 0], v: [0, 0, 1] };

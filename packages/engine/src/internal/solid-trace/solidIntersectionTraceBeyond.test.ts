@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidIntersectionTraceBeyond } from "./solidIntersectionTraceBeyond";
 
 const surface = (domain?: [number, number]): IAutoMovieSolidSurface => ({ name: "arm", orientation: 1, ...(domain ? { domain } : {}), jet: () => assert.fail("never evaluated") });

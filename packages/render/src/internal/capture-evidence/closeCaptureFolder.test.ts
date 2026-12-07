@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieCaptureCompleteRecord } from "@automovie/interface";
 
-import { createCaptureMemory } from "../../../../../test/src/support/render/capture/createCaptureMemory";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createCaptureMemory } from "../test/render/capture/createCaptureMemory";
 import { closeCaptureFolder } from "./closeCaptureFolder";
 import type { ICaptureFolder } from "./ICaptureFolder";
 

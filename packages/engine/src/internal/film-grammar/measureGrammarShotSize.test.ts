@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieGrammarCameraObservation,
   IAutoMovieGrammarSubjectObservation,
   IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureGrammarShotSize } from "./measureGrammarShotSize";
 
 /** A 90° square camera at the origin looking down -z, so halfY = 1. */

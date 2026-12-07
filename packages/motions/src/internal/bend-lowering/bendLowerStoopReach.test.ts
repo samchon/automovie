@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { bendLowerStoopReach } from "./bendLowerStoopReach";
 
 test("is the law of cosines over the thigh and the shank at the stoop's 30 degree knee", () => {

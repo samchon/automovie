@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieFurnishingWall } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { FURNISH_ROOM_WALL_FACES } from "./FURNISH_ROOM_WALL_FACES";
 
 test("puts each wall's face on the room's edge with a unit normal back to the centre", (): void => {

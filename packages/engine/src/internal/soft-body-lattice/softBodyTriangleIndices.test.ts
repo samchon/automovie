@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { softBodyTriangleIndices } from "./softBodyTriangleIndices";
 
 test("splits each quad of a 3 x 2 lattice into two triangles in row order", () => {

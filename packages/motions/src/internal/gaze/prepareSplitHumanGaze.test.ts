@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { IHumanGazeShares } from "./IHumanGazeShares";
 import { HUMAN_GAZE_SHARES } from "./HUMAN_GAZE_SHARES";
 import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";

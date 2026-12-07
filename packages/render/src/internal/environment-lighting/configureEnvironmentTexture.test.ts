@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   EquirectangularReflectionMapping,
   LinearSRGBColorSpace,
@@ -5,7 +7,6 @@ import {
   Texture,
 } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { configureEnvironmentTexture } from "./configureEnvironmentTexture";
 
 test("retires the old conversion before requesting an upload for new settings", () => {

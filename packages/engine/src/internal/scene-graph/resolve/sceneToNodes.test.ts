@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCamera,
   IAutoMovieLight,
@@ -5,10 +7,9 @@ import type {
   IAutoMovieSceneNode,
 } from "@automovie/interface";
 
-import { IDENTITY_TRANSFORM } from "../../../../../../test/src/support/engine/IDENTITY_TRANSFORM";
-import { createDoorPropSpec } from "../../../../../../test/src/support/engine/createDoorPropSpec";
-import { createModel } from "../../../../../../test/src/support/engine/createModel";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { IDENTITY_TRANSFORM } from "../../test/engine/IDENTITY_TRANSFORM";
+import { createDoorPropSpec } from "../../test/engine/createDoorPropSpec";
+import { createModel } from "../../test/engine/createModel";
 import { sceneToNodes } from "./sceneToNodes";
 
 function placed(id: string, model: string): IAutoMovieSceneNode {

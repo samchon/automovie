@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieSoftAnchor,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieWearableSoftResult,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSimulateAutoMovieWearableSoftBody } from "./prepareSimulateAutoMovieWearableSoftBody";
 
 const identity = { x: 0, y: 0, z: 0, w: 1 };

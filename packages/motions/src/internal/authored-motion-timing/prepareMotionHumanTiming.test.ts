@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareMotionHumanTiming } from "./prepareMotionHumanTiming";
 
 test("times a solid place of known width as a stopping movement", () => {

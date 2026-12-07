@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCapturePlanRequest,
   IAutoMovieInspectionLegendEntry,
@@ -10,9 +12,8 @@ import {
   type IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
 
-import { InspectionScene } from "../../../../../test/src/support/render/InspectionScene";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { InspectorMountRecording } from "../../../../../test/src/support/viewer/InspectorMountRecording";
+import { InspectionScene } from "../test/render/InspectionScene";
+import { InspectorMountRecording } from "../test/viewer/InspectorMountRecording";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
 import { installInspectorRequest } from "./installInspectorRequest";
 import { readInspectorAddress } from "./readInspectorAddress";

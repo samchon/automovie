@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { pourVesselSection } from "./pourVesselSection";
 
 function close(actual: number, expected: number, label: string): void {

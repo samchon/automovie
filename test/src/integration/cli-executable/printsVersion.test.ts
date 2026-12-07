@@ -4,9 +4,9 @@ import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
-import { repositoryRoot } from "../../support/evidence/repositoryRoot";
+import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
 import { workspaceSourcePlugins } from "../../workspaceSourcePlugins.mts";
 
 /*

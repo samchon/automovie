@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
 import { recordDerivedArchetypeDimension } from "./recordDerivedArchetypeDimension";

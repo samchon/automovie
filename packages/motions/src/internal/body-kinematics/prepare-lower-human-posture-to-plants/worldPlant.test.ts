@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { worldPlant } from "./worldPlant";
 
 const point = { x: 0.1, y: 0, z: 0.2 };

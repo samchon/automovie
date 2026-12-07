@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieCreateEllipticLoftAtlas } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { compileRecoveryAtlas } from "./compileRecoveryAtlas";
 
 test("retains the authored atlas and transfers the Engine mesh receipt with its original ranges", (): void => {

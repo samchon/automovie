@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanFoot, IAutoMovieQuaternion } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { mirrorHumanPlacement } from "./mirrorHumanPlacement";
 

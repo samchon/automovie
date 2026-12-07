@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieAimDriver,
   IAutoMovieCopyDriver,
@@ -8,8 +10,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { translationMatrix } from "../../../../../../test/src/support/engine/translationMatrix";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { translationMatrix } from "../../test/engine/translationMatrix";
 import { AutoMovieEngineResolve } from "../../../index";
 import { prepareResolveWorldDrivers } from "./prepareResolveWorldDrivers";
 

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { captureRefusal } from "../test/motions/captureRefusal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CARRIED_COUPLING_OPEN } from "./HUMAN_CARRIED_COUPLING_OPEN";
 import { paired } from "./paired";

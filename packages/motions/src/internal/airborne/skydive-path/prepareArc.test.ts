@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareArc } from "./prepareArc";
 
 test("lays a chord of 2·(v/ω)·sin(ωt/2) on a level turn", () => {

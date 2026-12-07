@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEnginePhysicalGeometry } from "@automovie/engine";
 import type {
   IAutoMovieInspectionDiagnostics,
@@ -5,7 +7,6 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { bindCollisionInstances } from "./bindCollisionInstances";
 import { prepareSettledCollisionPartsReader } from "./prepareSettledCollisionPartsReader";

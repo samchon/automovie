@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { boundSweptCollision } from "./boundSweptCollision";
 
 test("pads the exact endpoint union by half the feature displacement", () => {

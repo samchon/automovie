@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { admitRigidTransform } from "./admitRigidTransform";
 
 const transform = (rotation: { x: number; y: number; z: number; w: number }, scale = { x: 1, y: 1, z: 1 }) => ({

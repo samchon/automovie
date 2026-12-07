@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMapSurfaceTier,
   IAutoMovieSurfaceCage,
   IAutoMovieSurfaceCoordinate,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { mapSurfaceTier } from "./mapSurfaceTier";
 
 /** One regular grid patch named `name`, each corner at its chart coordinate. */

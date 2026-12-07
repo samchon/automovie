@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { narrowHumanBody } from "./narrowHumanBody";
 
 const narrow = { flexion: { minimum: 0, maximum: 30 }, abduction: { minimum: -180, maximum: 180 }, twist: { minimum: -180, maximum: 180 } };

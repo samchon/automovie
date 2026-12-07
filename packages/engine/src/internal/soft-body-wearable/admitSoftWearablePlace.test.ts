@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { admitSoftWearablePlace } from "./admitSoftWearablePlace";
 
 test("appends a new name and reads a listed name's place", () => {

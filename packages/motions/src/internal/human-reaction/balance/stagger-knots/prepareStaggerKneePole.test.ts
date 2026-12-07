@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../../../test/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import { motionHumanBody } from "../../../test/human/motionHumanBody";
 import { prepareStaggerKneePole } from "./prepareStaggerKneePole";
 
 function close(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {

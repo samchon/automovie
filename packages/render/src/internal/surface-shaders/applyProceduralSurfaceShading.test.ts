@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineMaterial } from "@automovie/engine";
 import type { IAutoMovieProceduralSurface, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { compileMaterialShaderSource } from "../../../../../test/src/support/render/compileMaterialShaderSource";
+import { compileMaterialShaderSource } from "../test/render/compileMaterialShaderSource";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { applyProceduralSurfaceShading } from "./applyProceduralSurfaceShading";
 import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import { proceduralPatternGlsl } from "./proceduralPatternGlsl";

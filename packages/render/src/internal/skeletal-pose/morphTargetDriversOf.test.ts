@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 
 describe("morphTargetDriversOf", (): void => {

@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
 
-import { sceneFixture } from "../../../../../test/src/support/engine/sceneFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { sceneFixture } from "../test/engine/sceneFixture";
 import { attachSceneSemanticMask } from "./attachSceneSemanticMask";
 import { readSceneSemanticMask } from "./readSceneSemanticMask";
 

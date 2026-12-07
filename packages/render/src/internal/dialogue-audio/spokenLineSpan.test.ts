@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { spokenLineSpan } from "./spokenLineSpan";
 
 test("places a spoken line over its speech span without its audio fields", () => {

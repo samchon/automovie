@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
 import type { IHumanMaterialContactPair } from "../material-contact/geometry/IHumanMaterialContactPair";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bears } from "./bears";
 
 describe("bears", (): void => {

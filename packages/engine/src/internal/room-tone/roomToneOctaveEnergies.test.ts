@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneBand } from "./IRoomToneBand";
 import { roomToneOctaveEnergies } from "./roomToneOctaveEnergies";

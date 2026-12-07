@@ -1,7 +1,8 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineFraming } from "@automovie/engine";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { buildingRegionModel } from "./buildingRegionModel";
 
 test("extrudes the outer ring to a slab of the given depth with the plan's extent", (): void => {

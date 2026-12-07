@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { solidMeshLoopSegment } from "./solidMeshLoopSegment";
 
 /* The world distance from p to the segment 0 -> d, with the chart embedded by u = (1, 0) and v = (c, s). */

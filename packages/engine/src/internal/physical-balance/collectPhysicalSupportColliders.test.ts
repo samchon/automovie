@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalSegment } from "@automovie/interface";
 
-import { PhysicalModelFixtures } from "../../../../../test/src/support/engine/PhysicalModelFixtures";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { PhysicalModelFixtures } from "../test/engine/PhysicalModelFixtures";
 import { collectPhysicalSupportColliders } from "./collectPhysicalSupportColliders";
 
 describe("collectPhysicalSupportColliders", () => {

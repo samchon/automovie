@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { exactSignedVolume } from "./exactSignedVolume";
 
 // Unit cube corner i sits at (i & 1, (i >> 1) & 1, (i >> 2) & 1); every face winds outward.

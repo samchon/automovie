@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 
 /** A resource that records its disposals into a shared log. */

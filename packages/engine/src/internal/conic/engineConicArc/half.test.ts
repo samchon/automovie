@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { half } from "./half";
 
 test("solves ratio (s^2 + 2wts) = 2wts + t^2 for the first-half parameter", (): void => {

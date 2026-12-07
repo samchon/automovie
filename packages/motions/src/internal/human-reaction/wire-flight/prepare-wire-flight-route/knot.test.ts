@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { knot } from "./knot";
 
 test("takes the square root of the chord, the centripetal interval", () => {

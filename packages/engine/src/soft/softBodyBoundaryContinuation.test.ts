@@ -1,12 +1,13 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { wearableSoftBodyTestDomain } from "../../../../test/src/support/engine/wearableSoftBodyTestDomain";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { wearableSoftBodyTestDomain } from "../internal/test/engine/wearableSoftBodyTestDomain";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 const TOLERANCE: number = 1e-12;

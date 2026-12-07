@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createInspectorCanvasHost } from "./createInspectorCanvasHost";
 
 describe("createInspectorCanvasHost", (): void => {

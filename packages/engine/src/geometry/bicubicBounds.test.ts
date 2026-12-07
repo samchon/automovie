@@ -1,4 +1,7 @@
-import { AutoMovieEngineCurve } from "@automovie/engine";
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieEngineCurve } from "../index";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieBicubicAtlasTessellation64,
@@ -6,8 +9,6 @@ import type {
   IAutoMovieLocalHermiteStream64,
 } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("bicubic bounds encloses finite Hermite height intervals and diagnoses an exhausted certificate", (): void => {
   function atlas(x: number): IAutoMovieBicubicAtlasTessellation64.IInput {

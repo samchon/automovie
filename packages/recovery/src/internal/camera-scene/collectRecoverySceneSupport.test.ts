@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryLinkedTrack,
   IAutoMovieRecoveryMapLandmark,
   IAutoMovieRecoverySceneCandidate,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { collectRecoverySceneSupport } from "./collectRecoverySceneSupport";
 
 describe("collectRecoverySceneSupport", (): void => {

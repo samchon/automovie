@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMeshQueryBudget,
   IAutoMovieMeshSeparationQuery,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
 import { prepareMeshSeparationQuery } from "./prepareMeshSeparationQuery";
 
 describe("mesh separation snapshots", () => {

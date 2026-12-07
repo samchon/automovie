@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieGait } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { assertUniqueActorGaits } from "./assertUniqueActorGaits";
 
 function gait(name: string): IAutoMovieGait {

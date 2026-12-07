@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieFurnishingRelation, IAutoMovieModel, IAutoMoviePropBox } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 import type { IResolveFurnishingPiecesProps } from "./IResolveFurnishingPiecesProps";

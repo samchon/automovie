@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMovieMeasurePhysicalMotionConstraint as MotionConstraint,
   IAutoMoviePhysicalSegmentState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { prepareMeasurePhysicalMotionConstraint } from "./prepareMeasurePhysicalMotionConstraint";
 import { preparePhysicalMotionAnchorPoint } from "./preparePhysicalMotionAnchorPoint";
 

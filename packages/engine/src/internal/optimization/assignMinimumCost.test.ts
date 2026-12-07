@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { assignMinimumCost } from "./assignMinimumCost";
 
 /** The least total over every injective row-to-column choice, by enumeration. */

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { sameInspectionPoint } from "./sameInspectionPoint";
 
 test("two present points are the same only when every coordinate is equal", () => {

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryMapMetric } from "@automovie/interface";
 
-import { recoveryStereoChart as chart } from "../../../../../test/src/support/recovery/recoveryStereoChart";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
 import { createRecoveryMapMetric } from "./createRecoveryMapMetric";
 
 describe("createRecoveryMapMetric", (): void => {

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieViolationKind,
   IAutoMovieCut,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { cutSequence } from "./cutSequence";
 
 function shot(id: string, duration: number): IAutoMovieShot {

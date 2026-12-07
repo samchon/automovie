@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
@@ -9,9 +12,7 @@ import type {
   IAutoMovieWearableSoftFrame,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { softPanel } from "../../../../test/src/support/engine/softPanel";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { softPanel } from "../internal/test/engine/softPanel";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 

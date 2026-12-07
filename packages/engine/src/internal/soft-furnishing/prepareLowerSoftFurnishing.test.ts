@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftFurnishing,
   IAutoMovieSoftFurnishingFrame,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareLowerSoftFurnishing } from "./prepareLowerSoftFurnishing";
 
 /** Two free particles one metre apart, falling under gravity. */

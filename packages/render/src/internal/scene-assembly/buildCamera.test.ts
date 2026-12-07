@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieCamera } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { buildCamera } from "./buildCamera";
 
 test("builds a perspective camera with the declared lens and pose", () => {

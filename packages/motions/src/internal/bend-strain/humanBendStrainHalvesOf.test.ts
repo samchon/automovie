@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
 
 test("reads flexion, abduction and twist halves in that order", (): void => {

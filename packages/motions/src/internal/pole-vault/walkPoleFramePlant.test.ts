@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareAngle } from "./walk-pole-frame-plant/prepareAngle";
 import { walkPoleFramePlant } from "./walkPoleFramePlant";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 const DEG: number = Math.PI / 180;
 

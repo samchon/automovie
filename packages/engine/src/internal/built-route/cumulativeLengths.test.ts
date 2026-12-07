@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { cumulativeLengths } from "./cumulativeLengths";
 
 test("accumulates spatial leg lengths from zero", () => {

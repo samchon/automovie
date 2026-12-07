@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanPlacedRoot } from "./prepareHumanPlacedRoot";
 
 const root = prepareHumanPlacedRoot({ x: 0.1, y: 0.4, z: 0.2 });

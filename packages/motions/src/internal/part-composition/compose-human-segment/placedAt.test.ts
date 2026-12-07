@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { placedAt } from "./placedAt";
 
 test("placedAt", async (t) => {

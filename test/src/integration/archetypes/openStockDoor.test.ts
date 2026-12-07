@@ -18,10 +18,10 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import assert from "node:assert/strict";
-import { before, describe, test } from "node:test";
+import { beforeAll, describe, test } from "vitest";
 
 import { humanTravelLeafOpenDoor } from "../../../../packages/motions/src/internal/door-traversal/humanTravelLeafOpenDoor";
-import { humanFixtureBody } from "../../support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../internal/motions/humanFixtureBody";
 
 /*
  * The archetypes' stock plate door and the motions door template meet only in
@@ -65,7 +65,7 @@ const PULL: IAutoMovieVector3 = AutoMovieEngineVector3.add(
 );
 
 let body: IAutoMovieMotionHumanBody;
-before(async () => {
+beforeAll(async () => {
   body = await humanFixtureBody("m-average");
 });
 

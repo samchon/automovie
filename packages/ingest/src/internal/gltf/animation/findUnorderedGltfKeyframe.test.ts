@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { findUnorderedGltfKeyframe } from "./findUnorderedGltfKeyframe";
 
 test("returns the earliest order violation for the parser's own diagnostic", () => {

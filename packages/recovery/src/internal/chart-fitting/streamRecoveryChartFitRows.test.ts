@@ -1,6 +1,7 @@
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieRecoveryChartFitRows } from "@automovie/interface";
-import { throwsError } from "../../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { streamRecoveryChartFitRows } from "./streamRecoveryChartFitRows";
 
 test("emits position before physical derivatives and preserves the valid prefix before refusal", (): void => {

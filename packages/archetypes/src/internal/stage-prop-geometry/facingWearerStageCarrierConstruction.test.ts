@@ -1,7 +1,8 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { facingWearerStageCarrierConstruction } from "./facingWearerStageCarrierConstruction";
 
 test("turns the site's +Y toward the wearer at -X with its line along +Z, at the given point", (): void => {

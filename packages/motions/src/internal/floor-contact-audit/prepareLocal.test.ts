@@ -1,8 +1,9 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { prepareLocal } from "./prepareLocal";
 
 const point = { x: 1, y: 0.5, z: 2 };

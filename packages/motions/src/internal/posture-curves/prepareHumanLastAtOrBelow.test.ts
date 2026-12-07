@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 
 test("reads the latest duplicate knot within the admitted prefix", () => {

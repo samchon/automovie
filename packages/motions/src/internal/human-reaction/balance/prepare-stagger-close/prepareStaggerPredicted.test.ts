@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareStaggerPredicted } from "./prepareStaggerPredicted";
 
 test("starts at the given extrapolated centre and runs away from the held pressure as e^(w t)", () => {

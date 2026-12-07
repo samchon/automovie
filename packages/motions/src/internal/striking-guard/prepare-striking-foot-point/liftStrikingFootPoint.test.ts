@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { liftStrikingFootPoint } from "./liftStrikingFootPoint";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 const FLAT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const POINTED: IAutoMovieQuaternion = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };

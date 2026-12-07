@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { sleeveCorners } from "./sleeveCorners";
 
 void test("squares a sleeve of a radius about its face-local centre, counterclockwise", (): void => {

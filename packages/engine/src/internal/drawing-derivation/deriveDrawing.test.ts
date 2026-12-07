@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieDrawing, IAutoMovieDrawingGap } from "@automovie/interface";
 
-import { canonicalDrawingEnvironment } from "../../../../../test/src/support/engine/canonicalDrawingEnvironment";
-import { canonicalDrawingView } from "../../../../../test/src/support/engine/canonicalDrawingView";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { canonicalDrawingEnvironment } from "../test/engine/canonicalDrawingEnvironment";
+import { canonicalDrawingView } from "../test/engine/canonicalDrawingView";
 
 import { deriveDrawing } from "./deriveDrawing";
 

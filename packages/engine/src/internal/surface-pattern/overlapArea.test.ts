@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { overlapArea } from "./overlapArea";
 
 void test("returns the shared area of two convex outlines", (): void => {

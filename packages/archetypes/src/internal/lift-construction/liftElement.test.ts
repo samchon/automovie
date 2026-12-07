@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { liftElement } from "./liftElement";
 
 test("places an unrotated unit-scale element at the given position in its parent", (): void => {

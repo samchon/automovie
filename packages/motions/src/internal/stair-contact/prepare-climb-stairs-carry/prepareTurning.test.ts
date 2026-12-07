@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareTurning } from "./prepareTurning";
 
 test("holds no turn until the last share, then turns on a minimum-jerk share", () => {

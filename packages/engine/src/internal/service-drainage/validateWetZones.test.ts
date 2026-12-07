@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieServiceNetwork, IAutoMovieValidation, IAutoMovieWetZone } from "@automovie/interface";
 
-import { serviceEnvironment } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { withZone } from "../../../../../test/src/support/engine/serviceFixturesInternal/withZone";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { serviceEnvironment } from "../test/engine/serviceFixturesInternal/serviceEnvironment";
+import { serviceNetwork } from "../test/engine/serviceFixturesInternal/serviceNetwork";
+import { withZone } from "../test/engine/serviceFixturesInternal/withZone";
 
 import { validateWetZones } from "./validateWetZones";
 

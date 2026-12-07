@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
 
 import { prepareStrikingHeldDeviation } from "./prepareStrikingHeldDeviation";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 /** A 0.8 m tool along +Z whose tip lies 0.3 m ahead of the wrist. */
 const TOOL: IAutoMovieMotionHumanStrikingHeld.ITool = {

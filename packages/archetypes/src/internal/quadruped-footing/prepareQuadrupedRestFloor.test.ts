@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieGeometry,
   IAutoMovieModelPart,
@@ -8,7 +10,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
 
 const HALF: number = Math.SQRT1_2;

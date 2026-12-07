@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { HumanFootRotation } from "./HumanFootRotation";
 import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 

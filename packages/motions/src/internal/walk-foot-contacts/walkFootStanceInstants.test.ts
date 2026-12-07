@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { WALK_FOOT_STANCE_HEEL_SHARE } from "./WALK_FOOT_STANCE_HEEL_SHARE";
 import { WALK_FOOT_STANCE_RISE } from "./WALK_FOOT_STANCE_RISE";
 import { walkFootStanceInstants } from "./walkFootStanceInstants";

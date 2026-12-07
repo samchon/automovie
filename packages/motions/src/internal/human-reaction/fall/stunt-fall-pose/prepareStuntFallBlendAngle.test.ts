@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareStuntFallBlendAngle } from "./prepareStuntFallBlendAngle";
 
 test("interpolates linearly between fixed ends without wrapping", () => {

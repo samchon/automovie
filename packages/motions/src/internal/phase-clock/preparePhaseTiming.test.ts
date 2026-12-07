@@ -7,10 +7,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { beforeAll, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
@@ -34,7 +34,7 @@ const WHEEL: IAutoMovieMotionEntityReader = {
 };
 
 let context: IAutoMovieMotionHumanActionContext;
-before(async (): Promise<void> => {
+beforeAll(async (): Promise<void> => {
   context = {
     ...motionActionContext(await humanFixtureBody("m-average"), {}),
     entity: (): IAutoMovieMotionEntityReader => WHEEL,

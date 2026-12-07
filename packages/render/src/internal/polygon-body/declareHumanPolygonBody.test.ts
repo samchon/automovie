@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment } from "@automovie/interface";
 import * as THREE from "three";
 
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { declareHumanPolygonBody } from "./declareHumanPolygonBody";
 
 function segment(bone: string): IAutoMoviePhysicalSegment {

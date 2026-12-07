@@ -1,6 +1,7 @@
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { recoveryStereoChart as chart } from "../../../../../test/src/support/recovery/recoveryStereoChart";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { recoveryStereoChart as chart } from "../test/recovery/recoveryStereoChart";
 import { calibrateRecoveryEpipolarMatrix } from "./calibrateRecoveryEpipolarMatrix";
 
 describe("calibrateRecoveryEpipolarMatrix", (): void => {

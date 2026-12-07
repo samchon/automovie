@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieClip } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineMotionClip as MotionClip } from "../index";
 
 describe("AutoMovieEngineMotionClip.extractRoot", () => {

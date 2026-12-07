@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftPhaseSource, IAutoMovieViewConic } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { NUMBER } from "../../conic/engineConicFieldJet/NUMBER";
 import { curvatures } from "../../conic/engineConicPreparation/curvatures";
 import { create } from "../../conic/engineViewConic/create";

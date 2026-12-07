@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieInspectionGrid,
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
 import { AutoMovieRenderInspectionRequest } from "@automovie/render";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
 import { changesObservedScene } from "./changesObservedScene";
 
 describe("changesObservedScene", (): void => {

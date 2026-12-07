@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieActionCall,
   IAutoMovieEnginePerformShotGateContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gatePerformShotActions } from "./gatePerformShotActions";
 
 // A staged world of one node, "ada", and two cameras. Only frame actions are

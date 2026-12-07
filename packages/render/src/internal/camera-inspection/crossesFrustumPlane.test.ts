@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { Box3, Plane, Vector3 } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
 
 test("classifies the outside corner for either plane orientation", () => {

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieServicePenetration } from "@automovie/interface";
 
-import { serviceEnvironment } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { sleeve } from "../../../../../test/src/support/engine/serviceFixturesInternal/sleeve";
+import { serviceEnvironment } from "../test/engine/serviceFixturesInternal/serviceEnvironment";
+import { sleeve } from "../test/engine/serviceFixturesInternal/sleeve";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { appendServiceSleeveOnFace } from "./appendServiceSleeveOnFace";
 

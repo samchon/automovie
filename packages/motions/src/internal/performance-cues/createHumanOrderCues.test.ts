@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createHumanOrderCues } from "./createHumanOrderCues";
 
 test("cues each word of execution and its preparatory word before it, in time order", () => {

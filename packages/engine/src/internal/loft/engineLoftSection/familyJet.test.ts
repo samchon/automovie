@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionLegacy } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { jet as legacyJet } from "../engineLoftSectionLegacy/jet";
 import { jet as nativeJet } from "../engineLoftSectionNative/jet";
 import type { Family } from "./Family";

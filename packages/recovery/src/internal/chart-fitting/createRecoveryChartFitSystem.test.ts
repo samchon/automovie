@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieRecoveryChartFit,
   IAutoMovieRecoveryChartFitPrepare,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { createRecoveryChartFitSystem } from "./createRecoveryChartFitSystem";
 
 const input: IAutoMovieRecoveryChartFit.IInput = {

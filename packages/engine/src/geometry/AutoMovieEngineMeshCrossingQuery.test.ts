@@ -1,12 +1,9 @@
-import { AutoMovieEngineMeshCrossingQuery } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { throwsError } from "@automovie/config";
+import { AutoMovieEngineMeshCrossingQuery } from "../index";
 import type { IAutoMovieMesh, IAutoMovieMeshCrossing } from "@automovie/interface";
 
-import { throwsError } from "../../../../test/src/support/throwsError";
-import {
-  assert,
-  describe,
-  test,
-} from "../../../../test/src/support/unit.ts";
 
 describe("AutoMovieEngineMeshCrossingQuery", () => {
   test("distinguishes true crossings, coplanar overlap and shared edges or points", (): void => {

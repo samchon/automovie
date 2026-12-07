@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { humanRangeConstraintOf } from "./humanRangeConstraintOf";
 
 const OWN: IAutoMovieJointConstraint = {

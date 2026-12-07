@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { it } from "vitest";
 import type {
   IAutoMoviePhysicalShapeHull,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, it } from "../../../../../../test/src/support/unit";
 import { readPhysicalShapeHull } from "./readPhysicalShapeHull";
 
 it("keeps authored hull data by identity and builds unprepared point sets", () => {

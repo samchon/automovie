@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { outside } from "./outside";
 
 test("names the refused phase and the quarter", (): void => {

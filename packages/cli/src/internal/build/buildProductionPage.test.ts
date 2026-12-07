@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import * as path from "node:path";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
 import { planPageBuildOptions } from "../page/planPageBuildOptions";
 import { planPageResolveOptions } from "../page/planPageResolveOptions";

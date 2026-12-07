@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { patternPolygonArea } from "./patternPolygonArea";
 
 void test("returns the unsigned shoelace area in either winding", (): void => {

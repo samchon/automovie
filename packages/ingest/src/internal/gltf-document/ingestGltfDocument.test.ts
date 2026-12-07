@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieClip, IAutoMovieIngestResult, IAutoMovieNode, IAutoMovieTrack } from "@automovie/interface";
 import {
   Document,
@@ -11,7 +13,6 @@ import {
   type Skin,
 } from "@gltf-transform/core";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { ingestGltfDocument } from "./ingestGltfDocument";
 
 describe("ingestGltfDocument", (): void => {

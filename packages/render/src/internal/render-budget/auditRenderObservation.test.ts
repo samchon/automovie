@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieRenderMetric,
   IAutoMovieRenderFinding,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieRenderReport,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { auditRenderObservation } from "./auditRenderObservation";
 
 const OBSERVABLE: readonly AutoMovieRenderMetric[] = [

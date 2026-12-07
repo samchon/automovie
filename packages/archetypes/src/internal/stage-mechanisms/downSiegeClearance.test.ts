@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { downSiegeClearance } from "./downSiegeClearance";
 
 test("steps a nonzero value one binary64 place down and keeps zero a positive zero", (): void => {

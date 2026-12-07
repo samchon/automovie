@@ -1,6 +1,7 @@
-import { AutoMovieRenderMedia } from "@automovie/render";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { AutoMovieRenderMedia } from "../../index";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { framePattern } from "./framePattern";
 
 test("uses the same width and extension as the numbered frame names", () => {

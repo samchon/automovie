@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareSwungAt } from "./prepareSwungAt";
 
 const step = { start: 1, land: 1.5 } as Parameters<typeof prepareSwungAt>[2];

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineGeometry, AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
@@ -6,7 +8,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import { fracture } from "./fracture";

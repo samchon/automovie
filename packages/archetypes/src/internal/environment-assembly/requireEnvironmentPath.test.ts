@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { requireEnvironmentPath } from "./requireEnvironmentPath";
 
 test("admits nonblank untrimmed segments", (): void => {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { transformInverseCurveParentPoint } from "./transformInverseCurveParentPoint";
 
 const frames = new Map<string, IAutoMovieCurveHierarchyFrame64>([

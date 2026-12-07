@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieRenderFilmIndirectStage,
   AutoMovieRenderFilmResponseStage,
 } from "@automovie/render";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
 import type { IInspectorBeauty } from "./IInspectorBeauty";
 import { createInspectorBeauty } from "./createInspectorBeauty";
 import { disposeInspectorBeauty } from "./disposeInspectorBeauty";

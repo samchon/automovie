@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { frameQuadrupedFootingPlane } from "./frameQuadrupedFootingPlane";
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {

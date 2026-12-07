@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ITree } from "./ITree";
 import { face } from "./face";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 const TREE: ITree = {
   subject: "oak",

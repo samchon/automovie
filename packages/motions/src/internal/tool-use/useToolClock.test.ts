@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { TOOL_PERIODS } from "./TOOL_PERIODS";
 import { TOOL_STROKE_SPEED } from "./TOOL_STROKE_SPEED";
 import { useToolClock } from "./useToolClock";

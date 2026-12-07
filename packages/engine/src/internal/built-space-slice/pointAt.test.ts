@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { pointAt } from "./pointAt";
 
 test("walks the line's unit direction and lifts to the cut height", () => {

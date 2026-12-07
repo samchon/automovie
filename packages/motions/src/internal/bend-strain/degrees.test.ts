@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { degrees } from "./degrees";
 
 test("reads rest as no angle and a quarter turn as ninety degrees at any length", (): void => {

@@ -16,7 +16,7 @@
     "build": "pnpm --filter=./packages/** -r build",
     "test": "pnpm --filter @automovie/test start",
     "test:esbuild": "pnpm --filter @automovie/test esbuild",
-    "test:unit": "pnpm --filter @automovie/test unit",
+    "test:unit": "pnpm --filter=./config --filter=./packages/** --filter=./gallery --filter=./test -r test",
     "test:coverage": "pnpm --filter @automovie/test coverage",
     "test:types:watch": "pnpm --filter @automovie/test exec ttsc --watch > type.watch.log 2>&1",
     "format": "pnpm --filter=./config --filter=./packages/** --filter=./gallery --filter=./test -r exec ttsc format",

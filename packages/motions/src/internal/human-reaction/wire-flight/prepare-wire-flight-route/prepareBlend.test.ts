@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareBlend } from "./prepareBlend";
 
 test("reads the first point at its knot, the second at its own and the midpoint between", () => {

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -7,8 +9,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { motionHumanBody } from "../test/human/motionHumanBody";
 import { preparePlacePreparedBone } from "./preparePlacePreparedBone";
 import { preparePlacePreparedBones } from "./preparePlacePreparedBones";
 

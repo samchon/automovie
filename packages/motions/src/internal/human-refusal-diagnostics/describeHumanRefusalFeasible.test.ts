@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanRefusal } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { describeHumanRefusalFeasible } from "./describeHumanRefusalFeasible";
 
 test("describeHumanRefusalFeasible spells each range shape and its excluded ends", () => {

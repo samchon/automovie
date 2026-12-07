@@ -1,12 +1,13 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { indexHumanPerformanceView } from "../test/motions/indexHumanPerformanceView";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { createHumanLayerInstants } from "./createHumanLayerInstants";

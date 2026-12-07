@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { radial } from "./radial";
 
 test("removes the component along the line, leaving the perpendicular part", () => {

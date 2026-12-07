@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { create as outline } from "../../curve/engineViewOutline/create";
 import { extend } from "../engineLoftSectionLegacy/extend";
 import { phase as legacyPhase } from "../engineLoftSectionLegacy/phase";

@@ -1,6 +1,7 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { bowlVesselConstruction } from "./bowlVesselConstruction";
 
 test("draws one read bowl whole: its diameter, height and weight", (): void => {

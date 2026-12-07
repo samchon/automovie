@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { isFormationCycleMaterial } from "./isFormationCycleMaterial";
 

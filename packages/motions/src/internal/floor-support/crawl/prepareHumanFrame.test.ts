@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanFrame, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 
 function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {

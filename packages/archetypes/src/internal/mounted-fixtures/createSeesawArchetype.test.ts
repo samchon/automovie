@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createSeesawArchetype } from "./createSeesawArchetype";
 
 test("raises the post to the drawn pivot and spans the ground contact over the drawn length", (): void => {

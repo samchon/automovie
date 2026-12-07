@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { archetypeTrajectoryPlan } from "../../../../../test/src/support/archetypes/archetypeTrajectoryPlan";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeTrajectoryPlan } from "../test/archetypes/archetypeTrajectoryPlan";
 import type { IEquineObstacleSample } from "./IEquineObstacleSample";
 import { shortfallEquineObstacle } from "./shortfallEquineObstacle";
 

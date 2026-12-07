@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readArchetypeMoment } from "./readArchetypeMoment";
 
 test("reads a physical model's moment about an offset axis by the parallel-axis theorem", (): void => {

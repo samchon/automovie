@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { rate } from "./rate";
 
 test("is the world rotation vector of the turn over the span", () => {

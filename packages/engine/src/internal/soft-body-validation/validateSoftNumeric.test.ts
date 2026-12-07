@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieViolationAppendSink } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { validateSoftNumeric } from "./validateSoftNumeric";
 
 function sink(): { out: IAutoMovieViolationAppendSink; pushed: unknown[][] } {

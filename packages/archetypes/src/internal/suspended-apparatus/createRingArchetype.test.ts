@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createRingArchetype } from "./createRingArchetype";
 
 /** The AIBA technical guide, metres: a 6.10 m square inside the ropes, the canvas 1 m up, an 85 cm apron, four 4 cm ropes at 40, 70, 100 and 130 cm. */

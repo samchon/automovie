@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { STAND_ELBOW } from "../../jump/STAND_ELBOW";
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareHanging } from "./prepareHanging";
 
 test("hangs both arms at the asked abduction with the standing elbow, over each side's other joints", () => {

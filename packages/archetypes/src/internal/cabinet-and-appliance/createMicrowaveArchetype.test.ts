@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createMicrowaveArchetype } from "./createMicrowaveArchetype";
 
 test("keeps the door shut, as no source states its opening", (): void => {

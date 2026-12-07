@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { renovationLineage } from "../../../../../test/src/support/engine/renovationLineage";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { renovationLineage } from "../test/engine/renovationLineage";
 
 import { compareDesignVariants } from "./compareDesignVariants";
 

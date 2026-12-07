@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { axialPartHeight } from "./axialPartHeight";
 
 const part = (attachedBone: IAutoMovieModelPart["attachedBone"], transform: IAutoMovieTransform | null): IAutoMovieModelPart =>

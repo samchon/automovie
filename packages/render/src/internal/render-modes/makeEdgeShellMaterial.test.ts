@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { makeEdgeShellMaterial } from "./makeEdgeShellMaterial";
 
 test("makes a clipped white back-face shell pushed out along the normal by the edge width", () => {

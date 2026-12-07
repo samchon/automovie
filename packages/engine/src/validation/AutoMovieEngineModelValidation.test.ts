@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMaterial } from "@automovie/interface";
 
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { AutoMovieEngineModelValidation } from "../index";
 
 describe("AutoMovieEngineModelValidation", (): void => {

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieConvexSpaceCell, IAutoMovieRegionTriangulation, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { buildingFrame } from "./buildingFrame";
 import { buildingPrismCells } from "./buildingPrismCells";
 

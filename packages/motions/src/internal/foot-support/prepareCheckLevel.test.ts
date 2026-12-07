@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
+import { captureRefusal } from "../test/motions/captureRefusal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCheckLevel } from "./prepareCheckLevel";
 

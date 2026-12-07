@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareMorphedPositions } from "./prepareMorphedPositions";
 
 // One vertex with two morph targets: +x and +y deltas.

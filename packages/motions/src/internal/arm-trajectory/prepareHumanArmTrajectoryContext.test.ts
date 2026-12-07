@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanArmClearance,
@@ -9,8 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareDecodeHumanArm } from "../arm-placement/prepareDecodeHumanArm";
 import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
 import type { IContext } from "./human-arm-trajectory-model/IContext";

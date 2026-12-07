@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { boxLiftShaftParts } from "./boxLiftShaftParts";
 
 test("makes an unrotated unit-scale box of the given sides centred at the given point", (): void => {

@@ -1,11 +1,12 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieSequenceEntry,
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { assert, test } from "../../../../test/src/support/unit";
+import { hasViolation } from "../internal/test/archetypes/hasViolation";
 import { AutoMovieEngineEditorial } from "../index";
 
 test("assembles playable shot sequences and rejects invalid entries", (): void => {

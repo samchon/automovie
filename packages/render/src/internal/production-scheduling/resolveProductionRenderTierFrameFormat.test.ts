@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieProductionDesign } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resolveProductionRenderTierFrameFormat } from "./resolveProductionRenderTierFrameFormat";
 
 const SOURCE: IAutoMovieProductionDesign["frameFormat"] = {

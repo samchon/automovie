@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { prepareLoad } from "./prepareLoad";
 

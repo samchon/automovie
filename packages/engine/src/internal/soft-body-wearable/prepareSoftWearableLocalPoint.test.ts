@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareSoftWearableLocalPoint } from "./prepareSoftWearableLocalPoint";
 
 test("rotates the local offset and translates it to the placement", () => {

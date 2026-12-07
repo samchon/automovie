@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 import { prepareStill } from "./prepareStill";
 
-import { standingPerformanceState } from "../../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../../test/motions/standingPerformanceState";
 
 test("holds a keyed person still only before their first segment's entry", async () => {
   // Two one-second stands over [0, 2], each keying the pose it holds.

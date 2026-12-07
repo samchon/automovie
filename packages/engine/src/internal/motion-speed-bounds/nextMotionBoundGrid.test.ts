@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { nextMotionBoundGrid } from "./nextMotionBoundGrid";
 
 describe("nextMotionBoundGrid", () => {

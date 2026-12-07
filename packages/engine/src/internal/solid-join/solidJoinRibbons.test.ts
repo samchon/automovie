@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidIntersection, IAutoMovieSolidJoin, IAutoMovieSolidRail, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidJoinRibbons } from "./solidJoinRibbons";
 
 /* Host: the plane z = 0 charted by (x / 2, y), facing down. Part: the plane x = 0 charted by (z / 3, y). */

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieWorldSurface } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { prepareSurfaceGround } from "./prepareSurfaceGround";
 import { prepareSurfaceGroundSample } from "./prepareSurfaceGroundSample";

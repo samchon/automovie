@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit.ts";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { firstInspectorSecond } from "./firstInspectorSecond";
 
 test("selects the first explicit second or the start of even sampling", (): void => {

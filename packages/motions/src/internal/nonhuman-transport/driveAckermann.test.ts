@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionGround,
@@ -6,8 +8,7 @@ import type {
   IAutoMovieMotionVehicleDrive,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { vehicleEntities } from "../../../../../test/src/support/motions/vehicleEntities";
+import { vehicleEntities } from "../test/motions/vehicleEntities";
 
 import { driveAckermann } from "./driveAckermann";
 import type { IVehicleRide } from "./vehicleRide";

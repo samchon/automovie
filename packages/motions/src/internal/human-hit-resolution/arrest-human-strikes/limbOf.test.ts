@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { limbOf } from "./limbOf";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("assigns arm, hand and finger bones to their arm, and leg bones to their leg", () => {
   assert.equal(limbOf("leftUpperArm"), "leftArm");

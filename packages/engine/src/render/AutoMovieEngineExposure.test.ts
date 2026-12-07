@@ -1,3 +1,6 @@
+import { nclose, throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCheckExposureContinuity,
   IAutoMovieColor,
@@ -7,11 +10,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import {
-  throwsError,
-} from "../../../../test/src/support/throwsError";
-import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieEngineExposure, AutoMovieEngineQuaternion } from "../index";
 
 describe("AutoMovieEngineExposure", (): void => {

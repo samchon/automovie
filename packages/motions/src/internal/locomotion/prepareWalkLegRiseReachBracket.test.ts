@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { WALK_LEG_RISE_REACHED } from "./WALK_LEG_RISE_REACHED";
 import { prepareWalkLegRiseReachBracket } from "./prepareWalkLegRiseReachBracket";
 

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { graspUseRegion } from "./graspUseRegion";
 
 test("names the presented region, none for a place ahead of the body", () => {

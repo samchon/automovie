@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanFreedomChoice } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { humanFreedomChoiceChosen } from "./humanFreedomChoiceChosen";
 
 const BOUNDED: IAutoMovieMotionHumanFreedomChoice.IFreedom = { kind: "bounded", step: 1, least: -20, greatest: 20 };

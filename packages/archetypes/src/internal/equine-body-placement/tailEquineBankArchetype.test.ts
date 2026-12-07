@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { tailEquineBankArchetype } from "./tailEquineBankArchetype";
 
 /** A capsule bar of the given length, centred at (0, 1, -1) and tilted 30 degrees from vertical toward -z. */

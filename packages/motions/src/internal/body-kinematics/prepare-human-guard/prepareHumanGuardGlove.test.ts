@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanGuardGlove } from "./prepareHumanGuardGlove";
 
 test("sets the wrist back from the glove point toward the elbow by the socket's reach, bending at the elbow", () => {

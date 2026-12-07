@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieConstraintViolation,
@@ -8,9 +10,8 @@ import type {
   IAutoMovieValidatePropPlacementGeometry,
 } from "@automovie/interface";
 
-import { createModel } from "../../../../../test/src/support/engine/createModel";
-import { propEnvironment } from "../../../../../test/src/support/engine/propEnvironment";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { createModel } from "../test/engine/createModel";
+import { propEnvironment } from "../test/engine/propEnvironment";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IStagedProp } from "./IStagedProp";
 import { boxContains } from "./boxContains";

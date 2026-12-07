@@ -1,12 +1,13 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieSoftAerodynamics,
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { softPanel } from "../../../../test/src/support/engine/softPanel";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { softPanel } from "../internal/test/engine/softPanel";
 import { AutoMovieEngineSoftBody } from "./AutoMovieEngineSoftBody";
 
 // A weightless, unconstrained 1 m square of two triangles at y = 2.

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { sortedBy } from "./sortedBy";
 
 void test("sorts a copy by UTF-16 code units, not locale", (): void => {

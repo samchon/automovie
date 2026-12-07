@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { displacementReach } from "./displacementReach";
 
 test("reaches the larger of the bias and the scaled top of the map", () => {

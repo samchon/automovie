@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -13,7 +15,6 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import {
   prepareStandPosture,
@@ -23,7 +24,7 @@ import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareRefitHumanPosture } from "./prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 /*
  * A leg goal that carries its planned seed keeps the ball of the foot on its

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
-import { nclose } from "../../../../../../../test/src/support/numeric/nclose";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareAlong } from "./prepareAlong";
 
 test("projects a floor point onto the unit direction at the angle from +X toward +Z", () => {

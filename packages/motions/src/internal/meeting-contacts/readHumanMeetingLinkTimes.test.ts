@@ -1,5 +1,6 @@
-import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { preparedMotion } from "../test/motions/preparedMotion";
 
 import { readHumanMeetingLinkTimes } from "./readHumanMeetingLinkTimes";
 

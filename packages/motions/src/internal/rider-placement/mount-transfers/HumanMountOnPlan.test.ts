@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
 import type {
   IAutoMovieMotionHumanBody,
@@ -6,8 +8,7 @@ import type {
   IAutoMovieMotionHumanSeated,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";

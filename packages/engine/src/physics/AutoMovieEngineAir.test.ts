@@ -1,8 +1,8 @@
+import { nclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieProjectile, IAutoMovieProjectileState, IAutoMovieVector3 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
-import { assert, describe, it } from "../../../../test/src/support/unit";
 import { AutoMovieEngineSequence, AutoMovieEnginePhysicalProjectile } from "../index";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";

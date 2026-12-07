@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../../test/motions/standingPerformanceState";
 import { carried } from "./carried";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };

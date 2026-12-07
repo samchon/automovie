@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieContourLoft64, IAutoMoviePlanContourSlabs64Props } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { admitContourIntervals64 } from "./admitContourIntervals64";
 
 type Interval = IAutoMovieContourLoft64.IInterval;

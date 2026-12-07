@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { makeUprightContactFrameRigidContactFrames } from "./makeUprightContactFrameRigidContactFrames";
 
 test("stands an unrotated frame at the point with copies of its inputs", (): void => {

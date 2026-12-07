@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { declareHumanPolygonFace } from "./declareHumanPolygonFace";
 
 function face(): [THREE.Group, THREE.Object3D[]] {

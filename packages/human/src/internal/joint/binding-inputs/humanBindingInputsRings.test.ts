@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyCalibration, IAutoMovieHumanChainRings, IAutoMovieHumanLimbFrame, IAutoMovieLoftChain } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanLimbFrameLayers } from "../../kinematics/limb-frame/humanLimbFrameLayers";
 import { humanBindingInputsRings } from "./humanBindingInputsRings";
 

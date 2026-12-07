@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { normalizeSnowGlide } from "./normalizeSnowGlide";
 
 const BASE: IAutoMovieMotionHumanSurface.ISnowGlideBase = {

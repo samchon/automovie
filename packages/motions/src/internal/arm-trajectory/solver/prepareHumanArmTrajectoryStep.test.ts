@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IHolds } from "../clearance/human-arm-seed/IHolds";
 import { HUMAN_ARM_CHART_SCALE } from "../kinematics/HUMAN_ARM_CHART_SCALE";
 import { prepareHumanArmTrajectoryStep } from "./prepareHumanArmTrajectoryStep";

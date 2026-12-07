@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { drawingPolygonArea } from "./drawingPolygonArea";
 
 void test("measures the unsigned area of either winding", (): void => {

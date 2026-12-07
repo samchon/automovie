@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieRecoveryOrderedLineage,
   IAutoMovieRecoverySectionsInput,
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { observeRecoverySections } from "../mesh-observations/observeRecoverySections";
 import { observeRecoveryOrderedCuts } from "./observeRecoveryOrderedCuts";
 

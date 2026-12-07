@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { addRasterSheetFrame } from "./addRasterSheetFrame";
 import { createRasterSheet } from "./createRasterSheet";
 import { finishRasterSheet } from "./finishRasterSheet";

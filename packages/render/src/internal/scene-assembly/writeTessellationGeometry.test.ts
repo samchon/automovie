@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { writeTessellationGeometry } from "./writeTessellationGeometry";
 
 test("writes positions, normals and indices into the given geometry", () => {

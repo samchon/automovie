@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieInstanceSlot } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { instanceMatrix } from "./instanceMatrix";
 
 const slot: IAutoMovieInstanceSlot = {

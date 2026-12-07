@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionJointTiming } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { beforeAll, test } from "vitest";
 
-import { indexHumanPerformanceView } from "../../../../../../test/src/support/motions/indexHumanPerformanceView";
-import { standingPerformanceState } from "../../../../../../test/src/support/motions/standingPerformanceState";
+import { indexHumanPerformanceView } from "../../test/motions/indexHumanPerformanceView";
+import { standingPerformanceState } from "../../test/motions/standingPerformanceState";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { reader } from "./reader";
@@ -18,7 +18,7 @@ const AGREED: IAutoMovieMotionJointTiming = {
 };
 
 let self: IHumanPerformanceState;
-before(async (): Promise<void> => {
+beforeAll(async (): Promise<void> => {
   const { state } = await standingPerformanceState();
   self = indexHumanPerformanceView({
     ...state,

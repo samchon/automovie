@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-import { createRecoverySceneInput } from "../../../../../test/src/support/recovery/createRecoverySceneInput";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecoverySceneInput } from "../test/recovery/createRecoverySceneInput";
 import { solveRecoveryMapJointStep } from "./solveRecoveryMapJointStep";
 
 describe("solveRecoveryMapJointStep", (): void => {

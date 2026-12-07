@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit.ts";
 import { readsInspectorPlacedScene } from "./readsInspectorPlacedScene";
 
 test("needs placed scene state when a before-draw or inspection port uses it", (): void => {

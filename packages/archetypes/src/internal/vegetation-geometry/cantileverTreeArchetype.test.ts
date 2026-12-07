@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { cantileverTreeArchetype } from "./cantileverTreeArchetype";
 
 test("bears the load whose root bending stress 32 F x / (π d³) equals the modulus of rupture", (): void => {

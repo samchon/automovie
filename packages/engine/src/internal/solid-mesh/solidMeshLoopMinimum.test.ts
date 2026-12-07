@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshLoopMinimum } from "./solidMeshLoopMinimum";
 
 const square: { chart: [number, number][] } = { chart: [[0, 0], [1, 0], [1, 1], [0, 1]] };

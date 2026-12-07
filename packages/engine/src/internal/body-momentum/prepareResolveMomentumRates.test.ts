@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieBodyMomentum, IAutoMovieQuaternion, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineKinematicsTypes } from "../../kinematics/AutoMovieEngineKinematicsTypes";
 import { prepareResolveMomentumPose } from "./prepareResolveMomentumPose";
 import { prepareResolveMomentumRates } from "./prepareResolveMomentumRates";

@@ -1,7 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import {
   AutoMovieEngineViewOutline,
   AutoMovieEngineViewOutlineRead,
-} from "@automovie/engine";
+} from "../index";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieConstructionOutlineRange,
@@ -10,7 +12,6 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("view outline tolerance owns tolerance boundaries for outline reads and rejects a nonfinite chart", (): void => {
   type Created = IAutoMovieViewOutline.IResult;

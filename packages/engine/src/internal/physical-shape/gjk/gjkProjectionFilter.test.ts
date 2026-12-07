@@ -1,3 +1,6 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMoviePhysicalShapeHull,
   IAutoMoviePhysicalShapeSphere,
@@ -5,8 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
 import { preparePhysicalShapeGjk } from "./preparePhysicalShapeGjk";
 import { preparePhysicalShapeGjkPair } from "./preparePhysicalShapeGjkPair";

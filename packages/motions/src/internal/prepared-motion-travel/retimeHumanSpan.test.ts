@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IHumanRetiming } from "../action-admission/IHumanRetiming";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { retimeHumanSpan } from "./retimeHumanSpan";
 

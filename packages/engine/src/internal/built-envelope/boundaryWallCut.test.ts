@@ -1,8 +1,9 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBoundaryWallCut, IAutoMovieBuiltEnvironment } from "@automovie/interface";
 
-import { canonicalRectangularBuilding } from "../../../../../test/src/support/engine/canonicalRectangularBuilding";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { canonicalRectangularBuilding } from "../test/engine/canonicalRectangularBuilding";
 
 import { boundaryWallCut } from "./boundaryWallCut";
 

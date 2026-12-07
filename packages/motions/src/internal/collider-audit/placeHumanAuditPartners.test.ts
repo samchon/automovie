@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
@@ -5,9 +7,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { auditStanceMotion } from "../../../../../test/src/support/motions/auditStanceMotion";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { auditStanceMotion } from "../test/motions/auditStanceMotion";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import type { IEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";

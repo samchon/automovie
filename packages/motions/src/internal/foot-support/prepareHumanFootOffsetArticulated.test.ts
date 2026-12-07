@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanFootOffsetArticulated } from "./prepareHumanFootOffsetArticulated";
 
 const joint = { x: 0.01, y: 0.02, z: 0.15 };

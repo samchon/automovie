@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieDialogueMouths,
   IAutoMovieDialogueMouthTrack,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { createDrawPlacement } from "./createDrawPlacement";
 import type { IDrawPlacement } from "./IDrawPlacement";

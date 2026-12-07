@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareArticulationInputs } from "./prepareArticulationInputs";
 
 const affordance = (value: object): IAutoMovieAffordance => value as IAutoMovieAffordance;

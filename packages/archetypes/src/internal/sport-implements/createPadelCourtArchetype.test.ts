@@ -1,5 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createPadelCourtArchetype } from "./createPadelCourtArchetype";
 
 /** The International Padel Federation's court, metres: 20 by 10, the net 0.88 at its centre, walls 3 high and the side step 2 high. */

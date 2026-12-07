@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointPose, IAutoMoviePose } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareSeedChainTwist } from "./prepareSeedChainTwist";
 
 function pose(joints: IAutoMovieJointPose[]): IAutoMoviePose {

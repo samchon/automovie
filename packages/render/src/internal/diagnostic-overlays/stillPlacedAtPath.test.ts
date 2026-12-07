@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { stillPlacedAtPath } from "./stillPlacedAtPath";
 
 test("an object in the scene is still placed when its path is unchanged", () => {

@@ -1,11 +1,12 @@
-import { AutoMovieEngineGeometry as Geometry } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineGeometry as Geometry } from "../index";
 import type {
   IAutoMovieFitSubdivisionDomain,
   IAutoMovieFitSubdivisionRegions,
   IAutoMovieSubdivisionCage,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 
 describe("subdivision cage and topology admission", () => {
   test("assigns corner owners and UVs without borrowing authored buffers", () => {

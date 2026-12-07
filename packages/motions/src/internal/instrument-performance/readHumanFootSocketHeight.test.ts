@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readHumanFootSocketHeight } from "./readHumanFootSocketHeight";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 test("adds the socket's rotated height to the ankle's", () => {
   const point = { x: 0, y: -0.08, z: 0.1 };

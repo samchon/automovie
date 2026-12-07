@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { writeUint32BigEndian } from "./writeUint32BigEndian";
 
 void test("writes the most significant byte first at the offset", () => {

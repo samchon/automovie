@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { releasePhysicalTrackingTarget } from "./releasePhysicalTrackingTarget";
 
 describe("releasePhysicalTrackingTarget", () => {

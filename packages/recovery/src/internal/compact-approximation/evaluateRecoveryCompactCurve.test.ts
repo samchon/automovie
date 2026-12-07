@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRegisteredPlanarCurvePiece } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { evaluateRecoveryCompactCurve } from "./evaluateRecoveryCompactCurve";
 
 describe("evaluateRecoveryCompactCurve", (): void => {

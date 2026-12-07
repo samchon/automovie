@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { flattenRigidParts } from "./flattenRigidParts";
 
 test("merges world-rest clones with part indices, filled colour and relief, and retires them", () => {

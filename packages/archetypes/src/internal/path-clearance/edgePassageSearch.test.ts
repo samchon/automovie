@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { edgePassageSearch } from "./edgePassageSearch";
 
 test("closes on the refused edge from its refused side in forty halvings", (): void => {

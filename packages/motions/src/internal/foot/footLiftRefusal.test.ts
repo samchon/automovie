@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { footLiftRefusal } from "./footLiftRefusal";
 
 test("refuses a heel lift as reach on the lift axis, with the feasible range only when known", () => {

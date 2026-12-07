@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { parseScenarioSelection } from "./parseScenarioSelection";
-import { assert, test } from "./support/unit";
 
 void test("accumulates separately authored option groups without changing the argv", () => {
   const argv = [

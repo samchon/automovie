@@ -1,10 +1,11 @@
+import { qclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { placeHumanHeldProp } from "./placeHumanHeldProp";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

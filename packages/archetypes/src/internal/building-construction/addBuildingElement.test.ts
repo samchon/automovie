@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { addBuildingElement } from "./addBuildingElement";
 import { BUILDING_ROOT } from "./BUILDING_ROOT";
 import { buildingFrame } from "./buildingFrame";

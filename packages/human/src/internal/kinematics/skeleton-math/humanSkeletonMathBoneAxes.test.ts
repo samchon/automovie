@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanJointCentres, IAutoMovieHumanSkeletonMath } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanSkeletonMathBoneAxes } from "./humanSkeletonMathBoneAxes";
 
 const near = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): boolean =>

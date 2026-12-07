@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { humanChannelBit } from "./humanChannelBit";
 
 test("gives each channel the bit of its place, root first and the right arm last", () => {

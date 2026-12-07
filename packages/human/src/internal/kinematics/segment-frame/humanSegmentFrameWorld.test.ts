@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieMatrix3Tuple, IAutoMovieHumanSegmentFrame, IAutoMovieHumanSegmentJoint } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanSegmentFrameWorld } from "./humanSegmentFrameWorld";
 
 const IDENTITY: AutoMovieMatrix3Tuple = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];

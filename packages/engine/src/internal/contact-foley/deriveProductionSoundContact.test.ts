@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCompiledShotSource,
   IAutoMovieInteractionEvent,
@@ -8,9 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { contactFoleyFixture } from "../../../../../test/src/support/engine/contactFoleyFixture";
-import { productionSoundCompiled } from "../../../../../test/src/support/engine/productionSoundCompiled";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { contactFoleyFixture } from "../test/engine/contactFoleyFixture";
+import { productionSoundCompiled } from "../test/engine/productionSoundCompiled";
 import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
 import { deriveProductionSoundContact } from "./deriveProductionSoundContact";

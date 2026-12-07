@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { Group } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { isObjectVisibleInHierarchy } from "./isObjectVisibleInHierarchy";
 
 test("honors both a hidden ancestor and the object's own visible flag", () => {

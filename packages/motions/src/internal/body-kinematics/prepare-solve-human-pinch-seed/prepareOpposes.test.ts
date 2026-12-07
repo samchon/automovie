@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { HUMAN_PINCH_CONTACT } from "../../hand-kinematics/HUMAN_PINCH_CONTACT";
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareOpposes } from "./prepareOpposes";
 
 const pads = (thumb: { x: number; y: number; z: number }, index: { x: number; y: number; z: number }) =>

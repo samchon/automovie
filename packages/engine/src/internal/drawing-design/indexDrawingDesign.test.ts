@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuiltEnvironment, IAutoMovieDrawingDesignIndex, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
 
-import { canonicalDrawingEnvironment } from "../../../../../test/src/support/engine/canonicalDrawingEnvironment";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { canonicalDrawingEnvironment } from "../test/engine/canonicalDrawingEnvironment";
 
 import { indexDrawingDesign } from "./indexDrawingDesign";
 

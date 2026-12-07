@@ -1,8 +1,9 @@
+import { vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuiltEnvironment, IAutoMovieOpeningPanelPlacement } from "@automovie/interface";
 
-import { builtOpeningTestPartition } from "../../../../../test/src/support/engine/builtOpeningTestPartition";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { builtOpeningTestPartition } from "../test/engine/builtOpeningTestPartition";
 
 import { openingPanelPlacements } from "./openingPanelPlacements";
 

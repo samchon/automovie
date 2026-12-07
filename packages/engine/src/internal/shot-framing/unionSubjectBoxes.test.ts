@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { unionSubjectBoxes } from "./unionSubjectBoxes";
 
 const ONLY: IAutoMovieSubjectBox = { min: { x: -1, y: 0, z: 2 }, max: { x: 1, y: 3, z: 4 } };

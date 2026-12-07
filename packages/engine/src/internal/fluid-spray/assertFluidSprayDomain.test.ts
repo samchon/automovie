@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { assertFluidSprayDomain } from "./assertFluidSprayDomain";
 
 test("admits a state of the same domain", () => {

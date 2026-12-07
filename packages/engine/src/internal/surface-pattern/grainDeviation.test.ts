@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { grainDeviation } from "./grainDeviation";
 
 void test("measures the smaller turn between two 180-periodic grains", (): void => {

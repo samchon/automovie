@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { compareDrawingPoints } from "./compareDrawingPoints";
 
 void test("orders page points by x, then by y", (): void => {

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { serializeWebVttSingleLineTextImplementation } from "./serializeWebVttSingleLineTextImplementation";
 
 test("flattens control whitespace and escapes markup for single-line text", () => {

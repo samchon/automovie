@@ -1,9 +1,10 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRecoveryFeasibleJointOptions } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { createRecoveryConflictingSceneFixture } from "../../../../../test/src/support/recovery/createRecoveryConflictingSceneFixture";
-import { createRecoverySceneNumericalFixture } from "../../../../../test/src/support/recovery/createRecoverySceneNumericalFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecoveryConflictingSceneFixture } from "../test/recovery/createRecoveryConflictingSceneFixture";
+import { createRecoverySceneNumericalFixture } from "../test/recovery/createRecoverySceneNumericalFixture";
 import { admitRecoveryCameraScene } from "./admitRecoveryCameraScene";
 import { createRecoveryCameraScene } from "./createRecoveryCameraScene";
 

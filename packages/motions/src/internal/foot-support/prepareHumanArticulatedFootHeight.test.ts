@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { prepareHumanArticulatedFootHeight } from "./prepareHumanArticulatedFootHeight";
 import { prepareHumanFootHeight } from "./prepareHumanFootHeight";
 

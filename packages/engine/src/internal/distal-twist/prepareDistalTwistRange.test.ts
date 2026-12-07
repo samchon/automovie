@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieJointConstraint,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { distalTwistPrepare } from "../motion-distal-twist/distalTwistPrepare";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { prepareDistalTwistRange } from "./prepareDistalTwistRange";

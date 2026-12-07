@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieExpression,
@@ -7,7 +9,6 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieRenderViewerFrame } from "../../scene/IAutoMovieRenderViewerFrame";
 import { createPlayer } from "./createPlayer";
 import type { IPlayer } from "./IPlayer";

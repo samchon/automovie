@@ -1,5 +1,6 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IHumanGroupContactWindow } from "./IHumanGroupContactWindow";
 import { NO_EDGES } from "./NO_EDGES";
 import { prepareGroupContactPhases } from "./prepareGroupContactPhases";

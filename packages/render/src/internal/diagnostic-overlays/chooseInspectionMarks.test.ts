@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMark } from "@automovie/interface";
 import { Object3D } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { chooseInspectionMarks } from "./chooseInspectionMarks";
 
 test("filters by kind and path while retaining the original mark order per anchor", () => {

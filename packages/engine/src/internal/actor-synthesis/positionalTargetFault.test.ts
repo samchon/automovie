@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieActionTarget } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { positionalTargetFault } from "./positionalTargetFault";
 
 describe("positionalTargetFault", (): void => {

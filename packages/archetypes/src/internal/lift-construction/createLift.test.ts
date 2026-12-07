@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieEnvironmentModule } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { createLift } from "./createLift";
 

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { humanStrokeDecisive } from "./humanStrokeDecisive";
 
 const clock = { bounds: [0, 1, 3], amplitudes: [1, 1], variations: [] };

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieProductionAudioProbe } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { assertProductionAacProfile } from "./assertProductionAacProfile";
 
 /** One second of stereo AAC-LC at 48 kHz, as a probe reads it. */

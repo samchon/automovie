@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalShapeBox } from "@automovie/interface";
 
 import { ORIGIN } from "../reference-frames/ORIGIN";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { humanPinchExtent } from "./humanPinchExtent";
 
 describe("humanPinchExtent", () => {

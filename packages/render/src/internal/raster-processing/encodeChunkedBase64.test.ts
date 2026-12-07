@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { BASE64_CHUNK_BYTES } from "./BASE64_CHUNK_BYTES";
 import { encodeChunkedBase64 } from "./encodeChunkedBase64";
 

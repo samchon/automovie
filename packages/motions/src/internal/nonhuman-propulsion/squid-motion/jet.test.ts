@@ -1,11 +1,10 @@
+import { nclose, qclose, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
 import type { AutoMovieMotionSquid } from "../../../entity/AutoMovieMotionSquid";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { jet as squidJet } from "./jet";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

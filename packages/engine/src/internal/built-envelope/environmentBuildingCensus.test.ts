@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuildingObservationCensus } from "@automovie/interface";
 
-import { canonicalRectangularBuilding } from "../../../../../test/src/support/engine/canonicalRectangularBuilding";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { canonicalRectangularBuilding } from "../test/engine/canonicalRectangularBuilding";
 
 import { environmentBuildingCensus } from "./environmentBuildingCensus";
 

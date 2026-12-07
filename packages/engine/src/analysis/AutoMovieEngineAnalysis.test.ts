@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineAnalysis } from "../index";
 
 test("analysisTargetMet meets an at-least target at or above it and an at-most target at or below it", (): void => {

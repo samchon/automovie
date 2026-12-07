@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit.ts";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { partitionMeshOrdinals } from "./partitionMeshOrdinals";
 
 test("selection partitions a large subrange around its requested rank", () => {

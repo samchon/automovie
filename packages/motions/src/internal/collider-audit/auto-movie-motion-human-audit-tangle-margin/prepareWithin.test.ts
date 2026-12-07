@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -5,7 +7,6 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { prepareExcess } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareExcess";
 import { prepareMotionHumanAuditDepths } from "../prepareMotionHumanAuditDepths";

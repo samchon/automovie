@@ -19,10 +19,10 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
-import { createRenderDeliveryHost } from "../../../../../test/src/support/cli/createRenderDeliveryHost";
-import { writeDeliveryMp4Header } from "../../../../../test/src/support/cli/writeDeliveryMp4Header";
+import { createRenderDeliveryHost } from "../test/cli/createRenderDeliveryHost";
+import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 

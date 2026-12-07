@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieSolveAirborneTakeoff } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { airborneTakeoffPrepareAngles } from "./airborneTakeoffPrepareAngles";
 
 const turn = (axis: "x" | "y" | "z", angle: number): IAutoMovieQuaternion => ({

@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { sheetPoint } from "./sheetPoint";
 
 void test("divides the offset from the origin by the tile on an unturned sheet", (): void => {

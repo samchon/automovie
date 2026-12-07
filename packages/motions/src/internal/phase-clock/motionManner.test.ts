@@ -4,10 +4,10 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { MOTION_MANNER_NEUTRAL } from "./MOTION_MANNER_NEUTRAL";
 import { motionManner } from "./motionManner";
 

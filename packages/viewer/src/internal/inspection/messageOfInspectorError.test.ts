@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit.ts";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { messageOfInspectorError } from "./messageOfInspectorError";
 
 test("formats Error messages and non-Error causes", (): void => {

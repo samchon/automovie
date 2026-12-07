@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieIKDriver, IAutoMovieTransform } from "@automovie/interface";
 
-import { translationMatrix } from "../../../../../../test/src/support/engine/translationMatrix";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { translationMatrix } from "../../test/engine/translationMatrix";
 import { applyIterativeIK } from "./applyIterativeIK";
 
 describe("applyIterativeIK", () => {

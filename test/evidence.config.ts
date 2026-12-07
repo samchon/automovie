@@ -2,13 +2,12 @@
 import { type IEvidenceConfig } from "@wrtnlabs/evidence";
 
 const helpers: string[] = [
-  "src/support/motions/motionHumanFrame.ts",
-  "src/support/motions/motionHumanLaw.ts",
-  "src/support/motions/motionHumanLawCovering.ts",
-  "src/support/motions/motionHumanLawSweep.ts",
-  "src/support/motions/motionHumanLawSweepCell.ts",
-  "src/support/motions/motionHumanRefusal.ts",
-  "src/support/motions/motionHumanRepeat.ts",
+  "src/internal/motions/motionHumanFrame.ts",
+  "src/internal/motions/motionHumanLaw.ts",
+  "src/internal/motions/motionHumanLawCovering.ts",
+  "src/internal/motions/motionHumanLawSweep.ts",
+  "src/internal/motions/motionHumanLawSweepCell.ts",
+  "src/internal/motions/motionHumanRepeat.ts",
   "src/features/internal/throwsError.ts",
 ];
 

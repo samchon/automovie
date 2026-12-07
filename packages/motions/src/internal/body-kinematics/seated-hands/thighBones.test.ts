@@ -1,5 +1,6 @@
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { thighBones } from "./thighBones";
 
 test("names each side's thigh-front bone, shank and upper arm, and its wrist only on request", async () => {

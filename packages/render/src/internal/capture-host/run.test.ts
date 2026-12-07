@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCellComparison,
@@ -11,8 +13,7 @@ import type {
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
 
-import { createCaptureMemory } from "../../../../../test/src/support/render/capture/createCaptureMemory";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createCaptureMemory } from "../test/render/capture/createCaptureMemory";
 import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
 import type { ICaptureFolder } from "../capture-evidence/ICaptureFolder";
 import { openCaptureFolder } from "../capture-evidence/openCaptureFolder";

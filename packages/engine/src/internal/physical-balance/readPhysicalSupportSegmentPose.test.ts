@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readPhysicalSupportSegmentPose } from "./readPhysicalSupportSegmentPose";
 
 describe("readPhysicalSupportSegmentPose", () => {

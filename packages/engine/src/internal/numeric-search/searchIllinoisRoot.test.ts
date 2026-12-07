@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRootSearch } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { foldRootSearch } from "./bracketedSearch/foldRootSearch";
 import { searchIllinoisRoot } from "./searchIllinoisRoot";
 

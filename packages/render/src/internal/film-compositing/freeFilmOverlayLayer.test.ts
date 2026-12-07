@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { freeFilmOverlayLayer } from "./freeFilmOverlayLayer";
 
 function layered(...layers: number[]): THREE.Object3D {

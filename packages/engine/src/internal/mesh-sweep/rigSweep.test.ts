@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSweep, IAutoMovieSweepRig } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { rigSweep } from "./rigSweep";
 
 /** A straight 1 m parameter sweep of a square `size` metres wide, off its spine. */

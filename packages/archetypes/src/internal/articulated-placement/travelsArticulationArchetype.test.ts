@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { travelsArticulationArchetype } from "./travelsArticulationArchetype";
 
 test("keeps positive, negative and zero travel in authored order and drops absent ones", (): void => {

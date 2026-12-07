@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { primal } from "./primal";
 
 test("keeps only the values of station jets", (): void => {

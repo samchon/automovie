@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineRandom } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanWalkCadence,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
 import type { IWalkCadenceContext } from "./IWalkCadenceContext";

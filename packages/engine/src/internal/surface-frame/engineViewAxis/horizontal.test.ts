@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { horizontal } from "./horizontal";
 
 void test("reads the level plane at each world height", (): void => {

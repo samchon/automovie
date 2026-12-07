@@ -2,10 +2,10 @@ import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 import { AutoMovieRenderDelivery } from "@automovie/render";
 import { AutoMovieCliDelivery } from "automovie";
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
-import { deliveryDecodeRecordingFilter } from "../../support/cli/deliveryDecodeRecordingFilter";
-import { deliveryDecodeRecordings } from "../../support/cli/deliveryDecodeRecordings";
+import { deliveryDecodeRecordingFilter } from "../../internal/cli/deliveryDecodeRecordingFilter";
+import { deliveryDecodeRecordings } from "../../internal/cli/deliveryDecodeRecordings";
 
 /*
  * The CLI decodes a delivered file and the drawn frames its encoder read, and

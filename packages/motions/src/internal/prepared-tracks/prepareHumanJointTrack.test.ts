@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 
 test("keeps the bone and blend and prepares the angles as one vector quintic", () => {

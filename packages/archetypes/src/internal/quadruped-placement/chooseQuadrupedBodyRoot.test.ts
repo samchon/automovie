@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { chooseQuadrupedBodyRoot } from "./chooseQuadrupedBodyRoot";
 
 const EPSILON_AT_TWO = 256 * Number.EPSILON * 2;

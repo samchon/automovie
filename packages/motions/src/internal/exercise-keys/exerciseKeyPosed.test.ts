@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
 import { exerciseKeyPosed } from "./exerciseKeyPosed";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 test("turns the key by the entry heading at the origin with no limb goals", () => {
   const key: IAutoMovieMotionHumanExerciseKey.IKey = {

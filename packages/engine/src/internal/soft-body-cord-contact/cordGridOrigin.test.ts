@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { cordGridOrigin } from "./cordGridOrigin";
 
 test("keeps the world origin while every cell index stays exact", () => {

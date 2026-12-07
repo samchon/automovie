@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMoviePlantingBranch,
   IAutoMoviePlantingLeaf,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { plantingCanopyBounds } from "./plantingCanopyBounds";
 
 const trunk: IAutoMoviePlantingBranch = {

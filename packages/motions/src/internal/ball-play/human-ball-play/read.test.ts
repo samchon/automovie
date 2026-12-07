@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineAir } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBallPlay,
@@ -13,8 +15,7 @@ import type {
 import { read } from "./read";
 
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
-import { standingPerformanceState } from "../../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../../test/motions/standingPerformanceState";
 
 const IDENTITY: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },

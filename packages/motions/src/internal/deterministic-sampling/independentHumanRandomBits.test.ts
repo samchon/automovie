@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { createHumanRandomSeeds } from "./createHumanRandomSeeds";
 import { drawHumanRandom } from "./drawHumanRandom";
 import type { IHumanRandomDrawn } from "./IHumanRandomDrawn";

@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { vehicleBicycleArchetype } from "./vehicleBicycleArchetype";
 
 function near(actual: number, expected: number, tolerance: number = 1e-9): void {

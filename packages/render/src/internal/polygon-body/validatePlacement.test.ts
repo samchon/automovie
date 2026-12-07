@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { validatePlacement } from "./validatePlacement";
 
 function placement(rotation: number[], position: number[] = [0, 1, 0]): IAutoMovieHumanBonePlacement {

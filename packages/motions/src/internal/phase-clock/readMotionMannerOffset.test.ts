@@ -1,6 +1,6 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import { readMotionMannerOffset } from "./readMotionMannerOffset";
 

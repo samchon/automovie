@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareRelativeReferenceFrame } from "./prepareRelativeReferenceFrame";
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-12;

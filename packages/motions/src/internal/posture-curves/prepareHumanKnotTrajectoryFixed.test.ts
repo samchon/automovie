@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IPrepareHumanKnotTrajectorySpan } from "./IPrepareHumanKnotTrajectorySpan";
 import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 import { prepareHumanKnotTrajectoryFixed } from "./prepareHumanKnotTrajectoryFixed";

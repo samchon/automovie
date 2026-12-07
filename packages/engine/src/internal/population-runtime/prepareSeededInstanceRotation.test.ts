@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieInstanceSetPlacement, IAutoMovieInstanceVariation } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareSeededInstanceRotation } from "./prepareSeededInstanceRotation";
 
 // A uniform unit scale with no palette or traits, so only the rotation range varies.

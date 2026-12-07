@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { unitAxis } from "./unitAxis";
 
 void test("returns a unit axis unchanged and refuses one off unit length by more than 1e-6", (): void => {

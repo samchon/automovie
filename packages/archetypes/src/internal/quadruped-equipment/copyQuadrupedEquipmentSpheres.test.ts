@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { copyQuadrupedEquipmentSpheres } from "./copyQuadrupedEquipmentSpheres";
 
 describe("copyQuadrupedEquipmentSpheres", (): void => {

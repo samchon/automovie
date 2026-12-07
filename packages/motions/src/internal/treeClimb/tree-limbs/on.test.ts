@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IBranch } from "./IBranch";
 import { on } from "./on";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 const BRANCH: IBranch = {
   index: 0,

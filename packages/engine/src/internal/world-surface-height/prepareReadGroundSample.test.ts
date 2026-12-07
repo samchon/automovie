@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieWorldSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareReadGroundSample } from "./prepareReadGroundSample";
 
 /** A two-by-two metre field whose corners rise by two metres per metre of X and one of Z. */

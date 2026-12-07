@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { pickUpDigitProjection } from "./pickUpDigitProjection";
 
 test("projects the opening and active material gap independently", (): void => {

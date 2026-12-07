@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { requireOptionalDepth } from "./requireOptionalDepth";
 
 void test("admits null, zero and a positive depth and refuses a negative one", (): void => {

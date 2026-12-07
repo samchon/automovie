@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
@@ -13,9 +15,8 @@ import type { IInstrumentDigitFits } from "./IInstrumentDigitFits";
 
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
+import { motionActionContext } from "../../test/motions/motionActionContext";
 
 const INDEX_TIP: IInstrumentDigit = { digit: "rightIndex", surface: "indexTip" };
 

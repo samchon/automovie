@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRecoveryEventChartInput,
   IAutoMovieRecoveryEventCurveArc,
   IAutoMovieRecoveryFieldComplexPolicy,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { assembleRecoveryFieldComplex } from "./assembleRecoveryFieldComplex";
 import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedChart";
 

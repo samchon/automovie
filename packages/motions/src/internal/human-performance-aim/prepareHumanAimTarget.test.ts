@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
@@ -7,9 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
+import { testAffordance } from "../test/motions/testAffordance";
 import { prepareHumanAimTarget } from "./prepareHumanAimTarget";
 
 test("maps performer and stature displacements, and owns the reported normals", async () => {

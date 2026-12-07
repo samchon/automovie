@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieQuaternion, IAutoMovieResolvedBone } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
 import { prepareHumanFitTargetsExpressed } from "./prepareHumanFitTargetsExpressed";
 

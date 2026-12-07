@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieRecoveryChartSurface } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { fitRecoveryChartSurface } from "./fitRecoveryChartSurface";
 
 type Input = IAutoMovieRecoveryChartSurface.IFitInput;

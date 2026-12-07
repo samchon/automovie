@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { violation } from "./violation";
 
 test("violation builds one constraint row from its arguments", (): void => {

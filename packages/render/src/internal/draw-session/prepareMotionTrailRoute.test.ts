@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IRouteAdmission } from "./IRouteAdmission";
 import { ROUTE_ADMISSION } from "./ROUTE_ADMISSION";
 import { prepareMotionTrailRoute } from "./prepareMotionTrailRoute";

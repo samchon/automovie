@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -10,8 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { testAffordance } from "../../../../../../test/src/support/motions/testAffordance";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { testAffordance } from "../../test/motions/testAffordance";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { UP } from "../../reference-frames/UP";
 import { preparePlaced } from "./preparePlaced";

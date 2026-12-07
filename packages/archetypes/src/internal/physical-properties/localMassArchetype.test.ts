@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieGeometry, IAutoMovieModelPart } from "@automovie/interface";
 
-import { archetypeBoxCorners } from "../../../../../test/src/support/archetypes/archetypeBoxCorners";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBoxCorners } from "../test/archetypes/archetypeBoxCorners";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { ofConvexCellArchetype } from "../path-clearance/ofConvexCellArchetype";
 import { localMassArchetype } from "./localMassArchetype";

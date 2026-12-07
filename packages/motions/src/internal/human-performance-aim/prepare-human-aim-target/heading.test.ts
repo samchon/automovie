@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { heading } from "./heading";
 
 test("points along +Z at zero and turns toward +X as the yaw grows", () => {

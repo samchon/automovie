@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
 import { readStrikingAdvancePlants } from "./readStrikingAdvancePlants";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 /** A 2 s advance: the lead foot lifts at 0.5 s, lands with the stroke at 1 s and relaxes at 1.5 s. */
 const CLOCK: Pick<IAutoMovieMotionClock, "time" | "end"> = {

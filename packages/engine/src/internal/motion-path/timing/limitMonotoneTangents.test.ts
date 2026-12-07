@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { limitMonotoneTangents } from "./limitMonotoneTangents";
 
 const v = (x: number, y: number = 0, z: number = 0): IAutoMovieVector3 => ({ x, y, z });

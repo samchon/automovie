@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { WALK_ROOT_REFERENCE_HIP } from "../../locomotion/WALK_ROOT_REFERENCE_HIP";
 import { WINDOWS } from "./WINDOWS";
 import { measure } from "./measure";

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieDesignIssue } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateIssue } from "./validateIssue";

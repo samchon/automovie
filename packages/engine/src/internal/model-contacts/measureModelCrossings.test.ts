@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieModel,
   IAutoMovieModelCrossing,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { measureModelCrossings } from "./measureModelCrossings";
 
 // Ported from the legacy host geometry/modelCrossings.test.ts.

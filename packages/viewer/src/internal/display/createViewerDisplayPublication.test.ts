@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { createViewerDisplayPublication } from "./createViewerDisplayPublication";
 
 /** Record the publication order through the supplied pixel ports. */

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanTimingAimed } from "./prepareHumanTimingAimed";
 
 /** McIntosh et al. 2018: −0.30607 + 0.29727 log10(mm) + 0.65 × width. */

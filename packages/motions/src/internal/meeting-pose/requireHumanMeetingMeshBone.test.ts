@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { meetingMeshKey } from "../../../../../test/src/support/motions/meetingMeshKey";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { meetingMeshKey } from "../test/motions/meetingMeshKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { requireHumanMeetingMeshBone } from "./requireHumanMeetingMeshBone";

@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineRandom } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieMotionHumanSkill,
 } from "@automovie/interface";
 
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanWeaponDefenceAnticipation } from "./human-weapon-defence-decide/humanWeaponDefenceAnticipation";
 import { humanWeaponDefenceReactions } from "./human-weapon-defence-decide/humanWeaponDefenceReactions";

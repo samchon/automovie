@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { joints } from "./joints";
 
 test("writes one joint pose per bone of a clinical shape, in its order", () => {

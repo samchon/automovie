@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { ISeatedAnkleCrossShape } from "../ISeatedAnkleCrossShape";
 import type { ISweepPlane } from "./ISweepPlane";
 import { projectionScale } from "./projectionScale";

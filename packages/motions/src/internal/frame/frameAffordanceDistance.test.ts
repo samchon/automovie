@@ -1,8 +1,9 @@
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieAffordance, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { testAffordance } from "../test/motions/testAffordance";
 import { frameAffordanceDistance } from "./frameAffordanceDistance";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;

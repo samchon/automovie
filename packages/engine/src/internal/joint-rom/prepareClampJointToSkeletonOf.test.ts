@@ -1,8 +1,7 @@
+import { nclose, qclose, throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { AutoMovieHumanoidBone, IAutoMovieAngleRange, IAutoMovieBone, IAutoMovieJointAxes, IAutoMovieJointConstraint, IAutoMovieJointPose, IAutoMovieSkeleton, IAutoMovieTransform } from "@automovie/interface";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { throwsError } from "../../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareClampJointToSkeletonOf } from "./prepareClampJointToSkeletonOf";
 import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 

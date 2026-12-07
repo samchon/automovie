@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 
 import { siteOf } from "./siteOf";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 const SEAT: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "chair", site: "seat" };
 const IDENTITY = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };

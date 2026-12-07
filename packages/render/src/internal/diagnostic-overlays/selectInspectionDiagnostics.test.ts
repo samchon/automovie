@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineCaptureRecord } from "@automovie/engine";
 import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { reduceInspectionEpisodes } from "./reduceInspectionEpisodes";
 import { selectInspectionDiagnostics } from "./selectInspectionDiagnostics";

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareSoftBodyStepAt } from "./prepareSoftBodyStepAt";
 
 function clock(fixedStepDuration: number): (t: number) => number {

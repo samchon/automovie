@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { assertSoftWearableQuaternion } from "./assertSoftWearableQuaternion";
 
 test("admits a unit rotation within a squared error of 1e-6", () => {

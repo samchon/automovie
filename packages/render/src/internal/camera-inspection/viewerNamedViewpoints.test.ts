@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { viewerNamedViewpoints } from "./viewerNamedViewpoints";
 
 /** Unit direction from the subject's centre to a camera standing at the viewpoint. */

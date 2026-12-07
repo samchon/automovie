@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieProductionRoomTone } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IRoomTonePreparedBank } from "./IRoomTonePreparedBank";
 import { prepareRoomToneBank } from "./prepareRoomToneBank";
 import { prepareRoomToneBanks } from "./prepareRoomToneBanks";

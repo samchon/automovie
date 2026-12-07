@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { fitHeight } from "./fitHeight";
 
 /** A seat clearing the pelvis 0.3 m above the lowest trial, metres. */

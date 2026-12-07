@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareClampKeepsJointReading } from "./prepareClampKeepsJointReading";
 
 function joint(flexion: number | null, abduction: number | null, twist: number | null): IAutoMovieJointPose {

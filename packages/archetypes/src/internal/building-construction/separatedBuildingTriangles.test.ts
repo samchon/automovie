@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { separatedBuildingTriangles } from "./separatedBuildingTriangles";
 
 const UNIT: IAutoMovieProfilePoint[] = [

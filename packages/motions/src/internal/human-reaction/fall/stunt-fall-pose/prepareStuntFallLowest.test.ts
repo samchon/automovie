@@ -1,5 +1,6 @@
-import { motionHumanBody } from "../../../../../../../test/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { motionHumanBody } from "../../../test/human/motionHumanBody";
 import { prepareHumanColliderMinima } from "../../../collider-placement/bounds/prepareHumanColliderMinima";
 import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../body-kinematics/prepareResolveHumanPosture";

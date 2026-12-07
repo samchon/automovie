@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieActorContext } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { actorAimPoint } from "./actorAimPoint";
 
 const context = { eyeHeight: 1.6 } as IAutoMovieActorContext;

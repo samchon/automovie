@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { Box3, Matrix4, Vector3 } from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { projectedRectangle } from "./projectedRectangle";
 
 describe("projectedRectangle", (): void => {

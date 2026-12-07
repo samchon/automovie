@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import type { HumanHandFrameWorldBone } from "./HumanHandFrameWorldBone";
 import { prepareHumanHandFramePoint } from "./prepareHumanHandFramePoint";
 

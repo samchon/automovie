@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { composeHumanHandAlignment } from "./composeHumanHandAlignment";
 
 test("multiplies the world rotation by the inverse rest and renormalizes", () => {

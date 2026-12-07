@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieCombinePhysicalMassProperties, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { preparePhysicalInertiaTensor } from "./preparePhysicalInertiaTensor";
 
 const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

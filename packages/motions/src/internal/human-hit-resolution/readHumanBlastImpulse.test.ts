@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanBlast } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { readHumanBlastImpulse } from "./readHumanBlastImpulse";
 
 const BLAST: IAutoMovieMotionHumanBlast.IBlast = {

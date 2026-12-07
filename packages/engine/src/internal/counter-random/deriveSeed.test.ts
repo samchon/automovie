@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { deriveSeed } from "./deriveSeed";
 import { hashFnv1a64 } from "./hashFnv1a64";
 import { seedBytes } from "./seedBytes";

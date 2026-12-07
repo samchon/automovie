@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareFadeOut } from "./prepareFadeOut";
 
 test("prepareFadeOut", async (t) => {

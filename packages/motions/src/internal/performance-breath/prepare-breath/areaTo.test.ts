@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { areaTo } from "./areaTo";
 
 test("integrates the cube of a linear envelope in closed form from a cut's area", () => {

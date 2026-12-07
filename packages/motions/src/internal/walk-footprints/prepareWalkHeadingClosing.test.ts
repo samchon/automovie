@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareWalkHeadingClosing } from "./prepareWalkHeadingClosing";
 
 test("keeps the three closing footfalls through the full turn of those steps", (): void => {

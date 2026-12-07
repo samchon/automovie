@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { radiusSiegeClearance } from "./radiusSiegeClearance";
 
 /** The binary64 value just below a positive one. */

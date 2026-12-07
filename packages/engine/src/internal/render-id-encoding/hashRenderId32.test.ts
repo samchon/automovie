@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { hashRenderId32 } from "./hashRenderId32";
 
 void test("matches the unsigned published FNV-1a vectors", () => {

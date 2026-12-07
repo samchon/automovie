@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 import type { IReleased } from "./IReleased";
 import { handedIn } from "./handedIn";
 

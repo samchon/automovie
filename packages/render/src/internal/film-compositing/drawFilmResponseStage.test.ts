@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieToneMapping,
   IAutoMovieFilmOptics,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
 import { createFilmResponseStage } from "./createFilmResponseStage";
 import { disposeFilmResponseStage } from "./disposeFilmResponseStage";

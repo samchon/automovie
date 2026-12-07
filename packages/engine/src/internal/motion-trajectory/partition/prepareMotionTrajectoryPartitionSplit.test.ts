@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionTrajectoryPartition } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareMotionTrajectoryPartition } from "./prepareMotionTrajectoryPartition";
 import { prepareMotionTrajectoryPartitionEnd } from "./prepareMotionTrajectoryPartitionEnd";
 import { prepareMotionTrajectoryPartitionSplit } from "./prepareMotionTrajectoryPartitionSplit";

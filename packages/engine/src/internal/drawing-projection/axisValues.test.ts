@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { axisValues } from "./axisValues";
 
 void test("yields the chosen coordinate of each point in order", (): void => {

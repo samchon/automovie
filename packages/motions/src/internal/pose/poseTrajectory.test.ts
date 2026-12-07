@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { poseTrajectory } from "./poseTrajectory";
 
 function near(actual: readonly number[], expected: readonly number[], tolerance: number): void {

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createBicycleArchetype } from "./createBicycleArchetype";
 
 function near(actual: number, expected: number, label: string): void {

@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { Bone, Group, Vector3, type Object3D } from "three";
 
 import type {
@@ -7,7 +9,6 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareApplyPose } from "./prepareApplyPose";
 
 test("writes the local bone rotation and restores staged placement at a null root", () => {

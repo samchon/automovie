@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IXpbdBodyMobility } from "./IXpbdBodyMobility";
 import { setXpbdBodyMobility } from "./setXpbdBodyMobility";
 

@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { AutoMovieEngineMotionKeyChannels as Channels } from "../../../motion/AutoMovieEngineMotionKeyChannels";
 import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 import { prepare } from "./prepare";

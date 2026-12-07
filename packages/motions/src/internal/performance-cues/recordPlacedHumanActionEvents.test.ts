@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieScheduleEntry } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { standingPerformanceState } from "../test/motions/standingPerformanceState";
 
 import type { IHumanActionEventPlacement } from "./IHumanActionEventPlacement";
 import { recordPlacedHumanActionEvents } from "./recordPlacedHumanActionEvents";

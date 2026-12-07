@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../../../test/src/support/motions/motionActionContext";
-import { assert, describe, it } from "../../../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../test/motions/humanFixtureBody";
+import { motionActionContext } from "../../../test/motions/motionActionContext";
 import type { Context } from "./Context";
 import { times } from "./times";
 

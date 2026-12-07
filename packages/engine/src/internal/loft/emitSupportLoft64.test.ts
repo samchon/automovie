@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieRealizeConvexSupportLoft } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IAutoMovieSupportLoftCurve64 } from "./IAutoMovieSupportLoftPlan64";
 import type { IAutoMovieSupportLoftPlan64 } from "./IAutoMovieSupportLoftPlan64";
 import { emitSupportLoft64 } from "./emitSupportLoft64";

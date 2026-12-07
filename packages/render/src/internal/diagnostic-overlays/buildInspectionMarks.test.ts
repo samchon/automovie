@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMark } from "@automovie/interface";
 import {
   Group,
@@ -6,7 +8,6 @@ import {
   type InterleavedBufferAttribute,
 } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { isPoints } from "../three-kinds/isPoints";
 import { buildInspectionMarks } from "./buildInspectionMarks";

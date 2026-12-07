@@ -1,5 +1,6 @@
-import { createCaptureRequest } from "../../../../../test/src/support/viewer/createCaptureRequest";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { createCaptureRequest } from "../test/viewer/createCaptureRequest";
 import { readInspectorAddress } from "./readInspectorAddress";
 
 describe("readInspectorAddress", (): void => {

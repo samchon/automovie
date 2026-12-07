@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionProfilePendulum } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { STANDARD_GRAVITY } from "../../physical-gravity/STANDARD_GRAVITY";
 import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { prepareMotionPendulum } from "./prepareMotionPendulum";

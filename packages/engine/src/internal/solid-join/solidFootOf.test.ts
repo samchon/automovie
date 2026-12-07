@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidFootOf } from "./solidFootOf";
 
 /* A cylinder of radius 2 about z: u is height on the domain, v the phase. */

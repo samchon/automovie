@@ -4,7 +4,7 @@
   "description": "automovie ingest: admit external media inputs — glTF/GLB documents into the core node graph and clips, RIFF/WAVE audio into decoded samples (headless, no three.js)",
   "main": "src/index.ts",
   "scripts": {
-    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
+    "test": "vitest run",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
@@ -21,6 +21,8 @@
     "src",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
+    "!src/internal/test",
+    "!lib/internal/test",
     "package.json",
     "LICENSE",
     "README.md"
@@ -44,13 +46,13 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
-    "@nestia/e2e": "catalog:samchon",
     "rimraf": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",
     "@ttsc/lint": "catalog:samchon",
     "@wrtnlabs/evidence": "catalog:samchon",
     "@ttsc/evidence": "catalog:samchon",
-    "@types/node": "catalog:utils"
+    "@types/node": "catalog:utils",
+    "vitest": "catalog:vite"
   }
 }

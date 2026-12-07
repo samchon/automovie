@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieGeometry } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { buildingModel } from "./buildingModel";
 
 const BOX: IAutoMovieGeometry = { type: "primitive", shape: { type: "box", width: 1, height: 2, depth: 3 } };

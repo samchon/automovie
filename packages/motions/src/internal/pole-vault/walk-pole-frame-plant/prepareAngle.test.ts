@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareAngle } from "./prepareAngle";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("adds the arm's elevation to the pole's angle below the horizontal", () => {
   const angle = prepareAngle(1.4, 0.6, 4);

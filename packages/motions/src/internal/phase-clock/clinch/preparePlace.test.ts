@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
@@ -5,9 +7,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../../test/src/support/human/motionHumanBody";
-import { resolvedBones } from "../../../../../../test/src/support/motions/resolvedBones";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { motionHumanBody } from "../../test/human/motionHumanBody";
+import { resolvedBones } from "../../test/motions/resolvedBones";
 import { preparePlace } from "./preparePlace";
 
 const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { carriedGoal } from "./carriedGoal";
 
 describe("prepare-climb-stairs-carry/carriedGoal", () => {

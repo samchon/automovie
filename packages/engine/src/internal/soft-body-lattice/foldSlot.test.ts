@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { foldSlot } from "./foldSlot";
 
 test("folds each mirror pair of the twelve offsets into one shared slot", () => {

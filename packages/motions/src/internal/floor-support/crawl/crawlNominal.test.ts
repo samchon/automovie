@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { crawlNominal } from "./crawlNominal";
 
 describe("crawlNominal", () => {

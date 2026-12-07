@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { concatBytes } from "./concatBytes";
 
 void test("joins the parts in order into a fresh array", () => {

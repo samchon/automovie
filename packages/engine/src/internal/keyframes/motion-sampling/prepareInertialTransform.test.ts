@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareInertialTransform } from "./prepareInertialTransform";
 
 function at(x: number, scale: number = 1): IAutoMovieTransform {

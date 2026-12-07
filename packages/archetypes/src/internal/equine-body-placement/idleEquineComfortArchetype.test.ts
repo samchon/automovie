@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { EQUINE_COMFORT_IDLE_GAP } from "./EQUINE_COMFORT_IDLE_GAP";
 import { EQUINE_COMFORT_IDLE_SECONDS } from "./EQUINE_COMFORT_IDLE_SECONDS";
 import { idleEquineComfortArchetype } from "./idleEquineComfortArchetype";

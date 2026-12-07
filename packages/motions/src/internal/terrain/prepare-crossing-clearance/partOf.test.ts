@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { partOf } from "./partOf";
 
 test("reads a foot or toe bone as that side's foot", () => {

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieScheduleEntry } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { checkTail } from "./checkTail";
 
 function entry(index: number, start: number, end: number): IAutoMovieScheduleEntry {

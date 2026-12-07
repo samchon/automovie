@@ -1,7 +1,8 @@
+import { throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieTessellateContourPath64 } from "@automovie/interface";
 
-import { throwsError } from "../../../../../../test/src/support/throwsError";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { tessellateContourPath64 } from "./tessellateContourPath64";
 
 describe("tessellateContourPath64", () => {

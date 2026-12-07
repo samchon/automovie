@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieCubicBezierControls3,
   IAutoMovieBicubicAtlasGeometry,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieRecoveryCurveBundle,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { rebindRecoveryCurveAuthorities } from "./rebindRecoveryCurveAuthorities";
 
 describe("rebindRecoveryCurveAuthorities", (): void => {

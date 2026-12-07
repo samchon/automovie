@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../../../test/src/support/unit";
 import { prepareLeg } from "./prepareLeg";
 
 const goal = { point: { x: 1, y: 0, z: 0 } } as IAutoMovieHumanLimbGoal;

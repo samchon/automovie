@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieSampledChannel } from "@automovie/interface";
 
-import { createSoundPropagationTestInputs } from "../../../../../test/src/support/engine/audio/createSoundPropagationTestInputs";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
 import { prepareSampleSoundSubject } from "./prepareSampleSoundSubject";
 
 test("selects a node's rest origin, then reads its authored motion and scale", () => {

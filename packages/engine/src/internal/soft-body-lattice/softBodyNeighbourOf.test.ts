@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { softBodyNeighbourOf } from "./softBodyNeighbourOf";
 
 test("finds the row-major neighbours of a 3 x 2 lattice's top middle", () => {

@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { sameJointPose } from "./sameJointPose";
 
 const pose = (flexion: number | null, abduction: number | null = 0, twist: number | null = 0) =>

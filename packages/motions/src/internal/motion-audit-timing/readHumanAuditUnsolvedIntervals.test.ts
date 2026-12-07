@@ -1,12 +1,13 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSimulation,
   IAutoMoviePhysicalOwnershipEvent,
 } from "@automovie/interface";
 
-import { PhysicalFixtures } from "../../../../../test/src/support/engine/PhysicalFixtures";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { PhysicalFixtures } from "../test/engine/PhysicalFixtures";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 
 import { readHumanAuditUnsolvedIntervals } from "./readHumanAuditUnsolvedIntervals";
 

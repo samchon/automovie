@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { SUPPORT_ASSIST_ROLES } from "../../locomotion/SUPPORT_ASSIST_ROLES";
 import { supportAssistStep } from "../../locomotion/supportAssistStep";
 import { HUMAN_TARGET_DEFAULTS } from "../../reference-frames/HUMAN_TARGET_DEFAULTS";

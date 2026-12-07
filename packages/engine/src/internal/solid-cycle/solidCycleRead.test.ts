@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { solidCycleRead } from "./solidCycleRead";
 
 const square: [number, number][] = [[1, 1], [2, 1], [2, 2], [1, 2]];

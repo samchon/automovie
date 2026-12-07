@@ -23,9 +23,9 @@ import {
   AutoMovieMotionHumanEveryday,
 } from "@automovie/motions";
 
-import { createPhysicalBalanceInput } from "../support/createPhysicalBalanceInput";
-import { PhysicalSupportFixtures } from "../support/engine/PhysicalSupportFixtures";
-import { motionHumanLaw } from "../support/motions/motionHumanLaw";
+import { createPhysicalBalanceInput } from "../internal/createPhysicalBalanceInput";
+import { PhysicalSupportFixtures } from "../internal/engine/PhysicalSupportFixtures";
+import { motionHumanLaw } from "../internal/motions/motionHumanLaw";
 import { tracePhysicalSupportOnset } from "./tracePhysicalSupportOnset";
 
 /** A declared starting stance. The canonical neutral pose is an onset control. */

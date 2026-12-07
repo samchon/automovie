@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanBodyFitLowest } from "./prepareHumanBodyFitLowest";
 
 test("keeps the first equal support height for a single bearing part", () => {

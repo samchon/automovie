@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { assert, test } from "../../../../../../test/src/support/unit";
 
 import { prepareCatchClock } from "./prepareCatchClock";
 

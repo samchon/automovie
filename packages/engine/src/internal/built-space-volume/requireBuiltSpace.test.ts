@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltSpace,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { requireBuiltSpace } from "./requireBuiltSpace";
 
 function environment(spaces: IAutoMovieBuiltSpace[]): IAutoMovieBuiltEnvironment {

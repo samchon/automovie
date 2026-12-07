@@ -1,17 +1,14 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type {
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanSkeleton,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieRenderHumanPolygon } from "@automovie/render";
+import { AutoMovieRenderHumanPolygon } from "../index";
 import { Group } from "three";
 
-import { createHumanPolygonFixture } from "../../../../test/src/support/human/createHumanPolygonFixture";
-import {
-  assert,
-  describe,
-  it,
-} from "../../../../test/src/support/unit";
+import { createHumanPolygonFixture } from "../internal/test/human/createHumanPolygonFixture";
 
 describe("AutoMovieRenderHumanPolygon playback", (): void => {
   it("refreshes the staged subtree once per draw, even when a pose read reenters", (): void => {

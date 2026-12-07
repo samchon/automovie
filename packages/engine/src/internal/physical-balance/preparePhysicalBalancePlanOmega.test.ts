@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePhysicalBalancePlanOmega } from "./preparePhysicalBalancePlanOmega";
 
 describe("preparePhysicalBalancePlanOmega", () => {

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { blendVector } from "./blendVector";
 
 test("keeps opposing finite coordinates representable across a convex blend", () => {

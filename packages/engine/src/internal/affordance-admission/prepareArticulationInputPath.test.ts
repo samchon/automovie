@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieAffordanceTravelRange } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IArticulationInputLink } from "./IArticulationInputLink";
 import { prepareArticulationInputPath } from "./prepareArticulationInputPath";
 

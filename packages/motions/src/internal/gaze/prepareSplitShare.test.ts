@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareSplitShare } from "./prepareSplitShare";
 
 const split = prepareSplitShare(10, 20, 5);

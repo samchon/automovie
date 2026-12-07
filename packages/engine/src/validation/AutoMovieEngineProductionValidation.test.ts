@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   AutoMovieChannelValueType,
   AutoMovieInterpolation,
@@ -17,8 +19,7 @@ import type {
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
-import { assert, describe, test } from "../../../../test/src/support/unit";
+import { namedFacts } from "../internal/test/archetypes/namedFacts";
 import { AutoMovieEngineProductionValidation } from "../index";
 
 describe("AutoMovieEngineProductionValidation", (): void => {

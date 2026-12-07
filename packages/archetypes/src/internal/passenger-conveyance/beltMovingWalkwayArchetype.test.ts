@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { beltMovingWalkwayArchetype } from "./beltMovingWalkwayArchetype";
 import { MOVING_WALKWAY_PLATE } from "./MOVING_WALKWAY_PLATE";
 

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieHumanPostureRotation } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { jumpAirborneTouchdownOf } from "./jumpAirborneTouchdownOf";
 
 const ABOUT = { x: 0, y: 1, z: 0 };

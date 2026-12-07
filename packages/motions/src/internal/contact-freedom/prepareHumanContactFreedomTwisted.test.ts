@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanContactFreedomTwisted } from "./prepareHumanContactFreedomTwisted";
 
 const AXIS: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

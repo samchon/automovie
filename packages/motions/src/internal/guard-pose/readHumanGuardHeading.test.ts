@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readHumanGuardHeading } from "./readHumanGuardHeading";
 
 test("reads the ground heading from +z toward +x in degrees", () => {

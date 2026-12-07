@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { dialogueEnvelopeJaw } from "./dialogueEnvelopeJaw";
 
 // Linear in dB from closed at -50 dBFS to 12 mm at -20 dBFS.

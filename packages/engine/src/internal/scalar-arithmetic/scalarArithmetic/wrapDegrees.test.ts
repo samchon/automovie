@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { wrapDegrees } from "./wrapDegrees";
 
 test("maps angles into the half-open interval from -180 up to 180 degrees", (): void => {

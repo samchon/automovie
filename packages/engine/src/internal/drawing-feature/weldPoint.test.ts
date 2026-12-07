@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { weldPoint } from "./weldPoint";
 
 void test("keys a point by its coordinates on the drawing grid", (): void => {

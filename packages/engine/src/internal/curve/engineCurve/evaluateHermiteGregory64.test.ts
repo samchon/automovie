@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieVector3Tuple, IAutoMovieEvaluateHermiteGregory64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { evaluateHermiteGregory64 } from "./evaluateHermiteGregory64";
 
 type Jet = IAutoMovieEvaluateHermiteGregory64.IBoundaryJet;

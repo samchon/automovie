@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineRandom } from "@automovie/engine";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareGlanceDraws } from "./prepareGlanceDraws";
 
 const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(AutoMovieEngineRandom.deriveSeed("glance-draws"));

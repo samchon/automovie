@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCopyDriver,
   IAutoMovieNode,
@@ -5,8 +7,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { IDENTITY_TRANSFORM } from "../../../../../../test/src/support/engine/IDENTITY_TRANSFORM";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { IDENTITY_TRANSFORM } from "../../test/engine/IDENTITY_TRANSFORM";
 import { prepareApplyCopy } from "./prepareApplyCopy";
 
 const copy: IAutoMovieCopyDriver = {

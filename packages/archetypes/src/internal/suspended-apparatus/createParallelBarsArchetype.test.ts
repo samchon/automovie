@@ -1,5 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createParallelBarsArchetype } from "./createParallelBarsArchetype";
 
 /** The upright posts' radius and their set-in from the bars' ends, as a share of half the length. */

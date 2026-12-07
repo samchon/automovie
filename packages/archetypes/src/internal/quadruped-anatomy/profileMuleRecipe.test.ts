@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { muleEquineEarProfiles } from "../equine-animation-data/muleEquineEarProfiles";
 import { HORSE_BODY } from "./HORSE_BODY";
 import { HORSE_PROFILE } from "./HORSE_PROFILE";

@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedJoint,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { motionClock } from "../phase-clock/motionClock";
 import { readAuthoredHumanPhases } from "../phase-clock/readAuthoredHumanPhases";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";

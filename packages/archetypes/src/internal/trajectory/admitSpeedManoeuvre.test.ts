@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { admitSpeedManoeuvre } from "./admitSpeedManoeuvre";
 
 // A walk of 1 to 2 m/s at a quarter radian a second: radii 4 to 8 m keep it.

@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpray,
   IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { validateFluidDomain } from "./validateFluidDomain";
 
 const jet: IAutoMovieFluidSpray = {

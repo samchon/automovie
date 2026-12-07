@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { addArchetypeMassArithmetic } from "./addArchetypeMassArithmetic";
 
 test("aligns dyadic terms to their least exponent and sums them exactly", (): void => {

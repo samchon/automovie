@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMoviePose, IAutoMoviePoseJointCodec, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareSamplePoseVelocity } from "./prepareSamplePoseVelocity";
 
 /** A rig whose joints turn about +X by their flexion, in degrees. */

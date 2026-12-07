@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieActionCall,
   IAutoMovieBlocking,
@@ -5,7 +7,6 @@ import type {
   IAutoMoviePerformShotFrameJob,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gatePerformShotBlocking } from "./gatePerformShotBlocking";
 
 function run(blocking: object, actions: object[] = [], frames: object[] = []): [unknown, unknown][] {

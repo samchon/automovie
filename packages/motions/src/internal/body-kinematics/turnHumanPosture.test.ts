@@ -1,16 +1,16 @@
+import { throwsError, vclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import {
   turnHumanPosture,
 } from "./turnHumanPosture";
-import { throwsError } from "../../../../../test/src/support/throwsError";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /** Rounding of one quaternion rotation, metres. */
 const ROUNDING: number = 1e-12;

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { buildingRectangle } from "./buildingRectangle";
 
 test("lists the corners counterclockwise from the lower-left corner", (): void => {

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { collisionCapsule } from "./collisionCapsule";
 
 test("encloses a segment in a capsule centred on it and turned from up onto its axis", () => {

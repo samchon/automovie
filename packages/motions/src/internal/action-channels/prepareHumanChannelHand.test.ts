@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanChannelHand } from "./prepareHumanChannelHand";
 
 test("claims every digit of a claimed hand and each named digit of its own side", () => {

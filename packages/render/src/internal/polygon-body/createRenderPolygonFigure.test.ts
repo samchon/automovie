@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
-import { createHumanPolygonFixture } from "../../../../../test/src/support/human/createHumanPolygonFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createHumanPolygonFixture } from "../test/human/createHumanPolygonFixture";
 import { createRenderPolygonFigure } from "./createRenderPolygonFigure";
 
 const fixture: ReturnType<typeof createHumanPolygonFixture> = createHumanPolygonFixture();

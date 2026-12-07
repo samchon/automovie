@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { openingFillExtent } from "./openingFillExtent";
 
 void test("reads width from the wider plan axis and height from y", (): void => {

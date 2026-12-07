@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IHumanAuditLattice } from "../motion-audit-timing/IHumanAuditLattice";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareLocate } from "./prepareLocate";
 
 describe("prepareLocate", (): void => {

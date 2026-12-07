@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { readHumanHandAxes } from "./readHumanHandAxes";
 
 test("mirrors the outward axis by side and keeps the others", () => {

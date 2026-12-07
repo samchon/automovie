@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { PREHENSION_APERTURE_INTERCEPT } from "../prehension/PREHENSION_APERTURE_INTERCEPT";
 import { apertureMargin } from "./apertureMargin";
 

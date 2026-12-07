@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieBuiltEnvironment, IAutoMovieDrawingDesignIndex, IAutoMovieDrawingFrame, IAutoMovieDrawingGap, IAutoMovieDrawingRegion } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 import { sectionRegions } from "./sectionRegions";
 

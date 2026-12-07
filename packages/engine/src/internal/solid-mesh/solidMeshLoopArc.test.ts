@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieSolidMesh } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { solidMeshLoopArc } from "./solidMeshLoopArc";
 
 const mesh = (positions: number[]): IAutoMovieSolidMesh.IMesh => ({ positions, indices: [], coordinates: [], owners: [] });

@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildHumanCartoonFace } from "./buildHumanCartoonFace";
 
 /** A 0.2 m cube head whose front is the plane x = 0.1. */

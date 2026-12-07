@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { prepareInstrumentStringContact } from "./prepareInstrumentStringContact";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { testAffordance } from "../test/motions/testAffordance";
 
 const LENGTH: number = 0.65;
 const STRING: IAutoMovieAffordance = testAffordance("string1", "bar", { x: 0, y: 0, z: 0 }, undefined, { length: LENGTH });

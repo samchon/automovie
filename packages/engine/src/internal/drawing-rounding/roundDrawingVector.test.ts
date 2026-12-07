@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { roundDrawingVector } from "./roundDrawingVector";
 
 void test("rounds each world coordinate and clears negative zero", (): void => {

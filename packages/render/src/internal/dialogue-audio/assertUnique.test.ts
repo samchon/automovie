@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { assertUnique } from "./assertUnique";
 
 test("accepts distinct ids and refuses the first repeated one by kind", () => {

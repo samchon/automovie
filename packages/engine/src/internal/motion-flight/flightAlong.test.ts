@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { planMotionTrajectoryLegs } from "../motion-path/timing/planMotionTrajectoryLegs";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { flightAlong } from "./flightAlong";

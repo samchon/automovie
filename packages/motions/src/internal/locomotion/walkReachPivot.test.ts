@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { WALK_REACH_HEEL_UP } from "./WALK_REACH_HEEL_UP";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { walkReachPivot } from "./walkReachPivot";

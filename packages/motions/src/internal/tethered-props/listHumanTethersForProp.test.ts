@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanTether,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { listHumanTethersForProp } from "./listHumanTethersForProp";
 
 function prop(subject: string, tethers?: IAutoMovieMotionHumanTether[]): IAutoMovieMotionHumanProp {

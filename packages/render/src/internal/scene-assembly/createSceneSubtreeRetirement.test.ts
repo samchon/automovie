@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createSceneSubtreeRetirement } from "./createSceneSubtreeRetirement";
 
 /** The number of dispose events a geometry or material emits, counted by listener. */

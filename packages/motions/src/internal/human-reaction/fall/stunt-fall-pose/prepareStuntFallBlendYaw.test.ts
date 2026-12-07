@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareStuntFallBlendYaw } from "./prepareStuntFallBlendYaw";
 
 test("turns the short way round between fixed yaws", () => {

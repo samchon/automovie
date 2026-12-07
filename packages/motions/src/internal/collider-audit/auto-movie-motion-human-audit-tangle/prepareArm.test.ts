@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, describe, test } from "node:test";
+import { beforeAll, describe, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
@@ -21,7 +21,7 @@ describe("prepareArm", () => {
   let body: IAutoMovieMotionHumanBody;
   let still: IAutoMovieResolvedBones;
   let tangled: IAutoMovieResolvedBones;
-  before(async () => {
+  beforeAll(async () => {
     body = await humanFixtureBody("m-average");
     still = preparePoseBones(body)(
       prepareResolveHumanPosture(body)(prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0)).pose,

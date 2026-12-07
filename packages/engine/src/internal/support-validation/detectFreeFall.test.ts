@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieBody, IAutoMovieDetectFreeFall, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { detectFreeFall } from "./detectFreeFall";
 
 const BODY: IAutoMovieBody = { mass: 2, centerOfMass: null };

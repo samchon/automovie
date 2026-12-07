@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { digitTravel } from "./digitTravel";
 
 test("measures the largest change across flexion, abduction and twist", () => {

@@ -1,8 +1,9 @@
-import { createSkeleton } from "../../../../../test/src/support/archetypes/createSkeleton";
-import { createValidPose } from "../../../../../test/src/support/engine/createValidPose";
-import { joint } from "../../../../../test/src/support/engine/joint";
-import { makePose } from "../../../../../test/src/support/engine/makePose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { createSkeleton } from "../test/archetypes/createSkeleton";
+import { createValidPose } from "../test/engine/createValidPose";
+import { joint } from "../test/engine/joint";
+import { makePose } from "../test/engine/makePose";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { prepareValidatePose } from "./prepareValidatePose";
 

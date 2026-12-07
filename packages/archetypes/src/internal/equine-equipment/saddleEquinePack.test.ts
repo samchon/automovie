@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { EQUINE_PACK_CARGO } from "./EQUINE_PACK_CARGO";
 import { EQUINE_PACK_MULE } from "./EQUINE_PACK_MULE";
 import { saddleEquinePack } from "./saddleEquinePack";

@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 import type { IAutoMoviePhysicalShapeBounds, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
 import type { IXpbdFrameBody } from "./IXpbdFrameBody";
 import type { IXpbdFrameCollider } from "./IXpbdFrameCollider";
 import { prepareXpbdFramePairs } from "./prepareXpbdFramePairs";

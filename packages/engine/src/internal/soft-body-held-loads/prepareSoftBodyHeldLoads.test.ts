@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSoftBodyHeldLoads } from "./prepareSoftBodyHeldLoads";
 
 /** A 2 x 1 strip whose one structural edge, slots 1 and 12, rests at 1. */

@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import { cross } from "./cross";
 import { vector } from "./vector";

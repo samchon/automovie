@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildTennisRacketHead } from "./buildTennisRacketHead";
 
 describe("Tennis racket head mesh", (): void => {

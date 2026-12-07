@@ -17,6 +17,7 @@ export function createLintConfig(
   const elements: readonly ITtscLintBoundariesElement[] = [
     { type: "test", pattern: "packages/*/src/**/*.test.ts" },
     { type: "test", pattern: "packages/*/src/**/*.test.tsx" },
+    { type: "test", pattern: "packages/*/src/internal/test/**" },
     { type: "test", pattern: "packages/*/test/integration/**" },
     { type: "package", pattern: "packages/*/src/**", entry: "*/src/index.ts" },
     { type: "test", pattern: "test/**" },

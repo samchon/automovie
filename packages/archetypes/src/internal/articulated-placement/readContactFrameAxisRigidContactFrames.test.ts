@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { readContactFrameAxisRigidContactFrames } from "./readContactFrameAxisRigidContactFrames";
 
 /** Compares vectors within ten binary64 ulps of unit-scale work. */

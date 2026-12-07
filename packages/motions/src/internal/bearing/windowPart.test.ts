@@ -1,11 +1,12 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 
 import { windowPart } from "./windowPart";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 
 test("records each body part on its own contact segment", async () => {
   const context = motionActionContext(await humanFixtureBody("m-average"), {}, { holds: { right: "cane" } });

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareHumanArmCoordinateExcess } from "./prepareHumanArmCoordinateExcess";
 
 test("reports signed range margins and admits the return arm's larger swing", () => {

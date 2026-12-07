@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
   IAutoMovieFluidSurface,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { fluidSurfaceGeometry } from "./fluidSurfaceGeometry";
 
 /** A flat 2 x 2 pond of 2 m cells from origin (0, 1, 0) over a level bed. */

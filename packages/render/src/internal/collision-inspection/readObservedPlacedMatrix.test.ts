@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { readObservedPlacedMatrix } from "./readObservedPlacedMatrix";
 
 test("reads a placed object's drawn world matrix once and reuses it", () => {

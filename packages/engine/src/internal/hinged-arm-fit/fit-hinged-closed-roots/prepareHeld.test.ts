@@ -1,5 +1,6 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { AutoMovieEngineRomTolerance } from "../../../rom/AutoMovieEngineRomTolerance";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareHeld } from "./prepareHeld";
 
 describe("prepareHeld", () => {

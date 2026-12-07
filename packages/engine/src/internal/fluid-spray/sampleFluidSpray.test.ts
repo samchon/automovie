@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidSpray,
   IAutoMovieFluidState,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { sampleFluidSpray } from "./sampleFluidSpray";
 
 /** A straight-up fountain of two particles a second living one second. */

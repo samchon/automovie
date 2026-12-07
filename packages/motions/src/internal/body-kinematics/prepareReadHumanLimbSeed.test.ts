@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { mirrorHumanPose } from "../bone-symmetry/mirrorHumanPose";
 import { prepareReadHumanLimbSeed } from "./prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";

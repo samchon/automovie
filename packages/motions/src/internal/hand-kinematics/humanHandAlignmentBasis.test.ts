@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { HUMAN_HAND_ALIGNMENT_PARALLEL } from "./HUMAN_HAND_ALIGNMENT_PARALLEL";
 import { humanHandAlignmentBasis } from "./humanHandAlignmentBasis";
 

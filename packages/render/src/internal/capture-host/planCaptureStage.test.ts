@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieBuildup,
   IAutoMovieCaptureSubject,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
 import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
 import type { ICaptureStage } from "./ICaptureStage";

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { refuseWaterSurface } from "./refuseWaterSurface";
 
 test("states no feasible range unless one is given", () => {

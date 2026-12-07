@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieAssertCaptureClockHost } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { assertCaptureClock } from "./assertCaptureClock";
 
 const MESSAGE: RegExp = /^Error: The capture page does not expose the complete commissioned clock$/;

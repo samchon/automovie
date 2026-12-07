@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { across } from "./across";
 
 void test("crosses the up axis with a non-vertical first leg", (): void => {

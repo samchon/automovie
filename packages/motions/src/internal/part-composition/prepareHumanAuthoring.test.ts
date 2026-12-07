@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanAuthoring,
@@ -5,7 +7,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanAuthoring } from "./prepareHumanAuthoring";
 
 /** A part with nothing of its own, every list empty. */

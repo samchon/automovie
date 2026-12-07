@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { wrapInspectionAngle } from "./wrapInspectionAngle";
 
 test("wraps an angle into the half-open turn (-pi, pi]", () => {

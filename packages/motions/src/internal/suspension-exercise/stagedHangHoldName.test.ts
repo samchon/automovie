@@ -1,8 +1,9 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
 import { stagedHangHoldName } from "./stagedHangHoldName";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 
 const SITE: IAutoMovieMotionHumanBase.IHoldTarget = { type: "site", entity: "bars", site: "low" };
 

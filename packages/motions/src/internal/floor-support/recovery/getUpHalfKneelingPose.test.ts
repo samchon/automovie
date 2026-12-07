@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanLieDown } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { GET_UP_POSES } from "./GET_UP_POSES";
 import { getUpHalfKneelingPose } from "./getUpHalfKneelingPose";
 

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { AutoMovieRenderDrawFilm } from "@automovie/render";
 import * as THREE from "three";
 
-import { createRecordedFilmSubject } from "../../../../../test/src/support/render/createRecordedFilmSubject";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { filmResponseRendererFields } from "../../../../../test/src/support/viewer/filmResponseRendererFields";
+import { createRecordedFilmSubject } from "../test/render/createRecordedFilmSubject";
+import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererFields";
 import type { IInspectorTransition } from "./IInspectorTransition";
 import { disposeInspectorTransition } from "./disposeInspectorTransition";
 import { finishInspectorTransition } from "./finishInspectorTransition";

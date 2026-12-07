@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { nclose } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { prepareGazeLayerTransition } from "./prepareGazeLayerTransition";
 
 test("rises from 0 to 1 over the duration from the start on a minimum-jerk share", () => {

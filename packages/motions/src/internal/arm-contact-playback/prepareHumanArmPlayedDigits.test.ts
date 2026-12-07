@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type {
   IAutoMovieHumanDigitGoal,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanArmPlayedDigits } from "./prepareHumanArmPlayedDigits";
 
 test("keeps the selected hand's digit goals and omits an empty result", () => {

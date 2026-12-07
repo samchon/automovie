@@ -1,7 +1,7 @@
+import { nclose, throwsError } from "@automovie/config";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieRecoveryChartMap } from "@automovie/interface";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../../test/src/support/throwsError";
-import { assert, test } from "../../../../../test/src/support/unit";
 import { parameterizeRecoveryChart } from "./parameterizeRecoveryChart";
 
 const square: IAutoMovieRecoveryChartMap.IInput = {

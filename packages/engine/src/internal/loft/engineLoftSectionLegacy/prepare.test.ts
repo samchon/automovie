@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionLegacy } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepare } from "./prepare";
 
 // Constant controls 1 at y = 0 and 3 at y = 10, both at rest. The cubic

@@ -1,15 +1,15 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, test } from "node:test";
+import { beforeAll, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { measurePhaseLength } from "./measurePhaseLength";
 
 let plain: IAutoMovieMotionHumanActionContext;
 let slowed: IAutoMovieMotionHumanActionContext;
-before(async (): Promise<void> => {
+beforeAll(async (): Promise<void> => {
   plain = motionActionContext(await humanFixtureBody("m-average"), {});
   slowed = { ...plain, tempo: 1.5 };
 });

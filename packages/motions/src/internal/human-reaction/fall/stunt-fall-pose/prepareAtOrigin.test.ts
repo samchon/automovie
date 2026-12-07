@@ -1,7 +1,8 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { motionHumanBody } from "../../../../../../../test/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../../test/src/support/unit";
+import { motionHumanBody } from "../../../test/human/motionHumanBody";
 import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";
 import { prepareAtOrigin } from "./prepareAtOrigin";
 

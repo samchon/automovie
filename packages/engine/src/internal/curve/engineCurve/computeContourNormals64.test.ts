@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { computeContourNormals64 } from "./computeContourNormals64";
 
 describe("computeContourNormals64", () => {

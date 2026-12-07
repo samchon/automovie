@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { before, describe, test } from "node:test";
+import { beforeAll, describe, test } from "vitest";
 
-import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanBone } from "../body-kinematics/readHumanBone";
@@ -20,7 +20,7 @@ describe("poseKeys", () => {
   let phases: IAutoMovieMotionHumanPhases;
   // The lumbar joint's flexion range end, degrees.
   let end: number;
-  before(async () => {
+  beforeAll(async () => {
     const body = await humanFixtureBody("m-average");
     context = motionActionContext(body, {});
     phases = AutoMovieMotionHumanPhases.of(context, { approach: 0.6, hold: 0.5, release: 0.4 });

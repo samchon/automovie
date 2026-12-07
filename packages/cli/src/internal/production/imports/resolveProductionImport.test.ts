@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import type { ResolveHookSync } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "node:test";
+import { describe, test } from "vitest";
 
 import { resolveProductionImport } from "./resolveProductionImport";
 

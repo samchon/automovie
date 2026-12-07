@@ -1,9 +1,10 @@
-import { AutoMovieEngineGeometry as Geometry } from "@automovie/engine";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieEngineGeometry as Geometry } from "../index";
 import type { IAutoMovieMesh, IAutoMovieSignedMeshQueryHit } from "@automovie/interface";
 
-import { closestTriangleDistanceSquaredOracle } from "../../../../test/src/support/engine/closestTriangleDistanceSquaredOracle";
-import { createSignedVoxelUnion } from "../../../../test/src/support/engine/createSignedVoxelUnion";
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
+import { closestTriangleDistanceSquaredOracle } from "../internal/test/engine/closestTriangleDistanceSquaredOracle";
+import { createSignedVoxelUnion } from "../internal/test/engine/createSignedVoxelUnion";
 
 describe("signed mesh witnesses", () => {
   test("distinguishes face, edge, vertex and surface witnesses", () => {

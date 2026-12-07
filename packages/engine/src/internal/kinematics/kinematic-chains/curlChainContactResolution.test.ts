@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import { ROM_TOLERANCE } from "../../joint-rom/ROM_TOLERANCE";
 import { curlChainContactResolution } from "./curlChainContactResolution";
 

@@ -1,5 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createTableTennisTableArchetype } from "./createTableTennisTableArchetype";
 
 /** ITTF Laws 2.1.1 and 2.2.2: the playing surface 2.74 m by 1.525 m, 76 cm above the floor; the net's top 15.25 cm above the surface, its posts 15.25 cm outside the side lines. */

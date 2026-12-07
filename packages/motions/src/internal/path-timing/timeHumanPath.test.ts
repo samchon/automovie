@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
 
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import { timeHumanPath } from "./timeHumanPath";
 
 test("integrates the acceleration ramp and coast between authored gridpoints", (): void => {

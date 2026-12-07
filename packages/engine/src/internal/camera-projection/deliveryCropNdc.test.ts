@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieDeliveryCropNdc } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { deliveryCropNdc } from "./deliveryCropNdc";
 
 describe("deliveryCropNdc", (): void => {

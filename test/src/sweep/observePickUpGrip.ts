@@ -1,3 +1,4 @@
+import { nclose, qclose, vclose } from "@automovie/config";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
@@ -29,14 +30,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanBody } from "../support/human/motionHumanBody";
-import { captureRefusal } from "../support/motions/captureRefusal";
-import { humanFixtureBody } from "../support/motions/humanFixtureBody";
-import { motionActionContext } from "../support/motions/motionActionContext";
-import { pickUpBottle } from "../support/motions/pickUpBottle";
-import { nclose } from "../support/numeric/nclose";
-import { qclose } from "../support/numeric/qclose";
-import { vclose } from "../support/numeric/vclose";
+import { motionHumanBody } from "../internal/human/motionHumanBody";
+import { captureRefusal } from "../internal/motions/captureRefusal";
+import { humanFixtureBody } from "../internal/motions/humanFixtureBody";
+import { motionActionContext } from "../internal/motions/motionActionContext";
+import { pickUpBottle } from "../internal/motions/pickUpBottle";
 
 const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
 const SUBJECT = "a";

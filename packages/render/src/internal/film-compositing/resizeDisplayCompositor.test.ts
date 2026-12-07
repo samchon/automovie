@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createDisplayCompositor } from "./createDisplayCompositor";
 import type { IDisplayCompositor } from "./IDisplayCompositor";
 import { resizeDisplayCompositor } from "./resizeDisplayCompositor";

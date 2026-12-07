@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieAimDriver,
   IAutoMovieChannel,
@@ -9,7 +11,6 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { AutoMovieEngineResolve } from "../../../index";
 import { prepareResolveFrame } from "./prepareResolveFrame";
 

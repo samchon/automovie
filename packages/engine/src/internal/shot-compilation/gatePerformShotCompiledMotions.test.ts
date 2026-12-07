@@ -1,10 +1,11 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type {
   IAutoMovieCompiledPerformance,
   IAutoMovieConstraintViolation,
   IAutoMovieViolationAppendItemsSink,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { gatePerformShotCompiledMotions } from "./gatePerformShotCompiledMotions";
 
 function sink() {

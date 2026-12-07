@@ -1,6 +1,7 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import type { IHumanGroupArticulation } from "./IHumanGroupArticulation";
 import type { IHumanGroupSpeed } from "./IHumanGroupSpeed";

@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
 import type { IAutoMovieRandom } from "@automovie/interface";
 
 import { prepareJitter } from "./prepareJitter";
 
-import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { motionActionContext } from "../../test/motions/motionActionContext";
 
 /** A stream whose Box-Muller pair at index 0 gives exactly `z`. */
 function drawing(z: number): IAutoMovieRandom {
