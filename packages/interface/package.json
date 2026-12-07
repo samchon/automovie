@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
+    "@nestia/e2e": "catalog:samchon",
     "rimraf": "catalog:utils",
     "ttsc": "catalog:samchon",
     "typescript": "catalog:typescript",

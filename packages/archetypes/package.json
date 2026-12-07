@@ -94,8 +94,10 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
+    "@automovie/motions": "workspace:^",
     "@automovie/render": "workspace:^",
     "@automovie/viewer": "workspace:^",
+    "@nestia/e2e": "catalog:samchon",
     "@ttsc/evidence": "catalog:samchon",
     "@ttsc/lint": "catalog:samchon",
     "@types/node": "catalog:utils",

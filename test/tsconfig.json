@@ -6,7 +6,15 @@
     "rewriteRelativeImportExtensions": true,
     "resolveJsonModule": false,
     "jsx": "react-jsx",
-    "types": ["*"]
+    "types": ["*"],
+    "paths": {
+      "@automovie/archetypes": ["../packages/archetypes/src/index.ts"],
+      "@automovie/archetypes/*": ["../packages/archetypes/src/*/index.ts"],
+      "@automovie/human": ["../packages/human/src/index.ts"],
+      "@automovie/ingest": ["../packages/ingest/src/index.ts"],
+      "@automovie/render": ["../packages/render/src/index.ts"],
+      "@automovie/viewer": ["../packages/viewer/src/index.ts"]
+    }
   },
   "include": [
     "src",

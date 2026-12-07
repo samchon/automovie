@@ -13,8 +13,7 @@ on:
       - "packages/*/tsconfig.json"
       - "packages/*/lint.config.ts"
       - "packages/*/package.json"
-      - "packages/template/build/**"
-      - "package.json"
+      - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
   workflow_dispatch:
 

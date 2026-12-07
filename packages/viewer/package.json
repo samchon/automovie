@@ -50,6 +50,7 @@
   },
   "devDependencies": {
     "@automovie/config": "workspace:^",
+    "@nestia/e2e": "catalog:samchon",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "@types/three": "catalog:three",

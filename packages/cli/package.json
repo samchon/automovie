@@ -92,6 +92,7 @@
   "devDependencies": {
     "@automovie/config": "workspace:^",
     "@automovie/render": "workspace:^",
+    "@nestia/e2e": "catalog:samchon",
     "@ttsc/evidence": "catalog:samchon",
     "@types/node": "catalog:utils",
     "esbuild": "catalog:vite",

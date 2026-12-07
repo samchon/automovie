@@ -56,6 +56,7 @@
     "@automovie/human": "workspace:^",
     "@automovie/render": "workspace:^",
     "@automovie/viewer": "workspace:^",
+    "@nestia/e2e": "catalog:samchon",
     "@ttsc/evidence": "catalog:samchon",
     "automovie": "workspace:^",
     "playwright-core": "catalog:media",

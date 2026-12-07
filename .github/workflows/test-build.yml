@@ -1,9 +1,30 @@
 name: test-build
 on:
   pull_request:
-  push:
-    branches:
-      - master
+    paths:
+      - ".github/workflows/test-build.yml"
+      - "config/**"
+      - "packages/*/src/**/*.ts"
+      - "packages/*/src/**/*.tsx"
+      - "packages/*/src/**/*.mts"
+      - "packages/*/tsconfig.json"
+      - "packages/*/lint.config.ts"
+      - "packages/*/package.json"
+      - "gallery/src/**/*.ts"
+      - "gallery/src/**/*.tsx"
+      - "gallery/tsconfig.json"
+      - "gallery/package.json"
+      - "test/src/**/*.ts"
+      - "test/src/**/*.tsx"
+      - "test/src/**/*.cts"
+      - "test/src/**/*.mts"
+      - "test/unit.config.mts"
+      - "test/tsconfig.json"
+      - "test/lint.config.ts"
+      - "test/package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+  workflow_dispatch:
 
 permissions:
   contents: read

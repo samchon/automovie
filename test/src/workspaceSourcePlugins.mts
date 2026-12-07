@@ -3,18 +3,29 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+const testRoot = path.resolve(import.meta.dirname, "..");
+
 const installed: Plugin = {
   name: "installed-packages",
   setup(setup: PluginBuild): void {
     const resolving = Symbol("resolving");
     setup.onResolve({ filter: /^[^./]/ }, async (args) => {
       if (args.pluginData === resolving) return undefined;
-      const resolved = await setup.resolve(args.path, {
+      let resolved = await setup.resolve(args.path, {
         kind: args.kind,
         importer: args.importer,
         resolveDir: args.resolveDir,
         pluginData: resolving,
       });
+      if (resolved.errors.length !== 0 && args.resolveDir !== testRoot) {
+        const fallback = await setup.resolve(args.path, {
+          kind: args.kind,
+          importer: args.importer,
+          resolveDir: testRoot,
+          pluginData: resolving,
+        });
+        if (fallback.errors.length === 0) resolved = fallback;
+      }
       if (resolved.errors.length !== 0) return { errors: resolved.errors };
       if (resolved.external) return { path: args.path, external: true };
       return resolved.path.split(/[\\/]/).includes("node_modules")

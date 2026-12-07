@@ -49,6 +49,7 @@
     "@automovie/config": "workspace:^",
     "@automovie/recovery": "workspace:^",
     "@napi-rs/canvas": "1.0.1",
+    "@nestia/e2e": "catalog:samchon",
     "@automovie/render": "workspace:^",
     "@automovie/viewer": "workspace:^",
     "automovie": "workspace:^",

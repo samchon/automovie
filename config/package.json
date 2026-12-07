@@ -7,11 +7,13 @@
   },
   "devDependencies": {
     "@ttsc/evidence": "catalog:samchon",
-    "@types/node": "catalog:utils",
-    "ttsc": "catalog:samchon",
     "@ttsc/lint": "catalog:samchon",
-    "typescript": "catalog:typescript",
-    "@wrtnlabs/evidence": "catalog:samchon"
+    "@ttsc/unplugin": "catalog:samchon",
+    "@types/node": "catalog:utils",
+    "@wrtnlabs/evidence": "catalog:samchon",
+    "tinyglobby": "catalog:utils",
+    "ttsc": "catalog:samchon",
+    "typescript": "catalog:typescript"
   },
   "imports": {
     "#config/*": "./src/*.ts"
