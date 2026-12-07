@@ -1,6 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCyclingHelmet } from "./AutoMovieArchetypeCyclingHelmet";
+import { AutoMovieArchetypeHat } from "./AutoMovieArchetypeHat";
+import { AutoMovieArchetypeSpectacles } from "./AutoMovieArchetypeSpectacles";
+import { AutoMovieArchetypeWatch } from "./AutoMovieArchetypeWatch";
 import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
-import { WEARABLE_PRODUCERS } from "../internal/wearable-geometry/WEARABLE_PRODUCERS";
 import { WORN_PROP_DRAW_BANDS } from "../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_KINDS } from "../internal/wearable-geometry/WORN_PROP_DRAW_KINDS";
 import { WORN_PROP_DRAW_STRAP } from "../internal/wearable-geometry/WORN_PROP_DRAW_STRAP";
@@ -89,5 +92,10 @@ export namespace AutoMovieArchetypeWearable {
   export const BANDS: typeof WORN_PROP_DRAW_BANDS = WORN_PROP_DRAW_BANDS;
 
   /** Maps each saved selector to its narrow named authoring factory. */
-  export const PRODUCERS = WEARABLE_PRODUCERS;
+  export const PRODUCERS = {
+    watch: AutoMovieArchetypeWatch.create,
+    hat: AutoMovieArchetypeHat.create,
+    spectacles: AutoMovieArchetypeSpectacles.create,
+    helmet: AutoMovieArchetypeCyclingHelmet.create,
+  } as const satisfies Readonly<Record<Kind, unknown>>;
 }

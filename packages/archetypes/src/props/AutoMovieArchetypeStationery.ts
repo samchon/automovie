@@ -1,7 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { STATIONERY_PRODUCERS } from "../internal/handheld-accessories/STATIONERY_PRODUCERS";
-import { STATIONERY_PRODUCER_VARIANTS } from "../internal/handheld-accessories/STATIONERY_PRODUCER_VARIANTS";
+import { AutoMovieArchetypeBook } from "./AutoMovieArchetypeBook";
+import { AutoMovieArchetypeClipboard } from "./AutoMovieArchetypeClipboard";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
+import { AutoMovieArchetypePen } from "./AutoMovieArchetypePen";
+import { STATIONERY_PRODUCER_VARIANTS } from "../internal/handheld-accessories/STATIONERY_PRODUCER_VARIANTS";
 import type { IStationeryDrawParams } from "../internal/handheld-accessories/IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "../internal/handheld-accessories/STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_KINDS } from "../internal/handheld-accessories/STATIONERY_DRAW_KINDS";
@@ -112,7 +114,13 @@ export namespace AutoMovieArchetypeStationery {
    * Named factories keyed by saved kind. Paper and map share the paper factory
    * and use distinct formats.
    */
-  export const PRODUCERS = STATIONERY_PRODUCERS;
+  export const PRODUCERS = {
+    book: AutoMovieArchetypeBook.create,
+    paper: AutoMovieArchetypePaper.create,
+    pen: AutoMovieArchetypePen.create,
+    clipboard: AutoMovieArchetypeClipboard.create,
+    map: AutoMovieArchetypePaper.create,
+  } as const satisfies Readonly<Record<Kind, unknown>>;
 
   /** Named paper formats corresponding to the two saved paper selectors. */
   export interface IProducerVariants {

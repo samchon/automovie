@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
+import { AutoMovieArchetypeLighter } from "./AutoMovieArchetypeLighter";
 import type { ISmokingPropDrawParams } from "../internal/handheld-accessories/ISmokingPropDrawParams";
-import { SMOKING_PRODUCERS } from "../internal/handheld-accessories/SMOKING_PRODUCERS";
 import { SMOKING_PROP_DRAW_BANDS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_BANDS";
 import { SMOKING_PROP_DRAW_KINDS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_KINDS";
 import { SMOKING_PROP_DRAW_MODELS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_MODELS";
@@ -82,5 +83,8 @@ export namespace AutoMovieArchetypeSmoking {
   export const BANDS: typeof SMOKING_PROP_DRAW_BANDS = SMOKING_PROP_DRAW_BANDS;
 
   /** The named producer selected by each saved kind. */
-  export const PRODUCERS = SMOKING_PRODUCERS;
+  export const PRODUCERS = {
+    cigarette: AutoMovieArchetypeCigarette.create,
+    lighter: AutoMovieArchetypeLighter.create,
+  } as const satisfies Readonly<Record<Kind, unknown>>;
 }

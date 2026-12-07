@@ -1,10 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { AutoMovieArchetypeCrosstie } from "./AutoMovieArchetypeCrosstie";
 import { AutoMovieArchetypeCrowdBarrier } from "./AutoMovieArchetypeCrowdBarrier";
 import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
+import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
 import { OBSTACLE_BANDS } from "../internal/outdoor-structures/OBSTACLE_BANDS";
-import { OBSTACLE_PRODUCERS } from "../internal/mounted-fixtures/OBSTACLE_PRODUCERS";
 import { fixtureDrawObstacle } from "../internal/mounted-fixtures/fixtureDrawObstacle";
 
 import { createObstacleArchetype } from "../internal/mounted-fixtures/createObstacleArchetype";
@@ -166,7 +167,15 @@ export namespace AutoMovieArchetypeObstacle {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = OBSTACLE_BANDS;
   /** The fixed producer of each saved kind. */
-  export const PRODUCERS: typeof OBSTACLE_PRODUCERS = OBSTACLE_PRODUCERS;
+  export const PRODUCERS = {
+    crosstie: AutoMovieArchetypeCrosstie.create,
+    sandbag: AutoMovieArchetypeSandbag.create,
+    jerseyBarrier: AutoMovieArchetypeJerseyBarrier.create,
+    crowdBarrier: AutoMovieArchetypeCrowdBarrier.create,
+    ropeAndPosts: AutoMovieArchetypeRopeStanchions.create,
+  } as const satisfies Readonly<
+    Record<Kind, (...args: never[]) => AutoMovieArchetype>
+  >;
 
   /** The obstacles' estimated construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {

@@ -1,6 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeAtm } from "./AutoMovieArchetypeAtm";
+import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
+import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
 import { fixtureDrawMachine } from "../internal/mounted-fixtures/fixtureDrawMachine";
-import { MACHINE_PRODUCERS } from "../internal/mounted-fixtures/MACHINE_PRODUCERS";
 import { SERVICE_CABINET_MODELS } from "../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
 import { SERVICE_CABINET_BANDS } from "../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 
@@ -136,5 +138,11 @@ export namespace AutoMovieArchetypeMachine {
   export const BANDS: typeof SERVICE_CABINET_BANDS = SERVICE_CABINET_BANDS;
 
   /** The fixed producer of each saved kind. */
-  export const PRODUCERS: typeof MACHINE_PRODUCERS = MACHINE_PRODUCERS;
+  export const PRODUCERS = {
+    vendingMachine: AutoMovieArchetypeVendingMachine.create,
+    payStation: AutoMovieArchetypePayStation.create,
+    atm: AutoMovieArchetypeAtm.create,
+  } as const satisfies Readonly<
+    Record<Kind, (...args: never[]) => AutoMovieArchetype>
+  >;
 }
