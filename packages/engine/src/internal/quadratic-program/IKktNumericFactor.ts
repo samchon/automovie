@@ -19,4 +19,10 @@ export interface IKktNumericFactor {
 
   /** Largest magnitude among the original Hessian diagonal entries. */
   maxPrimalDiagonal: number;
+
+  /** Whether every stored matrix entry stays within the fast-split bound. */
+  avSmall: boolean;
+
+  /** Whether every stored factor entry stays within the fast-split bound. */
+  lxSmall: boolean;
 }

@@ -131,6 +131,84 @@ describe("quadratic factor", () => {
     nearVector(nested.primal, [2], 1e-8);
     nearVector(nested.dual, [0], 1e-8);
   });
+
+  test("reuses pooled iteration storage bit-identically and handles extreme exponents", () => {
+    const { pattern, data } = factorFixture();
+    const factor = prepareKktFactor(pattern)(data);
+    const first = factor.prepareIteration();
+    assert.equal(first.refactor(Float64Array.of(2, 1)), true);
+    nearVector(first.solve(Float64Array.of(6, -2, 22, 11, 5)), [2, -1, 3, 1, -2]);
+    assert.equal(first.refactor(Float64Array.of(0, 3)), true);
+    nearVector(first.solveConstant(Float64Array.of(6, -2, 22, 13, 9)), [2, -1, 3, 1, -2]);
+    first.release();
+
+    // Sequential acquire reuses the released slot and reproduces identical bits.
+    const second = factor.prepareIteration();
+    assert.equal(second.refactor(Float64Array.of(2, 1)), true);
+    const pooledSolution = second.solve(Float64Array.of(6, -2, 22, 11, 5));
+    const snapshotSolve = factor.update(Float64Array.of(2, 1));
+    assert.ok(pooledSolution && snapshotSolve);
+    const snapshotSolution = snapshotSolve(Float64Array.of(6, -2, 22, 11, 5));
+    assert.deepEqual(Array.from(pooledSolution), Array.from(snapshotSolution!));
+    second.release();
+
+    // Extreme exponents above 2^500 exercise the slow-path compensated arithmetic.
+    const big: number = 2 ** 520;
+    const scaled: IQuadraticData = {
+      ...data,
+      p: Float64Array.of(6 * big, 7 * big, 8 * big),
+      values: Float64Array.of(big, 2 * big, -big, 3 * big),
+      edges: [{ row: 1, column: 2, value: big }, { row: 0, column: 2, value: -2 * big }],
+    };
+    const bigSolve = prepareKktFactor(pattern)(scaled).update(
+      Float64Array.of(2 * big, big),
+    );
+    assert.ok(bigSolve);
+    nearVector(
+      bigSolve(Float64Array.of(6 * big, -2 * big, 22 * big, 11 * big, 5 * big)),
+      [2, -1, 3, 1, -2],
+      1e-9,
+    );
+  });
+
+  test("sorts wide columns stably past the insertion-sort cutoff", () => {
+    const n: number = 40;
+    const columns: Int32Array = new Int32Array(n + 1);
+    const rows: Int32Array = new Int32Array(n);
+    const values: Float64Array = new Float64Array(n);
+    for (let i: number = 0; i < n; i++) {
+      columns[i + 1] = i + 1;
+      rows[i] = 0;
+      values[i] = i % 2 === 0 ? 1 : -1;
+    }
+    const p: Float64Array = new Float64Array(n).fill(2);
+    const wide: IQuadraticData = {
+      n,
+      m: 1,
+      equalities: 0,
+      columns,
+      rows,
+      values,
+      p,
+      q: new Float64Array(n),
+      b: new Float64Array(1),
+      originalRows: Int32Array.of(0),
+      signs: Float64Array.of(1),
+      d: new Float64Array(n).fill(1),
+      e: Float64Array.of(1),
+      c: 1,
+      normq: 0,
+      normb: 0,
+    };
+    const solve = prepareKktFactor(wide)(wide).update(Float64Array.of(1));
+    assert.ok(solve);
+    // Exact solution: x_i = 1, z = 0 gives P*x + A'*z = 2 and A*x - z = 0.
+    const rhs: Float64Array = new Float64Array(n + 1);
+    rhs.fill(2, 0, n);
+    const expected: number[] = new Array<number>(n).fill(1);
+    expected.push(0);
+    nearVector(solve(rhs), expected, 1e-10);
+  });
 });
 
 function factorFixture(): { pattern: IQuadraticData; data: IQuadraticData } {

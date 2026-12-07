@@ -1,8 +1,6 @@
 import { type IAutoMovieQuadraticConicProgram } from "@automovie/interface";
 import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import type { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import type { IQuadraticConicEntry } from "./IQuadraticConicEntry";
-import type { IQuadraticConicSide } from "./IQuadraticConicSide";
 
 /**
  * Expand admitted interval CSC into zero and nonnegative cone form.
@@ -16,78 +14,142 @@ export function createQuadraticConicProgram(
 ): IAutoMovieQuadraticConicProgram {
   const n: number = input.diagonal.length;
   const count: number = input.lower.length;
-  const mapping: IQuadraticConicSide[] = [];
-  const sides: number[][] = Array.from({ length: count }, (): number[] => []);
-  for (let row: number = 0; row < count; row++)
-    if (input.lower[row] === input.upper[row])
-      mapping.push({ original: row, sign: 1, bound: input.lower[row]! });
-  const equalities: number = mapping.length;
+  const lowerIn: readonly number[] = input.lower;
+  const upperIn: readonly number[] = input.upper;
+
+  let equalities: number = 0;
+  let totalRows: number = 0;
   for (let row: number = 0; row < count; row++) {
-    if (input.lower[row] === input.upper[row]) continue;
-    if (input.upper[row]! < QUADRATIC_INFINITY)
-      mapping.push({ original: row, sign: 1, bound: input.upper[row]! });
-    if (input.lower[row]! > -QUADRATIC_INFINITY)
-      mapping.push({ original: row, sign: -1, bound: -input.lower[row]! });
-  }
-  for (let row: number = 0; row < mapping.length; row++)
-    sides[mapping[row]!.original]!.push(row);
-  const columns: Int32Array = new Int32Array(n + 1);
-  const rows: number[] = [];
-  const values: number[] = [];
-  for (let column: number = 0; column < n; column++) {
-    const entries: IQuadraticConicEntry[] = [];
-    for (
-      let at: number = input.columns[column]!;
-      at < input.columns[column + 1]!;
-      at++
-    )
-      for (const row of sides[input.rowIndices[at]!]!)
-        entries.push({ row, value: mapping[row]!.sign * input.values[at]! });
-    entries.sort(
-      (a: { row: number }, b: { row: number }): number => a.row - b.row,
-    );
-    for (const entry of entries) {
-      rows.push(entry.row);
-      values.push(entry.value);
+    const l: number = lowerIn[row]!;
+    const u: number = upperIn[row]!;
+    if (l === u) {
+      equalities++;
+      totalRows++;
+    } else {
+      if (u < QUADRATIC_INFINITY) totalRows++;
+      if (l > -QUADRATIC_INFINITY) totalRows++;
     }
-    if (rows.length > 0x7fffffff)
-      throw new Error("Expanded quadratic matrix exceeds int32 storage.");
-    columns[column + 1] = rows.length;
   }
-  const b: Float64Array = Float64Array.from(
-    mapping,
-    (entry: { bound: number }): number => entry.bound,
-  );
+
+  const originalRows: Int32Array = new Int32Array(totalRows);
+  const signs: Float64Array = new Float64Array(totalRows);
+  const b: Float64Array = new Float64Array(totalRows);
+  const upperMap: Int32Array = new Int32Array(count).fill(-1);
+  const lowerMap: Int32Array = new Int32Array(count).fill(-1);
+  let eqAt: number = 0;
+  let ineqAt: number = equalities;
+  let normb: number = 0;
+  for (let row: number = 0; row < count; row++) {
+    const l: number = lowerIn[row]!;
+    const u: number = upperIn[row]!;
+    if (l === u) {
+      upperMap[row] = eqAt;
+      originalRows[eqAt] = row;
+      signs[eqAt] = 1;
+      b[eqAt] = l;
+      normb = Math.max(normb, Math.abs(l));
+      eqAt++;
+    } else {
+      if (u < QUADRATIC_INFINITY) {
+        upperMap[row] = ineqAt;
+        originalRows[ineqAt] = row;
+        signs[ineqAt] = 1;
+        b[ineqAt] = u;
+        normb = Math.max(normb, Math.abs(u));
+        ineqAt++;
+      }
+      if (l > -QUADRATIC_INFINITY) {
+        lowerMap[row] = ineqAt;
+        originalRows[ineqAt] = row;
+        signs[ineqAt] = -1;
+        const bound: number = -l;
+        b[ineqAt] = bound;
+        normb = Math.max(normb, Math.abs(bound));
+        ineqAt++;
+      }
+    }
+  }
+
+  const inColumns: readonly number[] = input.columns;
+  const inRows: readonly number[] = input.rowIndices;
+  const inValues: readonly number[] = input.values;
+  const columns: Int32Array = new Int32Array(n + 1);
+  let totalEntries: number = 0;
+  for (let column: number = 0; column < n; column++) {
+    const end: number = inColumns[column + 1]!;
+    for (let at: number = inColumns[column]!; at < end; at++) {
+      const r: number = inRows[at]!;
+      if (upperMap[r] !== -1) totalEntries++;
+      if (lowerMap[r] !== -1) totalEntries++;
+    }
+    if (totalEntries > 0x7fffffff)
+      throw new Error("Expanded quadratic matrix exceeds int32 storage.");
+    columns[column + 1] = totalEntries;
+  }
+
+  const rows: Int32Array = new Int32Array(totalEntries);
+  const values: Float64Array = new Float64Array(totalEntries);
+  for (let column: number = 0; column < n; column++) {
+    const colStart: number = columns[column]!;
+    let cursor: number = colStart;
+    const end: number = inColumns[column + 1]!;
+    for (let at: number = inColumns[column]!; at < end; at++) {
+      const r: number = inRows[at]!;
+      const v: number = inValues[at]!;
+      const uRow: number = upperMap[r]!;
+      if (uRow !== -1) {
+        rows[cursor] = uRow;
+        values[cursor++] = v;
+      }
+      const lRow: number = lowerMap[r]!;
+      if (lRow !== -1) {
+        rows[cursor] = lRow;
+        values[cursor++] = -v;
+      }
+    }
+    // Insertion sort column slice by conic row ascending (equalities precede inequalities).
+    for (let i: number = colStart + 1; i < cursor; i++) {
+      const r: number = rows[i]!;
+      const v: number = values[i]!;
+      let place: number = i;
+      while (place > colStart && rows[place - 1]! > r) {
+        rows[place] = rows[place - 1]!;
+        values[place] = values[place - 1]!;
+        place--;
+      }
+      rows[place] = r;
+      values[place] = v;
+    }
+  }
+
+  const p: Float64Array = new Float64Array(n);
+  const q: Float64Array = new Float64Array(n);
+  const diagonalIn: readonly number[] = input.diagonal;
+  const linearIn: readonly number[] = input.linear;
+  let normq: number = 0;
+  for (let i: number = 0; i < n; i++) {
+    p[i] = diagonalIn[i]!;
+    const qi: number = linearIn[i]!;
+    q[i] = qi;
+    normq = Math.max(normq, Math.abs(qi));
+  }
+
   return {
     n,
-    m: mapping.length,
+    m: totalRows,
     equalities,
-    p: Float64Array.from(input.diagonal),
-    q: Float64Array.from(input.linear),
+    p,
+    q,
     b,
     columns,
-    rows: Int32Array.from(rows),
-    values: Float64Array.from(values),
-    originalRows: Int32Array.from(
-      mapping,
-      (entry: { original: number }): number => entry.original,
-    ),
-    signs: Float64Array.from(
-      mapping,
-      (entry: { sign: number }): number => entry.sign,
-    ),
+    rows,
+    values,
+    originalRows,
+    signs,
     d: new Float64Array(n).fill(1),
-    e: new Float64Array(mapping.length).fill(1),
+    e: new Float64Array(totalRows).fill(1),
     c: 1,
-    normq: input.linear.reduce(
-      (norm: number, value: number): number =>
-        Math.max(norm, Math.abs(value)),
-      0,
-    ),
-    normb: b.reduce(
-      (norm: number, value: number): number =>
-        Math.max(norm, Math.abs(value)),
-      0,
-    ),
+    normq,
+    normb,
   };
 }

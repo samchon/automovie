@@ -10,4 +10,6 @@ export interface ISparseQuadraticConic {
   sources: Int32Array;
   factor: ReturnType<typeof prepareKktFactor>;
   numeric?: ISparseQuadraticNumeric;
+  bScratch?: Float64Array;
+  stateBuffer?: Float64Array;
 }

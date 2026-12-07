@@ -50,35 +50,44 @@ export function prepareSparseQuadraticConic(
       signs[next++] = -1;
     }
   }
+  const cStart: readonly number[] = constraints.start;
+  const cIndex: readonly number[] = constraints.index;
   const columns: Int32Array = new Int32Array(n + 1);
-  const rows: number[] = [];
-  const sources: number[] = [];
+  let total: number = 0;
   for (let column: number = 0; column < n; column++) {
-    for (
-      let at: number = constraints.start[column]!;
-      at < constraints.start[column + 1]!;
-      at++
-    ) {
-      const row: number = constraints.index[at]!;
+    const end: number = cStart[column + 1]!;
+    for (let at: number = cStart[column]!; at < end; at++) {
+      const row: number = cIndex[at]!;
+      if (upperRows[row] !== -1) total++;
+      if (lowerRows[row] !== -1) total++;
+    }
+    columns[column + 1] = total;
+  }
+  const rows: Int32Array = new Int32Array(total);
+  const sources: Int32Array = new Int32Array(total);
+  let cursor: number = 0;
+  for (let column: number = 0; column < n; column++) {
+    const end: number = cStart[column + 1]!;
+    for (let at: number = cStart[column]!; at < end; at++) {
+      const row: number = cIndex[at]!;
       const upper: number = upperRows[row]!;
       const lower: number = lowerRows[row]!;
       if (upper !== -1) {
-        rows.push(upper);
-        sources.push(at);
+        rows[cursor] = upper;
+        sources[cursor++] = at;
       }
       if (lower !== -1) {
-        rows.push(lower);
-        sources.push(~at);
+        rows[cursor] = lower;
+        sources[cursor++] = ~at;
       }
     }
-    columns[column + 1] = rows.length;
   }
   const data: IQuadraticData = {
     n,
     m,
     equalities,
     columns,
-    rows: Int32Array.from(rows),
+    rows,
     originalRows,
     signs,
     d: new Float64Array(n).fill(1),
@@ -88,14 +97,14 @@ export function prepareSparseQuadraticConic(
     p: new Float64Array(n),
     q: new Float64Array(n),
     b: new Float64Array(m),
-    values: new Float64Array(rows.length),
+    values: new Float64Array(total),
     normq: 0,
     normb: 0,
   };
   return {
     active,
     data,
-    sources: Int32Array.from(sources),
+    sources,
     factor: prepareKktFactor(data),
   };
 }

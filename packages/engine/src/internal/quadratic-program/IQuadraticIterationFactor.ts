@@ -5,4 +5,5 @@ export interface IQuadraticIterationFactor {
   refactor(h: Float64Array): boolean;
   solveConstant: QuadraticFactorSolve;
   solve: QuadraticFactorSolve;
+  release(): void;
 }

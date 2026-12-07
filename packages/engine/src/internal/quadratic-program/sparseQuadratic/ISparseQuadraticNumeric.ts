@@ -11,4 +11,5 @@ export interface ISparseQuadraticNumeric {
   rowScales: readonly Float64Array[];
   factor: IAutoMovieCreateQuadraticFactor.IResult;
   initialize: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]>;
+  scaledScratch?: IQuadraticData;
 }

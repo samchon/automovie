@@ -27,13 +27,42 @@ export function prepareSparseQuadraticNumeric(
   edgeSlots: readonly ISparseQuadraticEdgeSlot[],
   diagonal: readonly number[],
 ): ISparseQuadraticNumeric {
-  const p: Float64Array = Float64Array.from(problem.hessian.value);
-  const a: Float64Array = Float64Array.from(problem.constraints.value);
-  const q: Float64Array = Float64Array.from(problem.linear);
-  const values: Float64Array = Float64Array.from(
-    conic.sources,
-    (at): number => (at < 0 ? -a[~at]! : a[at]!),
-  );
+  const hValues: readonly number[] = problem.hessian.value;
+  const p: Float64Array = new Float64Array(hValues.length);
+  for (let i: number = 0; i < hValues.length; i++) p[i] = hValues[i]!;
+
+  const cValues: readonly number[] = problem.constraints.value;
+  const a: Float64Array = new Float64Array(cValues.length);
+  for (let i: number = 0; i < cValues.length; i++) a[i] = cValues[i]!;
+
+  const linear: readonly number[] = problem.linear;
+  const q: Float64Array = new Float64Array(linear.length);
+  let normq: number = 0;
+  for (let i: number = 0; i < linear.length; i++) {
+    const value: number = linear[i]!;
+    q[i] = value;
+    normq = Math.max(normq, Math.abs(value));
+  }
+
+  const sources: Int32Array = conic.sources;
+  const values: Float64Array = new Float64Array(sources.length);
+  for (let i: number = 0; i < sources.length; i++) {
+    const at: number = sources[i]!;
+    values[i] = at < 0 ? -a[~at]! : a[at]!;
+  }
+
+  const diagP: Float64Array = new Float64Array(diagonal.length);
+  for (let i: number = 0; i < diagonal.length; i++) {
+    const at: number = diagonal[i]!;
+    diagP[i] = at < 0 ? 0 : p[at]!;
+  }
+
+  const edges: IQuadraticEdge[] = new Array<IQuadraticEdge>(edgeSlots.length);
+  for (let i: number = 0; i < edgeSlots.length; i++) {
+    const slot: ISparseQuadraticEdgeSlot = edgeSlots[i]!;
+    edges[i] = { row: slot.row, column: slot.column, value: p[slot.at]! };
+  }
+
   const rowScales: Float64Array[] = [];
   const scaled: IQuadraticData = equilibrateQuadraticCoefficients(
     {
@@ -41,16 +70,10 @@ export function prepareSparseQuadraticNumeric(
       values,
       b,
       normb,
-      edges: edgeSlots.map(
-        ({ row, column, at }): IQuadraticEdge => ({
-          row,
-          column,
-          value: p[at]!,
-        }),
-      ),
-      p: Float64Array.from(diagonal, (at) => (at < 0 ? 0 : p[at]!)),
+      edges,
+      p: diagP,
       q,
-      normq: q.reduce((norm, value) => Math.max(norm, Math.abs(value)), 0),
+      normq,
     },
     rowScales,
   );

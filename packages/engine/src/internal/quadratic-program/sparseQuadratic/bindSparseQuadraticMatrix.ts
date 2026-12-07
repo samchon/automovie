@@ -21,26 +21,27 @@ export function bindSparseQuadraticMatrix(
     matrix.start[matrix.columns] !== matrix.index.length
   )
     throw new Error("Invalid quadratic CSC dimensions.");
-  for (let column = 0; column < matrix.columns; column++) {
-    const end = matrix.start[column + 1]!;
+  const seen: Int32Array = new Int32Array(matrix.rows).fill(-1);
+  for (let column: number = 0; column < matrix.columns; column++) {
+    const start: number = matrix.start[column]!;
+    const end: number = matrix.start[column + 1]!;
     if (
       !Number.isSafeInteger(end) ||
-      end < matrix.start[column]! ||
+      end < start ||
       end > matrix.index.length
     )
       throw new Error("Invalid quadratic CSC column.");
-    const seen = new Set<number>();
-    for (let at = matrix.start[column]!; at < end; at++) {
-      const row = matrix.index[at]!;
+    for (let at: number = start; at < end; at++) {
+      const row: number = matrix.index[at]!;
       if (
         !Number.isSafeInteger(row) ||
         row < 0 ||
         row >= matrix.rows ||
         (triangular && row > column) ||
-        seen.has(row)
+        seen[row] === column
       )
         throw new Error("Invalid quadratic CSC row.");
-      seen.add(row);
+      seen[row] = column;
     }
   }
   return {

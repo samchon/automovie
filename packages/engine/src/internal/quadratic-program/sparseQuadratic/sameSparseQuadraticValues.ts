@@ -9,5 +9,7 @@ export function sameSparseQuadraticValues(
   snapshot: Float64Array,
   values: readonly number[],
 ): boolean {
-  return snapshot.every((value, at) => Object.is(value, values[at]));
+  for (let at: number = 0; at < snapshot.length; at++)
+    if (!Object.is(snapshot[at], values[at])) return false;
+  return true;
 }

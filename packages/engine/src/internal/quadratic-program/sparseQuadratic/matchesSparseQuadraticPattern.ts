@@ -12,13 +12,21 @@ export function matchesSparseQuadraticPattern(
   pattern: AutoMovieEngineSparseQuadratic.IMatrix,
   matrix: AutoMovieEngineSparseQuadratic.IMatrix,
 ): boolean {
-  return (
-    matrix.rows === pattern.rows &&
-    matrix.columns === pattern.columns &&
-    matrix.value.length === pattern.index.length &&
-    matrix.index.length === pattern.index.length &&
-    matrix.start.length === pattern.start.length &&
-    pattern.start.every((v, i) => v === matrix.start[i]) &&
-    pattern.index.every((v, i) => v === matrix.index[i])
-  );
+  const patternStart: readonly number[] = pattern.start;
+  const matrixStart: readonly number[] = matrix.start;
+  const patternIndex: readonly number[] = pattern.index;
+  const matrixIndex: readonly number[] = matrix.index;
+  if (
+    matrix.rows !== pattern.rows ||
+    matrix.columns !== pattern.columns ||
+    matrix.value.length !== patternIndex.length ||
+    matrixIndex.length !== patternIndex.length ||
+    matrixStart.length !== patternStart.length
+  )
+    return false;
+  for (let i: number = 0; i < patternStart.length; i++)
+    if (patternStart[i] !== matrixStart[i]) return false;
+  for (let i: number = 0; i < patternIndex.length; i++)
+    if (patternIndex[i] !== matrixIndex[i]) return false;
+  return true;
 }
