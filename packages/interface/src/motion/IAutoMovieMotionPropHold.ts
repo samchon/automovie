@@ -65,7 +65,7 @@ export namespace IAutoMovieMotionPropHold {
     handContactStart?: number;
 
     /**
-     * How the hand must meet the sphere at `handContactFrom`. `palms` fits the
+     * How the hand must meet the sphere. `palms` fits the
      * palm material tangent to the sphere, facing its centre, with no hand part
      * inside it. Absent, the hand only has to reach the sphere's surface.
      */

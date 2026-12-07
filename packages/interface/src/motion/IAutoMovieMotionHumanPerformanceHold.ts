@@ -1,10 +1,10 @@
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
-/** Contracts used by HumanPerformanceHold.prop. */
+/** The contracts of a performer's hold on a prop. */
 export namespace IAutoMovieMotionHumanPerformanceHold {
   /**
-   * A prop's world frame at a film second. Input
-   * own of HumanPerformanceHold.prop. The performer reading the prop and their
+   * A prop's world frame at a film second.
+   * The performer reading the prop and their
    * own bones, for a prop they may carry.
    */
   export interface IPropOwn {

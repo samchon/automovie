@@ -1,0 +1,22 @@
+import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
+import type * as THREE from "three";
+
+import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
+import { placeDrawLayer } from "./placeDrawLayer";
+
+/**
+ * A layer's placement at an output second on its own entry clock by
+ * {@link placeDrawLayer}, followed by the subject's render-target work at that
+ * second.
+ */
+export function placeDrawFilmLayer<
+  TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
+>(
+  props: AutoMovieRenderDrawFilm.IProps<TRenderer>,
+  layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
+): (seconds: number) => Promise<void> {
+  return async (at: number): Promise<void> => {
+    await placeDrawLayer(props.name, props.scene, layer, at);
+    props.scene.beforeDraw?.(props.renderer, at);
+  };
+}

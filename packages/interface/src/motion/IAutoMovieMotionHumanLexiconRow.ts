@@ -2,8 +2,8 @@ import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanAction
 
 /**
  * One row of the lexicon: a shipped template under a name of its own, with some
- * of its parameters fixed. It is data; `AutoMovieMotionHumanLexicon.register`
- * reads it into the registration the grammar runs.
+ * of its parameters fixed. It is data; the lexicon reads it into the
+ * registration the grammar runs.
  */
 export interface IAutoMovieMotionHumanLexiconRow {
   /** The group the row is listed under, such as `blade` or `gait`. */

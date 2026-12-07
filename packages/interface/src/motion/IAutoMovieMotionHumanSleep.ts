@@ -7,16 +7,6 @@ import type { IAutoMovieMotionHumanTurnOver } from "./IAutoMovieMotionHumanTurnO
  * never the one it lies in, holding still between; it pulls a cover over and
  * lies together with a partner. De Koninck et al. 1992 count such shifts
  * through the night; a film sleep compresses them into its seconds.
- *
- * A method here is a method of `AutoMovieMotionHumanChain` when its name is in
- * `AutoMovieMotionHumanActionName`. Any other member is a registered law or
- * row: pass it in `laws: [...]` to the performance, taking it from
- * `AutoMovieMotionHumanSleep` or from the row namespace of the family, and
- * append it with `chain.registered("<name>", params)`. A member that is a
- * function, a reader or a layer says so in its own comment.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
  */
 
 /** The parameter types of the Sleep methods. */

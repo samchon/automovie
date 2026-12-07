@@ -15,7 +15,7 @@ import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 export namespace IAutoMovieMotionHumanLegPhrase {
   /**
    * What every leg phrase takes: the leg, the clock whose standard instants
-   * (`motionClock.PHRASE`) it moves on, and where the foot stands
+   * it moves on, and where the foot stands
    * before and after.
    */
   export interface IPhrase {
@@ -49,7 +49,7 @@ export namespace IAutoMovieMotionHumanLegPhrase {
    * A lift: the foot leaves its stance, is held raised and is set back (a knee
    * raised, a foot drawn up, a leg crossed). It travels from `start` to
    * `stroke`, stays until `relax` and stands again at `end`. Input props of
-   * AutoMovieMotionHumanLegPhrase.lift. The phrase and the raised placement.
+   * a leg phrase's lift. The phrase and the raised placement.
    */
   export type ILiftProps = IAutoMovieMotionHumanLegPhrase.IPhrase & {
     /**
@@ -63,7 +63,7 @@ export namespace IAutoMovieMotionHumanLegPhrase {
    * A tap: the foot swings to a place on an arc, rests on it and swings back (a
    * toe tapped ahead, a foot set on a step and taken off). It lands at
    * `stroke`, stays until `relax` and stands on its stance again at `end`.
-   * Input props of AutoMovieMotionHumanLegPhrase.tap. The phrase, the place and
+   * The inputs of a leg phrase's tap: the phrase, the place and
    * the ankle's greatest rise on the way, metres.
    */
   export type ITapProps = IAutoMovieMotionHumanLegPhrase.IPhrase & {
@@ -82,7 +82,7 @@ export namespace IAutoMovieMotionHumanLegPhrase {
    * phase it travels on past the target and slows to rest at `strokeEnd` (a
    * kick in the air); with none it is arrested at the target (a kick met by a
    * body). It stays until `relax` and stands on its stance again at `end`.
-   * Input props of AutoMovieMotionHumanLegPhrase.swing. The phrase, the
+   * The inputs of a leg phrase's swing: the phrase, the
    * chamber, the target and the weapons the swing carries.
    */
   export type ISwingProps = IAutoMovieMotionHumanLegPhrase.IPhrase & {
@@ -102,7 +102,7 @@ export namespace IAutoMovieMotionHumanLegPhrase {
    * turns back (the rear foot of a punch on its ball, the support foot of a
    * round kick, a heel turned out). The turn and the pitch grow from `start` to
    * `stroke`, stay until `relax` and are gone at `end`. Input props of
-   * AutoMovieMotionHumanLegPhrase.pivot. The phrase, the sole point that stays,
+   * a leg phrase's pivot. The phrase, the sole point that stays,
    * the heading's turn at its fullest in degrees about +Y and the pitch at its
    * fullest in degrees, positive toes up.
    */

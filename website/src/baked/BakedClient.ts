@@ -1,6 +1,6 @@
 import { SITE_BASE } from "../SITE_BASE";
-import type { ITake } from "../takes/structures/ITake";
-import { BakedTake } from "./BakedTake";
+import { BakedTake } from "@automovie/gallery";
+import type { ITake } from "@automovie/gallery";
 
 /**
  * The page's side of the baked takes: fetch one, inflate it with the

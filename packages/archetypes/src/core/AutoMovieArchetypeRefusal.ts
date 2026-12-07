@@ -1,3 +1,6 @@
+import { describeArchetypeFeasibility } from "../internal/seeded-parameters/describeArchetypeFeasibility";
+import { formatArchetypeRefusal } from "../internal/seeded-parameters/formatArchetypeRefusal";
+
 /**
  * Reports why an archetype could not accept a requested value or contact.
  *
@@ -36,13 +39,7 @@ export class AutoMovieArchetypeRefusal extends Error {
   public constructor(props: AutoMovieArchetypeRefusal.IProps) {
     const feasible: AutoMovieArchetypeRefusal.Feasible | null =
       props.feasible ?? null;
-    super(
-      `${props.archetype} ${props.axis}: ${props.reason}${
-        feasible === null
-          ? ""
-          : `; feasible: ${AutoMovieArchetypeRefusal.describe(feasible)}`
-      }; fix: ${props.fix}`,
-    );
+    super(formatArchetypeRefusal(props, feasible));
     this.name = "AutoMovieArchetypeRefusal";
     this.kind = props.kind;
     this.archetype = props.archetype;
@@ -61,14 +58,7 @@ export class AutoMovieArchetypeRefusal extends Error {
    *   `any` for an unbounded range or `none` for an empty list.
    */
   public static describe(feasible: AutoMovieArchetypeRefusal.Feasible): string {
-    if (feasible.kind === "alternatives")
-      return feasible.values.length === 0 ? "none" : feasible.values.join(", ");
-    const unit: string = feasible.unit === "" ? "" : ` ${feasible.unit}`;
-    if (feasible.minimum !== null && feasible.maximum !== null)
-      return `${feasible.minimum} to ${feasible.maximum}${unit}`;
-    if (feasible.minimum !== null) return `at least ${feasible.minimum}${unit}`;
-    if (feasible.maximum !== null) return `at most ${feasible.maximum}${unit}`;
-    return `any${unit}`;
+    return describeArchetypeFeasibility(feasible);
   }
 }
 

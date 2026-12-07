@@ -1,0 +1,59 @@
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { quadraticRoots } from "./quadraticRoots";
+
+function sorted(a: number, b: number, c: number): number[] {
+  return quadraticRoots(a, b, c).sort((x: number, y: number): number => x - y);
+}
+
+describe("quadraticRoots", (): void => {
+  test("finds both roots of a factored quadratic exactly", (): void => {
+    // (t - 2)(t - 3) = t^2 - 5t + 6; (2t + 1)(t - 4) = 2t^2 - 7t - 4.
+    assert.deepEqual(sorted(1, -5, 6), [2, 3]);
+    assert.deepEqual(sorted(2, -7, -4), [-0.5, 4]);
+  });
+
+  test("reports a double root once, at -b / 2a", (): void => {
+    // (t - 0.5)^2 = t^2 - t + 0.25 and 4(t + 1.5)^2 = 4t^2 + 12t + 9.
+    assert.deepEqual(quadraticRoots(1, -1, 0.25), [0.5]);
+    assert.deepEqual(quadraticRoots(4, 12, 9), [-1.5]);
+  });
+
+  test("has no real root below a zero discriminant", (): void => {
+    assert.deepEqual(quadraticRoots(1, 0, 1), []);
+    assert.deepEqual(quadraticRoots(-2, 1, -1), []);
+  });
+
+  test("falls back to the linear root, and to none for a constant", (): void => {
+    assert.deepEqual(quadraticRoots(0, 2, -1), [0.5]);
+    assert.deepEqual(quadraticRoots(0, 0, 3), []);
+    assert.deepEqual(quadraticRoots(0, 0, 0), []);
+  });
+
+  test("keeps the small root of a widely separated pair free of cancellation", (): void => {
+    // t^2 - 1e8 t + 1: the roots are 1e8 - 1e-8 and 1e-8 to double precision.
+    // The textbook (-b - sqrt(D)) / 2a loses every digit of the small root.
+    const [small, large] = sorted(1, -1e8, 1);
+    assert.ok(Math.abs(small! - 1e-8) <= 1e-8 * 1e-15);
+    assert.ok(Math.abs(large! - 1e8) <= 1e8 * 1e-15);
+    const textbook: number = (1e8 - Math.sqrt(1e16 - 4)) / 2;
+    assert.ok(Math.abs(textbook - 1e-8) > 1e-9);
+  });
+
+  test("satisfies the polynomial at each root, for either sign of b", (): void => {
+    const rows: readonly (readonly [number, number, number])[] = [
+      [3, 7, -11],
+      [-0.25, 9.81, 2],
+      [1e-3, -4, 0.5],
+    ];
+    for (const [a, b, c] of rows) {
+      const roots: number[] = quadraticRoots(a, b, c);
+      assert.equal(roots.length, 2);
+      for (const t of roots) {
+        const scale: number = Math.abs(a * t * t) + Math.abs(b * t) + Math.abs(c);
+        assert.ok(Math.abs(a * t * t + b * t + c) <= scale * 1e-14);
+      }
+      // Vieta: the product of the roots is c / a.
+      assert.ok(Math.abs(roots[0]! * roots[1]! - c / a) <= Math.abs(c / a) * 1e-14);
+    }
+  });
+});

@@ -1,0 +1,125 @@
+import type {
+  IAutoMovieCompiledFormation,
+  IAutoMovieCompiledFormationHero,
+  IAutoMovieCompiledPopulationRepresentation,
+  IAutoMovieFormationChunk,
+  IAutoMovieFormationDesign,
+  IAutoMovieMaterializeCompiledFormation,
+  IAutoMovieModel,
+  IAutoMovieModelLod,
+  IAutoMoviePlacementSummary,
+  IAutoMovieSummarizeCompiledSlotChunks,
+} from "@automovie/interface";
+
+import { AutoMovieEngineFormationChunkSize } from "../../populationRuntime/AutoMovieEngineFormationChunkSize";
+import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
+import { AutoMovieEngineCanonicalJson } from "../../text/AutoMovieEngineCanonicalJson";
+import { mixSeed } from "../numeric-seeds/seedMixing/mixSeed";
+import { prepareFormationSlotPosition } from "../population-formation/prepareFormationSlotPosition";
+import { of } from "../rigid-transforms/transform/of";
+import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
+import { admitFormationHeroes } from "./admitFormationHeroes";
+import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
+import { groundFormation } from "./groundFormation";
+import type { IGroundedFormation } from "./IGroundedFormation";
+import { summarizeCompiledSlotChunks } from "./summarizeCompiledSlotChunks";
+
+export function materializeCompiledFormation(
+  props: IAutoMovieMaterializeCompiledFormation.IProps,
+): IAutoMovieCompiledFormation {
+  const formation: IAutoMovieFormationDesign = props.formation;
+  const heroes: ReadonlySet<number> = admitFormationHeroes(formation);
+  const grounded: IGroundedFormation = groundFormation(
+    formation,
+    props.surfaces ?? [],
+  );
+  const position = prepareFormationSlotPosition(grounded.formation);
+  const measured: IAutoMovieSummarizeCompiledSlotChunks.IResult =
+    summarizeCompiledSlotChunks(
+      formation.count,
+      AutoMovieEngineFormationChunkSize,
+      position,
+    );
+  const chunks: IAutoMovieFormationChunk[] = measured.chunks.map(
+    (chunk: IAutoMovieSummarizeCompiledSlotChunks.IResultChunk): IAutoMovieFormationChunk => {
+      const { start, count }: { start: number; count: number } = chunk;
+      let anonymousCount: number = count;
+      for (const slot of heroes)
+        if (slot >= start && slot < start + count) --anonymousCount;
+      return { ...chunk, anonymousCount };
+    },
+  );
+  const summary: IAutoMoviePlacementSummary =
+    grounded.footprint ?? measured.summary;
+  const representation: IAutoMovieCompiledPopulationRepresentation.IResult =
+    compiledPopulationRepresentation({
+      model: formation.model,
+      tiers: (formation.lod ?? []).filter(
+        (item: IAutoMovieModelLod): boolean => item.tier !== "hero",
+      ),
+      models: props.models ?? new Map<string, IAutoMovieModel>(),
+      projectionRadii: props.projectionRadii ?? new Map<string, number>(),
+    });
+  const yaw = prepareAxisAngle({ x: 0, y: 1, z: 0 })(formation.facingDeg);
+  const core: Omit<IAutoMovieCompiledFormation, "digest"> = {
+    version: 1 as const,
+    id: formation.id,
+    count: formation.count,
+    anonymousCount: formation.count - formation.heroOverrides.length,
+    model: formation.model,
+    layout:
+      formation.layout.kind === "scatter"
+        ? { ...formation.layout }
+        : {
+            ...formation.layout,
+            ...(formation.layout.kind === "arc"
+              ? {}
+              : { spacing: { ...formation.layout.spacing } }),
+            ...(formation.layout.dressing === undefined
+              ? {}
+              : { dressing: { ...formation.layout.dressing } }),
+          },
+    ...(formation.blocks === undefined
+      ? {}
+      : { blocks: structuredClone(formation.blocks) }),
+    anchor: {
+      x: formation.anchor.x,
+      y: formation.anchor.y,
+      z: formation.anchor.z,
+    },
+    ground:
+      grounded.ground.length === 0 ? [] : structuredClone(grounded.ground),
+    facingDeg: formation.facingDeg,
+    seed: formation.seed,
+    ...summary,
+    projectionRadius: representation.projectionRadius,
+    chunks,
+    heroes: [...formation.heroOverrides]
+      .sort(
+        (
+          left: { slot: number; actor: string },
+          right: { slot: number; actor: string },
+        ): number => left.slot - right.slot,
+      )
+      .map(
+        (hero: { slot: number; actor: string }): IAutoMovieCompiledFormationHero => ({
+          slot: hero.slot,
+          actor: hero.actor,
+          transform: of(position(hero.slot), { ...yaw }),
+        }),
+      ),
+    lod: representation.lod,
+    // Phase only. A cycle length compiled here would be a number nothing in the
+    // unit produced: cadence is the ground a unit's cues cover, and a seeded
+    // period made a halted crowd march in place and a marching one skate.
+    phase: {
+      seed: mixSeed(formation.seed, 0x70686173),
+    },
+  };
+  return {
+    ...core,
+    digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+      AutoMovieEngineCanonicalJson.canonicalize(core),
+    ),
+  };
+}

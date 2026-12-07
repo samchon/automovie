@@ -253,8 +253,10 @@ export namespace AutoMovieEngineScheduleCut {
       }
       if (
       cut !== undefined &&
-      (!(cut.ratio >= 0 && cut.ratio <= 1) ||
-        !(cut.time >= 0 && cut.time <= timing.duration))
+      (cut.ratio < 0 ||
+        cut.ratio > 1 ||
+        cut.time < 0 ||
+        cut.time > timing.duration)
     )
       throw new AutoMovieEngineScheduleError(
         `Cut share of ${intent.subject}.${intent.capability} lies outside [0, 1]`,

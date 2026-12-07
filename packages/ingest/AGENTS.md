@@ -4,8 +4,8 @@
 
 ## Formats
 
-Keep `node:` imports out of `src/`. Add each format as an `AutoMovieIngest<Format>` owner, with private code under `internal/` and result contracts in `interface`. Throw a reason for unsupported or malformed input, and bound untrusted sizes with explicit limits, as in [P6 PPM](src/image/AutoMovieIngestPpmImage.ts). [Inputs](../../.agents/skills/development/convention.md#inputs)
+Add each format as an `AutoMovieIngest<Format>` owner with private decoders under `src/internal/` and result contracts in `interface`. Throw a clear reason for unsupported or malformed bytes, and bound untrusted sizes with explicit limits, as in [P6 PPM](src/image/AutoMovieIngestPpmImage.ts). [Inputs](../../.agents/skills/development/convention.md#inputs)
 
 ## Verify
 
-Build test inputs directly from the format specification under `test/src/features/ingest/`, in cases named `test_ingest_<case>`. [Testing](../../.agents/skills/development/testing.md)
+Build test inputs directly from the format specification, and run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/ingest/src`. [Testing](../../.agents/skills/development/testing/SKILL.md)

@@ -4,18 +4,18 @@
 
 ## Imports
 
-Depend at runtime only on `engine` and `interface`. Keep `render` and `three` imports in the checkout-only [subject module](src/executable/subjects.ts), outside the barrels.
+Depend at runtime only on `engine` and `interface`. Keep `render` and `three` imports in the checkout-only [subject module](src/executable/subjects.ts), outside the barrels; `package.json` excludes `src/executable` and `lib/executable` from publication.
 
 ## Producers
 
-Add a `model` choice to a family's producer when it fits, before adding a producer. A producer is a public `AutoMovieArchetype<Name>` namespace with `create(params?, seed?)`, typed props and a closed affordance ID union. Put its `create<Name>` in the family's `internal/` and export the owner through the family barrel. Model it on [TrafficCone](src/architecture/AutoMovieArchetypeTrafficCone.ts), built with `AutoMovieArchetypeBuilder` and the family's shared draws.
+Add a `model` choice to a family's producer when it fits, before adding a producer. A producer is a public `AutoMovieArchetype<Name>` namespace with `create(params?, seed?)`, typed props and a closed affordance ID union. Put its `create<Name>` under `src/internal/` and export the owner through its family barrel. Model it on [TrafficCone](src/architecture/AutoMovieArchetypeTrafficCone.ts), built with `AutoMovieArchetypeBuilder` and the family's shared draws.
 
 Draw free dimensions from the seed, so identical parameters and seeds serialize identically. Use metres, kilograms and degrees with `+Y` up, and put a floor-standing origin on the floor. Document affordance frames and grips. Refuse out-of-range overrides with `AutoMovieArchetypeRefusal`. [3D modeling](../../.agents/skills/3d-modeling/SKILL.md) · [Evidence](../../.agents/skills/contracts/SKILL.md)
 
-Divide every function that computes motion into stages, with only live inputs in the last. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Time](../../.agents/skills/motion/laws/time.md)
+Stage ride and articulation builders so only live inputs remain at sample time. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Time](../../.agents/skills/motion/laws/time.md)
 
-Add a new producer's stable ID to the website's [ArchetypeRegistry](../../website/src/archetypes/ArchetypeRegistry.ts) and run `pnpm --filter @automovie/website generate:archetype-family-exports`.
+Add a new producer's stable ID to [ArchetypeRegistry](../../gallery/src/archetypes/ArchetypeRegistry.ts) and run `pnpm --filter @automovie/website generate:archetype-family-exports`.
 
 ## Verify
 
-Put cases under `test/src/features/archetypes/<family>/`, shared contracts in `core/` and catalogue options in `catalogue/`. View a producer with `pnpm inspect` or `pnpm capture` from this package. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing.md)
+Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/archetypes/src/<path>`. View a producer with `pnpm inspect` or `pnpm capture` from this package. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

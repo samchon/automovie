@@ -1,13 +1,14 @@
 import type {
-  AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanCut,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanInterruptRow,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
+import {
+  readHumanCutBlendSeconds,
+} from "../internal/action-cuts/readHumanCutBlendSeconds";
+import { prepareHumanCutRow } from "../internal/action-cuts/prepareHumanCutRow";
+import { prepareHumanCutTable } from "../internal/action-cuts/prepareHumanCutTable";
+import { prepareHumanPhaseCut } from "../internal/action-cuts/prepareHumanPhaseCut";
 
 /**
  * Declares where a law's action may be cut into another: the legal window in
@@ -41,8 +42,7 @@ export namespace AutoMovieMotionHumanCut {
    * @returns Its seconds.
    */
   export function blend(name: IAutoMovieMotionHumanCut.Blend): number {
-    const key: IAutoMovieMotionHumanDefault.Key = `cut.${name}`;
-    return AutoMovieMotionHumanDefaults.ENTRIES[key].value as number;
+    return readHumanCutBlendSeconds(name);
   }
 
   /**
@@ -68,49 +68,7 @@ export namespace AutoMovieMotionHumanCut {
   export function row(
     props: IAutoMovieMotionHumanCut.IRow,
   ): IAutoMovieMotionHumanInterruptRow {
-    const window: IAutoMovieMotionHumanInterruptRow.IWindow =
-      typeof props.window === "string" ? named(props.window) : props.window;
-    const entry: number | string = props.entry ?? 0;
-    share("window.start", window.start);
-    share("window.end", window.end);
-    share("entry", entry);
-    if (
-      typeof window.start === "number" &&
-      typeof window.end === "number" &&
-      window.end < window.start
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "window.end",
-        value: window.end,
-        feasible: {
-          kind: "range",
-          minimum: window.start,
-          maximum: 1,
-          unit: "",
-        },
-        reason: `the window closes at ${window.end}, before it opens at ${window.start}`,
-        fix: "close the window at or after its start",
-      });
-    const duration: number | undefined =
-      typeof props.blend === "string" ? blend(props.blend) : props.blend;
-    if (duration !== undefined && duration < 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "blend",
-        value: duration,
-        feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-        reason: `a blend of ${duration} s`,
-        fix: "give the blend 0 or more seconds",
-      });
-    return {
-      window,
-      kind: props.kind ?? "inertialize",
-      entry,
-      ...(props.keep === undefined ? {} : { keep: props.keep }),
-      ...(duration === undefined ? {} : { blend: duration }),
-      ...(props.marker === undefined ? {} : { marker: props.marker }),
-    };
+    return prepareHumanCutRow(props);
   }
 
   /**
@@ -131,32 +89,7 @@ export namespace AutoMovieMotionHumanCut {
   export function table(
     props: IAutoMovieMotionHumanCut.ITable,
   ): IAutoMovieMotionHumanActionLaw["interrupts"] {
-    const rows: Partial<
-      Record<
-        AutoMovieMotionHumanActionKey | "any",
-        IAutoMovieMotionHumanInterruptRow[]
-      >
-    > = Object.create(null);
-    props.rows.forEach((cut: IAutoMovieMotionHumanCut.IRow, i: number): void => {
-      const read: IAutoMovieMotionHumanInterruptRow = row(cut);
-      const earlier: IAutoMovieMotionHumanInterruptRow[] =
-        rows[cut.target] ?? [];
-      if (
-        earlier.some((other: IAutoMovieMotionHumanInterruptRow): boolean =>
-          overlap(other.window, read.window),
-        )
-      )
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "cut",
-          axis: `rows[${i}]`,
-          value: cut.target,
-          reason: `two rows cut into ${cut.target} over overlapping windows`,
-          fix: "give the target one row per window, or windows that do not overlap",
-        });
-      earlier.push(read);
-      rows[cut.target] = earlier;
-    });
-    return rows;
+    return prepareHumanCutTable(props);
   }
 
   /**
@@ -183,75 +116,6 @@ export namespace AutoMovieMotionHumanCut {
   export function phase(
     props: IAutoMovieMotionHumanCut.IPhase,
   ): IAutoMovieMotionHumanCut.IRow {
-    const authored: IAutoMovieMotionHumanCut.IRow = {
-      target: props.target,
-      kind: "phase",
-      window: props.window ?? "anytime",
-      marker: props.marker,
-      entry: props.marker,
-      blend: props.blend ?? "smooth",
-      keep: props.keep ?? ["stanceFoot"],
-    };
-    row(authored);
-    return authored;
+    return prepareHumanPhaseCut(props);
   }
-}
-
-/*
- * The named windows: from the source's start or one of its phrase instants to
- * its end.
- */
-const WINDOWS: Readonly<
-  Record<
-    IAutoMovieMotionHumanCut.Window,
-    IAutoMovieMotionHumanInterruptRow.IWindow
-  >
-> = {
-  anytime: { start: 0, end: 1 },
-  fromStroke: { start: "stroke", end: 1 },
-  fromStrokeEnd: { start: "strokeEnd", end: 1 },
-  fromRelax: { start: "relax", end: 1 },
-};
-
-/*
- * The window of an authored name.
- */
-function named(
-  name: IAutoMovieMotionHumanCut.Window,
-): IAutoMovieMotionHumanInterruptRow.IWindow {
-  return WINDOWS[name];
-}
-
-/*
- * Refuses a share outside [0, 1] on its axis; an event name passes.
- */
-function share(axis: string, value: number | string): void {
-  if (typeof value === "number" && (value < 0 || value > 1))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis,
-      value,
-      feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-      reason: `a share of ${value} lies outside the action`,
-      fix: "give a share from 0 to 1, or the name of an event",
-    });
-}
-
-/*
- * Whether two windows cover a common moment: by their spans when both are
- * shares (a shared endpoint alone does not count), by their names when
- * either is named.
- */
-function overlap(
-  a: IAutoMovieMotionHumanInterruptRow.IWindow,
-  b: IAutoMovieMotionHumanInterruptRow.IWindow,
-): boolean {
-  if (
-    typeof a.start === "number" &&
-    typeof a.end === "number" &&
-    typeof b.start === "number" &&
-    typeof b.end === "number"
-  )
-    return Math.max(a.start, b.start) < Math.min(a.end, b.end);
-  return a.start === b.start && a.end === b.end;
 }

@@ -30,4 +30,4 @@ export default AutoMovieEvidenceConfig.create({
 });
 ```
 
-Each stage is `"disabled"` or `"evidence"`. The installed `.agents/skills/evidence/configuration.md` says when to open each stage.
+Each stage is `"disabled"`, `"evidence"`, or `"complete"` (an accepted pass whose checks stay inactive like `"disabled"`). The installed `.agents/skills/evidence/configuration.md` says when to open and complete each stage.

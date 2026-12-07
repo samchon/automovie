@@ -6,7 +6,7 @@ import type { IAutoMovieMotionObstacleAperture } from "./IAutoMovieMotionObstacl
  * person puts the leg nearer the car in over the sill while the other leg
  * stands, lowers the pelvis onto the seat, then brings the trailing leg in as
  * the pelvis swivels to face the way the seat faces, the head ducked under the
- * door's top throughout. Register `HumanTravelCar.getIn` to use it.
+ * door's top throughout.
  *
  * Most drivers enter leg first: 26 of the 30 drivers Chateauroux and Wang
  * (2010) recorded led with one leg, the other 4 sat down with both legs out (as
@@ -22,11 +22,12 @@ import type { IAutoMovieMotionObstacleAperture } from "./IAutoMovieMotionObstacl
  * (`IAutoMovieMotionHumanSeated.ISeat.handholds`, a driver's steering wheel
  * rim) as the pelvis comes down, placed and turned as a ride holding it is, and
  * keeps it; the other arm hangs. Events: `pivot`, `leadIn`, `seated` and
- * `swung`. The duck bows the trunk, the neck and the head (`BOW`), each by one
- * share of the flexion its range leaves, wherever the crown, inside the door's
- * plane or within `HEAD` of it, would come nearer than `CLEAR` to the opening's
- * top; it is solved at `SAMPLES` instants at plan time and grows and fades over
- * `LEAD` seconds around each, so the head goes down before it reaches the edge.
+ * `swung`. The duck bows the spine, the chest, the upper chest, the neck and
+ * the head, each by one share of the flexion its range leaves, wherever the
+ * crown, inside the door's plane or within 0.1 m of it, would come nearer than
+ * 0.03 m to the opening's top; it is solved at 48 instants at plan time and
+ * grows and fades over 0.4 s around each, so the head goes down before it
+ * reaches the edge.
  *
  * Refused: an opening narrower than the body's chest (`reach` on `aperture`,
  * with the width needed), and one so low that the crown stays above its top

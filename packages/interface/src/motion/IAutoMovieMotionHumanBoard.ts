@@ -36,6 +36,7 @@ export interface IAutoMovieMotionHumanBoard {
    */
   load?: IAutoMovieMotionHumanBoard.ILoad;
 }
+/** The load and hand holds of a boarding. */
 export namespace IAutoMovieMotionHumanBoard {
   /** A carrier's declared load. */
   export interface ILoad {

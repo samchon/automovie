@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidJoin } from "@automovie/interface";
 
-import { AutoMovieEngineSolidJoin } from "./AutoMovieEngineSolidJoin";
+import { solidMergeCreate } from "../internal/solid-join/solidMergeCreate";
 
 /**
  * The solid merge: one lofted part attached to its host by the curve where
@@ -38,6 +38,6 @@ export namespace AutoMovieEngineSolidMerge {
   export function create(
     input: IAutoMovieSolidJoin.IInput,
   ): IAutoMovieSolidJoin.IResult {
-    return AutoMovieEngineSolidJoin.create(input, "outside");
+    return solidMergeCreate(input);
   }
 }

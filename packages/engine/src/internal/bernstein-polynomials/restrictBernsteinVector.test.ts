@@ -1,0 +1,35 @@
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { restrictBernsteinVector } from "./restrictBernsteinVector";
+
+describe("restrictBernsteinVector", () => {
+  test("restricts a line to its middle half", () => {
+    // x = 4t on [1/4, 3/4] runs from 1 to 3.
+    assert.deepEqual(
+      restrictBernsteinVector([[0, 0, 0], [4, 0, 0]], 0.25, 0.75),
+      [[1, 0, 0], [3, 0, 0]],
+    );
+  });
+
+  test("restricts t^2 to [1/2, 1] as ((1 + t)/2)^2", () => {
+    assert.deepEqual(
+      restrictBernsteinVector([[0, 0, 0], [0, 0, 0], [1, 0, 0]], 0.5, 1),
+      [[0.25, 0, 0], [0.5, 0, 0], [1, 0, 0]],
+    );
+  });
+
+  test("returns a copy over the whole chart", () => {
+    assert.deepEqual(
+      restrictBernsteinVector([[1, 2, 3], [4, 5, 6]], 0, 1),
+      [[1, 2, 3], [4, 5, 6]],
+    );
+  });
+
+  test("rejects an empty, reversed or out-of-chart interval", () => {
+    const c: [number, number, number][] = [[0, 0, 0], [1, 0, 0]];
+    for (const [a, b] of [[0.5, 0.5], [0.6, 0.4], [-0.1, 0.5], [0.5, 1.1]])
+      assert.throws(
+        () => restrictBernsteinVector(c, a!, b!),
+        /A restriction must lie in its original chart/,
+      );
+  });
+});

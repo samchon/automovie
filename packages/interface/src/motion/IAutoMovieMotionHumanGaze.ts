@@ -103,7 +103,7 @@ export namespace IAutoMovieMotionHumanGaze {
 
   /**
    * The direction of a world point from the eyes' midpoint, as yaw and pitch
-   * about the posture's hips frame. Result returned by HumanGaze.direction. Yaw
+   * about the posture's hips frame. Yaw
    * (positive left) and pitch (positive down), degrees.
    */
   export interface IDirectionResult {
@@ -116,7 +116,7 @@ export namespace IAutoMovieMotionHumanGaze {
   /**
    * The posture with its gaze on a point: trunk and head blended toward their
    * shares by `weights`, then each eye solved exactly against the head it rides
-   * and blended by its own weight. Input weights of HumanGaze.aim. How far each
+   * and blended by its own weight. How far each
    * part has moved toward its share, each in [0, 1].
    */
   export interface IAimWeights {

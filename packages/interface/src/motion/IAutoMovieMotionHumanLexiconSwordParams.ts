@@ -56,7 +56,7 @@ export interface IAutoMovieMotionHumanLexiconSwordParams {
    * meeting point (`WEAK` of its length back from its point, the strong of the
    * parrying blade on the weak of the attacking one); the parrying blade
    * crosses it, upright for a high line and point down for a low one, offset to
-   * the defender's side by `HumanSword.GAP`. The parry waits in its entry hold
+   * the defender's side by 5 mm. The parry waits in its entry hold
    * so that its own travel ends on that instant. Where the blades meet, the
    * closed pose, the timing, then the shared stroke planner. The meeting share,
    * the hold and the retraction times are provisional; a parry that starts too

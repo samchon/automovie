@@ -1,9 +1,9 @@
-import {
+import type {
   AutoMovieHumanoidBone,
-  type IAutoMovieRestFrame,
+  IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { HumanoidRestFrameData } from "./internal/HumanoidRestFrameData";
+import { HUMANOID_REST_FRAMES } from "../internal/humanoid-rom/HUMANOID_REST_FRAMES";
 
 /**
  * Rest frames for the **canonical T-pose humanoid**: one clinical convention on
@@ -55,42 +55,4 @@ import { HumanoidRestFrameData } from "./internal/HumanoidRestFrameData";
  */
 export const AutoMovieEngineHumanoidRestFrame: Partial<
   Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
-> = {
-  // arms: flexion about Y and abduction about Z, except on the hand's basis;
-  // upper arm twist about X turns the front of either arm downward: internal
-  leftShoulder: { flexion: HumanoidRestFrameData.REVERSED },
-  rightShoulder: { abduction: HumanoidRestFrameData.REVERSED },
-  leftUpperArm: {
-    flexion: HumanoidRestFrameData.REVERSED,
-    twist: HumanoidRestFrameData.REVERSED,
-    abduction: { sign: 1, neutral: 90 },
-  },
-  rightUpperArm: {
-    abduction: { sign: -1, neutral: 90 },
-    twist: HumanoidRestFrameData.REVERSED,
-  },
-  leftLowerArm: { flexion: HumanoidRestFrameData.REVERSED },
-  rightLowerArm: { abduction: HumanoidRestFrameData.REVERSED },
-  // hand and fingers: flexion about Z, abduction about Y
-  leftHand: HumanoidRestFrameData.LEFT_HAND,
-  leftThumbMetacarpal: HumanoidRestFrameData.LEFT_HAND,
-  leftThumbProximal: HumanoidRestFrameData.LEFT_HAND,
-  leftThumbDistal: HumanoidRestFrameData.LEFT_HAND,
-  leftIndexProximal: HumanoidRestFrameData.LEFT_HAND,
-  leftIndexIntermediate: HumanoidRestFrameData.LEFT_HAND,
-  leftIndexDistal: HumanoidRestFrameData.LEFT_HAND,
-  leftMiddleProximal: HumanoidRestFrameData.LEFT_HAND,
-  leftMiddleIntermediate: HumanoidRestFrameData.LEFT_HAND,
-  leftMiddleDistal: HumanoidRestFrameData.LEFT_HAND,
-  leftRingProximal: HumanoidRestFrameData.LEFT_HAND,
-  leftRingIntermediate: HumanoidRestFrameData.LEFT_HAND,
-  leftRingDistal: HumanoidRestFrameData.LEFT_HAND,
-  leftLittleProximal: HumanoidRestFrameData.LEFT_HAND,
-  leftLittleIntermediate: HumanoidRestFrameData.LEFT_HAND,
-  leftLittleDistal: HumanoidRestFrameData.LEFT_HAND,
-  // legs: abduction about Z and twist about Y
-  rightUpperLeg: HumanoidRestFrameData.RIGHT_LEG,
-  rightLowerLeg: HumanoidRestFrameData.RIGHT_LEG,
-  rightFoot: HumanoidRestFrameData.RIGHT_LEG,
-  rightToes: HumanoidRestFrameData.RIGHT_LEG,
-};
+> = HUMANOID_REST_FRAMES;

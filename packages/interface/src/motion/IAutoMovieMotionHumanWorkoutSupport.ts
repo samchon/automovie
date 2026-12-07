@@ -1,8 +1,8 @@
-/** Contracts used by WorkoutSupport.at. */
+/** The contracts of a workout's support. */
 export namespace IAutoMovieMotionHumanWorkoutSupport {
   /**
-   * Where a prop's affordance is as the action starts. Input on of
-   * WorkoutSupport.at. The prop's subject id, the affordance's id and, for a
+   * Where a prop's affordance is as the action starts.
+   * The prop's subject id, the affordance's id and, for a
    * support of two places such as a dip station's two bars, the other
    * affordance's id.
    */

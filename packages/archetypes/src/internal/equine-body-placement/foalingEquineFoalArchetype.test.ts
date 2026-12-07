@@ -1,0 +1,74 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import type { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { createFoalArchetype } from "../equine-animation-data/createFoalArchetype";
+import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
+import { foalingEquineFoalArchetype } from "./foalingEquineFoalArchetype";
+
+describe("foalingEquineFoalArchetype", (): void => {
+  const mare = AutoMovieArchetypeHorse.create({ tack: "bare" }, 65);
+  const foal = createFoalArchetype({}, 66);
+  const front = posedQuadrupedBarrel(foal, "trunk").to;
+  const rear = posedQuadrupedBarrel(foal, "hindquarters").to;
+  const restPitch: number = (Math.atan2(front.y - rear.y, front.z - rear.z) * 180) / Math.PI + 8;
+  const ride = AutoMovieArchetypeRide.along(mare, {
+    start: { x: 0, z: 0, heading: 0 },
+    startSpeed: 0,
+    cruise: 1,
+    endSpeed: 0,
+    acceleration: 1,
+    deceleration: 1,
+    legs: [{ kind: "straight", length: 3 }],
+  });
+  const from: number = ride.duration + 1;
+  const timing: AutoMovieArchetypeEquineFoal.IFoaling = {
+    from,
+    mare: { side: "left", down: 2, hold: 6 },
+    delivery: from + 2.5,
+    behind: 1.5,
+    foal: {
+      loweringSeconds: 2,
+      restingSeconds: 1,
+      risingSeconds: 2,
+      restPitch,
+      tailDirection: -90,
+      windows: {
+        body: { startShare: 0, endShare: 1 },
+        fore: { startShare: 0, endShare: 1 },
+        hind: { startShare: 0, endShare: 1 },
+      },
+      folded: {
+        fore: { thirdDegrees: -110, fourthDegrees: 5 },
+        hind: { thirdDegrees: -80, fourthDegrees: 40 },
+      },
+    },
+  };
+  const [lying, born] = foalingEquineFoalArchetype(mare, ride, foal, timing);
+
+  test("lies the mare down from the cue's start", (): void => {
+    assert.equal(lying.duration, from + 2 + 6 + 2);
+    assert.ok(lying.instants.some((instant): boolean => instant.label === "lie:down" && instant.time === from + 2));
+  });
+
+  test("delivers the foal lying, then plays the rest from the belly on", (): void => {
+    // The rest's belly lands at its 2 s lowering; the foal plays the 3 s after it.
+    assert.equal(born.duration, timing.delivery + 3);
+    assert.deepEqual(born.instants, [
+      { time: timing.delivery, label: "foal:delivered" },
+      { label: "rest:riseStart", time: timing.delivery + 1 },
+      { label: "rest:bellyOff", time: timing.delivery + 1 },
+      { label: "rest:standing", time: timing.delivery + 3 },
+    ]);
+  });
+
+  test("places the foal behind the halted mare", (): void => {
+    const halt = ride.at(ride.duration).placement;
+    const behind = AutoMovieArchetypeFrame.point(halt, { x: 0, y: 0, z: -1.5 });
+    for (const t of [0, timing.delivery, born.duration])
+      assert.ok(AutoMovieEngineVector3.distance(born.at(t).placement.translation, behind) <= 1e-12, `t = ${t}`);
+  });
+});

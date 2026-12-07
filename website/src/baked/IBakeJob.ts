@@ -1,5 +1,4 @@
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
-import type { IScene } from "../scenes/structures/IScene";
+import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
 
 /** One take the build computes ahead of the visitor, and how its still is drawn. */
 export interface IBakeJob {

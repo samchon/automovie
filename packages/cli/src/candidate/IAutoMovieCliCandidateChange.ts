@@ -11,7 +11,7 @@ export type IAutoMovieCliCandidateChange =
 export namespace IAutoMovieCliCandidateChange {
   /** Open the record at intake. */
   export interface IOpen {
-    /** Discriminant. */
+    /** Discriminates the opening step. */
     type: "open";
 
     /** The commissioned deliverable. */
@@ -26,7 +26,7 @@ export namespace IAutoMovieCliCandidateChange {
 
   /** Record the first presented candidate. */
   export interface IPresent {
-    /** Discriminant. */
+    /** Discriminates the presentation step. */
     type: "present";
 
     /** The presented candidate. */
@@ -35,7 +35,7 @@ export namespace IAutoMovieCliCandidateChange {
 
   /** Add one user request against the first candidate. */
   export interface IRequest {
-    /** Discriminant. */
+    /** Discriminates the request step. */
     type: "request";
 
     /** The user's request. */
@@ -44,7 +44,7 @@ export namespace IAutoMovieCliCandidateChange {
 
   /** End the user's review of the first candidate. */
   export interface IComplete {
-    /** Discriminant. */
+    /** Discriminates the completion step. */
     type: "complete";
 
     /** ISO 8601 UTC instant at which the review ended. */

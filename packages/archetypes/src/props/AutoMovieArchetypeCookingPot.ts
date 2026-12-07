@@ -1,7 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { COOKING_POT_KINDS } from "../internal/tableware-geometry/COOKING_POT_KINDS";
 import { type AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
-import { CookingPotRecipe } from "./internal/CookingPotRecipe";
-import { VesselConstruction } from "./internal/VesselConstruction";
+
+import { createCookingPotArchetype } from "../internal/container-geometry/createCookingPotArchetype";
 
 /** Constructs an open steel saucepan or stockpot with usable handles. */
 export namespace AutoMovieArchetypeCookingPot {
@@ -27,7 +28,7 @@ export namespace AutoMovieArchetypeCookingPot {
     AutoMovieArchetypeCookingPot.Affordance,
     AutoMovieArchetypeCookingPot.Dimension
   > {
-    return VesselConstruction.cookingPot(params.kind, params, seed);
+    return createCookingPotArchetype(params, seed);
   }
 
   /**
@@ -68,5 +69,5 @@ export namespace AutoMovieArchetypeCookingPot {
   }
 
   /** The two cooking-pot shapes in saucepan then stockpot order. */
-  export const KINDS: readonly IParams["kind"][] = CookingPotRecipe.KINDS;
+  export const KINDS: readonly IParams["kind"][] = COOKING_POT_KINDS;
 }

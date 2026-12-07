@@ -6,7 +6,7 @@ import type { IAutoMovieInspectionFocusPattern } from "./IAutoMovieInspectionFoc
  * selects, or every drawn flagged mark.
  *
  * The focus selects drawn geometry and marks for world-space bounds; it
- * contains no camera or interactive focus state. focusInspection refuses a
+ * contains no camera or interactive focus state. The inspection refuses a
  * selection with no drawn bounds, including flagged focus when no drawn mark is
  * flagged.
  */

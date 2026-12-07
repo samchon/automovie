@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
+import type { IPlaygroundTimeline } from "@automovie/gallery";
 
 /**
  * Every performer's placed actions on the film clock: a bar per action,

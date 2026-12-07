@@ -1,16 +1,7 @@
-import type {
-  AutoMovieGuidePass,
-  IAutoMovieSceneEnvironment,
-} from "@automovie/interface";
-import * as THREE from "three";
-
-import { AutoMovieRenderSceneRenderMode } from "./AutoMovieRenderSceneRenderMode";
-import { AutoMovieRenderSceneShadow } from "./AutoMovieRenderSceneShadow";
+import type { AutoMovieGuidePass, IAutoMovieSceneEnvironment } from "@automovie/interface";
+import type * as THREE from "three";
 import type { IAutoMovieRenderScenePassRenderer } from "./IAutoMovieRenderScenePassRenderer";
-import { applyRenderMode } from "./internal/applyRenderMode";
-import { applyRendererEnvironment } from "./internal/applyRendererEnvironment";
-import { restoreRenderModeState } from "./internal/restoreRenderModeState";
-import { readSceneMedium } from "./medium/internal/readSceneMedium";
+import { renderScenePass } from "../internal/film-compositing/renderScenePass";
 
 /** Public operations for Auto Movie Render Scene Pass. */
 export namespace AutoMovieRenderScenePass {
@@ -30,95 +21,6 @@ export namespace AutoMovieRenderScenePass {
     pass: AutoMovieGuidePass,
     delivery?: IAutoMovieSceneEnvironment["toneMapping"],
   ): void {
-    // A medium is marched only in a film's linear target, which this pass lacks;
-    // structural passes ignore it, as they ignore fog.
-    if (pass === "beauty" && readSceneMedium(scene) !== null)
-      throw new Error(
-        "renderAutoMovieScenePass draws no participating medium; draw a scene with a medium through the film response stage with optics",
-      );
-    AutoMovieRenderSceneShadow.guardRetirement(scene, renderer);
-    AutoMovieRenderSceneRenderMode.guardRetirement(scene);
-    const priorShadows: IRenderScenePassImplementationPriorShadows = {
-      enabled: renderer.shadowMap.enabled,
-      type: renderer.shadowMap.type,
-    };
-    const requestedShadows: IAutoMovieSceneEnvironment["shadows"] =
-      pass === "beauty" && environment !== null && environment !== undefined
-        ? environment.shadows
-        : {
-            enabled: pass === "beauty" && priorShadows.enabled,
-            type:
-              priorShadows.type === THREE.VSMShadowMap
-                ? ("vsm" as const)
-                : ("pcf" as const),
-          };
-    AutoMovieRenderSceneShadow.assertProfile(scene, requestedShadows);
-    const handle: ReturnType<typeof applyRendererEnvironment> =
-      applyRendererEnvironment(renderer, environment, pass, delivery);
-    const shadowProgramsChanged: boolean =
-      priorShadows.enabled !== renderer.shadowMap.enabled ||
-      priorShadows.type !== renderer.shadowMap.type;
-    const shadowTargetsChanged: boolean =
-      priorShadows.type !== renderer.shadowMap.type;
-    let targetRetirementFailed: boolean = false;
-    function retireShadowTargets(): void {
-      try {
-        restoreRenderModeState([
-          (): void => {
-            renderer.shadowMap.needsUpdate = true;
-          },
-          (): void => {
-            AutoMovieRenderSceneShadow.resetTargets(scene, renderer);
-          },
-        ]);
-      } catch (error) {
-        targetRetirementFailed = true;
-        throw error;
-      }
-    }
-    let mode: ReturnType<typeof applyRenderMode> | undefined;
-    const failures: unknown[] = [];
-    try {
-      if (shadowProgramsChanged) AutoMovieRenderSceneShadow.invalidatePrograms(scene);
-      if (shadowTargetsChanged) retireShadowTargets();
-      mode = applyRenderMode(scene, pass);
-      renderer.render(scene, camera);
-    } catch (error) {
-      failures.push(error);
-    }
-    if (mode !== undefined)
-      try {
-        mode.restore();
-      } catch (error) {
-        failures.push(error);
-      }
-    try {
-      handle.restore();
-    } catch (error) {
-      failures.push(error);
-    }
-    if (shadowProgramsChanged)
-      try {
-        AutoMovieRenderSceneShadow.invalidatePrograms(scene);
-      } catch (error) {
-        failures.push(error);
-      }
-    if (shadowTargetsChanged && !targetRetirementFailed)
-      try {
-        retireShadowTargets();
-      } catch (error) {
-        failures.push(error);
-      }
-    if (failures.length === 1) throw failures[0];
-    if (failures.length > 1)
-      throw new AggregateError(
-        failures,
-        "Scene rendering or pass restoration failed.",
-      );
+    renderScenePass(renderer, scene, camera, environment, pass, delivery);
   }
-}
-
-interface IRenderScenePassImplementationPriorShadows {
-  enabled: boolean;
-  type: THREE.ShadowMapType;
 }

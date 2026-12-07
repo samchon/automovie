@@ -1,14 +1,8 @@
-import {
-  AutoMovieEnginePlanarHull,
-  AutoMovieEngineViewChain,
-} from "@automovie/engine";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieHumanConicSection,
-  IAutoMovieViewChain,
-} from "@automovie/interface";
+import type { IAutoMovieHumanConicSection } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
+import { humanNativeGirthClosureShift } from "../internal/calibration/native-girth-closure/humanNativeGirthClosureShift";
+import { humanNativeGirthClosureSolve } from "../internal/calibration/native-girth-closure/humanNativeGirthClosureSolve";
+import { humanNativeGirthClosureTape } from "../internal/calibration/native-girth-closure/humanNativeGirthClosureTape";
 
 /**
  * A girth closed by fullness: the section whose extremes are given takes the one fullness at which its taut tape measures a published
@@ -56,21 +50,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing past the call.
    */
   export function tape(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout): number {
-    const section: IAutoMovieViewChain.ISection = AutoMovieHumanConicSection.chain(
-      values,
-      layout,
-    );
-    if (section.fault !== null) throw new Error("girth closure: the section is not admitted: " + section.fault);
-    const points: AutoMovieVector2Tuple[] = Array.from(
-      { length: PHASES },
-      (_: unknown, k: number): AutoMovieVector2Tuple => {
-        const phi: number = (2 * Math.PI * k) / PHASES;
-        const r: number = AutoMovieEngineViewChain.radius(section, phi);
-        return [r * Math.cos(phi), r * Math.sin(phi)];
-      },
-    );
-
-    return AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
+    return humanNativeGirthClosureTape(values, layout);
   }
 
   /**
@@ -89,25 +69,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one fresh array.
    */
   export function shift(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, fullness: number): number[] {
-    const { at, shoulders }: { at: number[]; shoulders: number } = AutoMovieHumanConicSection.offsets(
-      layout,
-    );
-    const arcs: number = layout.mirror
-      ? layout.anchors.length - 1
-      : layout.anchors.length;
-    if (values.length < shoulders + arcs) throw new Error("girth closure: the field vector has " + values.length + " numbers, its layout " + (shoulders + arcs));
-    function moved(share: number): number {
-      const held: number = AutoMovieHumanConicSection.clamp(share);
-      return 1 / (1 + Math.exp(-(Math.log(held / (1 - held)) + fullness)));
-    }
-    const out: number[] = [...values];
-    layout.anchors.forEach(
-      (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
-        if (anchor.kind === "m") out[at[k]!] = moved(values[at[k]!]!);
-      },
-    );
-    for (let arc: number = 0; arc < arcs; ++arc) out[shoulders + arc] = moved(values[shoulders + arc]!);
-    return out;
+    return humanNativeGirthClosureShift(values, layout, fullness);
   }
 
   /**
@@ -126,39 +88,6 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function solve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, girth: number): IClosed {
-    if (girth <= 0) throw new Error("girth closure: the girth must be positive");
-    const given: number = tape(values, layout);
-    if (given === girth) return { fullness: 0, values, tape: given };
-
-    // Past this shift every share stands at one of the model's bounds, whatever it was: the bracket holds every reachable section.
-    const edge: number = AutoMovieHumanConicSection.clamp(0);
-    const limit: number = 2 * Math.log((1 - edge) / edge);
-    let [low, high]: [number, number] = [-limit, limit];
-    const [least, most]: [number, number] = [
-      tape(shift(values, layout, low), layout),
-      tape(shift(values, layout, high), layout),
-    ];
-    if (girth < least || girth > most)
-      throw new Error("girth closure: a girth of " + girth + " mm lies outside what these extremes can measure, " + least + " to " + most + " mm");
-    for (let k: number = 0; k < HALVINGS; ++k) {
-      const middle: number = (low + high) / 2;
-      if (tape(shift(values, layout, middle), layout) < girth) low = middle;
-      else high = middle;
-    }
-    const fullness: number = (low + high) / 2;
-    const closed: number[] = shift(values, layout, fullness);
-    return { fullness, values: closed, tape: tape(closed, layout) };
+    return humanNativeGirthClosureSolve(values, layout, girth);
   }
-
-  /*
-   * Phases a section is sampled at for its tape. A chord of an inscribed polygon falls short of its arc by the arc's length times
-   * `(length x curvature)^2 / 24`; at 1,440 phases a trunk section of 200 mm reach is sampled every 0.9 mm, under 1e-5 of its girth
-   * short wherever its radius of curvature is over 10 mm.
-   */
-  const PHASES: number = 1440;
-
-  /*
-   * Halvings of the bracket: each halves the fullness interval, so sixty take a bracket of 14 to 1e-17, under one unit of a double.
-   */
-  const HALVINGS: number = 60;
 }

@@ -30,17 +30,11 @@ import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponCont
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 
 /**
- * Everything one action instance plans from: whose body, with which parameters
- * and skill, entered from which state, at which film second, and how to find
- * its targets and its seeded draws.
+ * Inputs and readers for planning one action instance.
  *
- * `start` is the film second of the action's own time zero; an action entered
- * at a later share of itself (a redirect continuing its family's clock) starts
- * before its entry. `aim` resolves a target to a world point and outward normal
- * at a film second: a person's region on that person's displayed body, a prop's
- * named point, a free point, or the virtual opponent of `none`. `random`
- * returns the stream of one channel of this instance, keyed by the chain seed,
- * the subject, the action's id and its instance.
+ * An action that continues an earlier clock can have an `offset` before entry.
+ * Prepared aim readers resolve targets at film seconds. Random channels are
+ * keyed by chain seed, subject, action ID, and action instance.
  */
 export interface IAutoMovieMotionHumanActionContext<P = object> {
   /** The performer's subject id. */
@@ -86,7 +80,10 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   time?: IAutoMovieMotionHumanActionContext.Instant;
 
   /**
-   * A target's world point and outward unit normal at a film second.
+   * Prepare a reader of a target's world point and outward unit normal.
+   *
+   * Query at film seconds. A target can read a displayed body region, a prop
+   * point, a free point, or the virtual opponent of `none`.
    *
    * @param target The target.
    * @returns The reader of the aim at film seconds `t`.
@@ -96,21 +93,19 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   ): (t: number) => IAutoMovieMotionHumanPerformanceAim.IResult;
 
   /**
-   * Another action already placed in the performance, by its anchor: a defence
-   * reads the attack it answers, a receiver the offer it takes.
+   * Read another action by its anchor.
    *
    * @param anchor The other intent's anchor id.
    * @returns Its subject, name, parameters, plan and film times.
-   * @throws {Error} When no action with that anchor is placed earlier in walk
+   * @throws {Error} When no action with that anchor was placed earlier in walk
    *   order.
    */
   action(anchor: string): IAutoMovieMotionHumanPlacedAction;
 
   /**
-   * Another person in the performance: their body and their displayed world
-   * bones at a film second, so a law can place any region or socket of theirs
-   * or sweep against their colliders. Call it only from a posture, for seconds
-   * at or before the one evaluated, as with `aim`.
+   * Read another performer's displayed body and world bones.
+   *
+   * Call from a posture at or before its evaluation second.
    *
    * @param subject The other person.
    * @returns Their body and bone query.
@@ -119,10 +114,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   performer(subject: string): IAutoMovieMotionHumanPerformerReader;
 
   /**
-   * A prop of the performance with its displayed world frame at a film second,
-   * carried by whichever hand grips it then. Unlike `performer`, it may be read
-   * at plan time for seconds before the action's start: where an object lies,
-   * or the giver's hand it rests in.
+   * Read a prop's displayed world frame, including its grip at that second.
+   *
+   * Plans may read seconds before the action starts.
    *
    * @param subject The prop.
    * @returns The prop and its frame query.
@@ -131,13 +125,10 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   prop(subject: string): IAutoMovieMotionHumanPropReader;
 
   /**
-   * Any entity of the performance as every law reads it: its root, links and
-   * sites at film seconds, the cycles its plan publishes (a horse's stride, a
-   * crank, an oar stroke) and the claims on it. A phrase phase-locks to an
-   * entity's cycle through it (`IAutoMovieMotionHumanPhases.ICycleSpan`). Like
-   * `prop`, it may be read at plan time. The performance fills it; a context
-   * built outside a performance has none, and a law that needs an entity then
-   * refuses with `participant`.
+   * Read a performer or prop during planning.
+   *
+   * Published cycles can drive `IAutoMovieMotionHumanPhases.ICycleSpan`.
+   * Outside a performance, a law requiring an entity refuses with `participant`.
    *
    * @param id The entity: a performer's or a prop's subject.
    * @returns Its reader.
@@ -241,8 +232,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   /**
    * What stands in the way in this performance
    * (`IAutoMovieMotionHumanPerformance.IInput.obstacles`): the scene's solids
-   * with their openings, which a law that moves the body across the floor asks
-   * `HumanObstacle.blocking` about before it plans a stretch of its path.
+   * with their openings, which a law that moves the body across the floor
+   * consults before it plans a stretch of its path.
    *
    * @returns The obstacles; none when the performance was given none.
    */

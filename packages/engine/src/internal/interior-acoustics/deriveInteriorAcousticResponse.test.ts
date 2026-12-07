@@ -1,0 +1,246 @@
+import type {
+  IAutoMovieAcousticRequest,
+  IAutoMovieAcousticResponseProfile,
+} from "@automovie/interface";
+
+import { createInteriorAcousticTestInputs } from "../../../../../test/src/support/engine/audio/createInteriorAcousticTestInputs";
+import { failureType } from "../../../../../test/src/support/archetypes/failureType";
+import { throwsError } from "../../../../../test/src/support/throwsError";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { applyInteriorAcousticResponse } from "./applyInteriorAcousticResponse";
+import { deriveInteriorAcousticResponse } from "./deriveInteriorAcousticResponse";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+
+describe("deriveInteriorAcousticResponse", (): void => {
+  test("unavailable analysis, revision mismatch and malformed room inputs are refused before a response can be consumed", (): void => {
+    const {
+      digest,
+      profile,
+      request,
+    }: ReturnType<typeof createInteriorAcousticTestInputs> =
+      createInteriorAcousticTestInputs();
+
+    const unresolved: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: null,
+      inputRevision: digest,
+      request: null,
+      profile,
+    });
+
+    const dry: Float32Array = Float32Array.from([1, 0]);
+
+    assert.deepEqual({
+        unavailable: throwsError(
+          (): ReturnType<
+            typeof applyInteriorAcousticResponse
+          > =>
+            applyInteriorAcousticResponse({
+              samples: dry,
+              channels: 1,
+              sampleRate: 100,
+              response: unresolved,
+            }),
+          "unsupported",
+        ),
+        revision: throwsError(
+          (): ReturnType<
+            typeof deriveInteriorAcousticResponse
+          > =>
+            deriveInteriorAcousticResponse({
+              sourceSpace: "room-a",
+              listenerSpace: "room-a",
+              inputRevision:
+                "sha256:2222222222222222222222222222222222222222222222222222222222222222" as string,
+              request: request(),
+              profile,
+            }),
+          "revision",
+        ),
+      }, { unavailable: true, revision: true }, "unavailable response and mismatched revisions are refused");
+
+    function derive(
+      values: Partial<{
+        sourceSpace: string | null;
+        listenerSpace: string | null;
+        inputRevision: string;
+        request: IAutoMovieAcousticRequest | null;
+        profile: IAutoMovieAcousticResponseProfile;
+      }> = {},
+    ): ReturnType<typeof deriveInteriorAcousticResponse> {
+      return deriveInteriorAcousticResponse({
+        sourceSpace: "room-a",
+        listenerSpace: "room-a",
+        inputRevision: digest,
+        request: request(),
+        profile,
+        ...values,
+      });
+    }
+
+    assert.deepEqual({
+        badRevision: throwsError(
+          (): ReturnType<typeof derive> =>
+            derive({
+              inputRevision: "not-a-digest" as string,
+            }),
+          "SHA-256",
+        ),
+        otherOutdoorEndpoint:
+          failureType(
+            derive({ sourceSpace: null, listenerSpace: "room-a", request: null }),
+          ) === "unsupported",
+        missingAnalysis: failureType(derive({ request: null })) === "not-run",
+        subjectMismatch: throwsError(
+          (): ReturnType<typeof derive> =>
+            derive({ request: { ...request(), subject: "room-b" } }),
+          "does not match source space",
+        ),
+        missingSource:
+          failureType(derive({ request: { ...request(), sources: [] } })) ===
+          "unsupported",
+        missingReceiver:
+          failureType(derive({ request: { ...request(), receivers: [] } })) ===
+          "unsupported",
+        coincident: throwsError(
+          (): ReturnType<typeof derive> =>
+            derive({
+              request: {
+                ...request(),
+                receivers: [{ id: "listener", position: { x: 0, y: 0, z: 0 } }],
+              },
+            }),
+          "inverse square law has no value",
+        ),
+        noPartition:
+          failureType(
+            derive({
+              listenerSpace: "room-b",
+              request: { ...request(), partitions: [] },
+            }),
+          ) === "unsupported",
+      }, {
+        badRevision: true,
+        otherOutdoorEndpoint: true,
+        missingAnalysis: true,
+        subjectMismatch: true,
+        missingSource: true,
+        missingReceiver: true,
+        coincident: true,
+        noPartition: true,
+      }, "room-response derivation refuses every unresolved or malformed input boundary");
+  });
+
+  test("room identities select shared Sabine results, outdoor copying, adopted outcomes and unresolved gaps", (): void => {
+    const {
+      digest,
+      profile,
+      request,
+    }: ReturnType<typeof createInteriorAcousticTestInputs> =
+      createInteriorAcousticTestInputs();
+
+    const same: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: "room-a",
+      inputRevision: digest,
+      request: request(),
+      profile,
+    });
+
+    const across: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: "room-b",
+      inputRevision: digest,
+      request: request(),
+      profile,
+    });
+
+    assert.deepEqual({
+        sameStatus: same.success ? "available" : same.type,
+        samePath: same.success ? same.path : null,
+        reverberation: same.success
+          ? nclose(same.reverberationTimeSeconds!, 0.322)
+          : false,
+        ratio: same.success && same.directToDiffuseRatio! > 0,
+        acrossStatus: across.success ? "available" : across.type,
+        acrossPath: across.success ? across.path : null,
+        transmission: across.success
+          ? nclose(across.transmissionGain!, 0.1)
+          : false,
+      }, {
+        sameStatus: "available",
+        samePath: "same-room",
+        reverberation: true,
+        ratio: true,
+        acrossStatus: "available",
+        acrossPath: "different-room",
+        transmission: true,
+      }, "same-room and cross-room paths consume the shared Sabine analysis");
+
+    const outdoor: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: null,
+      listenerSpace: null,
+      inputRevision: digest,
+      request: null,
+      profile,
+    });
+
+    const unresolved: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: null,
+      inputRevision: digest,
+      request: null,
+      profile,
+    });
+
+    const adopted: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: "room-b",
+      inputRevision: digest,
+      request: null,
+      profile: {
+        kind: "adopted-response",
+        id: "external-ir",
+        asset: "assets/ir.wav",
+        digest,
+        sampleRate: 48_000,
+        roomMappings: [
+          { source: "room-a", listener: "room-b", response: "a-to-b" },
+        ],
+      },
+    });
+
+    assert.deepEqual({
+        outdoor: outdoor.success ? outdoor.path : null,
+        unresolved:
+          !unresolved.success && unresolved.type === "unsupported"
+            ? unresolved.path
+            : "wrong",
+        adopted: adopted.success ? "available" : adopted.type,
+      }, { outdoor: "outdoor", unresolved: null, adopted: "not-run" }, "outdoor, unresolved, and adopted-byte paths stay distinct");
+
+    const gap: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: "room-a",
+      inputRevision: digest,
+      request: request(0),
+      profile,
+    });
+
+    assert.deepEqual(gap.success ? "available" : gap.type, "unsupported", "a room without a bounded diffuse result remains unsupported");
+  });
+});

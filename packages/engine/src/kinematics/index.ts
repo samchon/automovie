@@ -1,6 +1,7 @@
 export * from "./AutoMovieEngineBoneIndex";
 export * from "./AutoMovieEngineBoneNames";
 export * from "./AutoMovieEngineDefaultJointAxes";
+export * from "./AutoMovieEngineDisplayRows";
 export * from "./AutoMovieEngineDistalEndSwivelReadings";
 export * from "./AutoMovieEngineDistalTwistSwivelRange";
 export * from "./AutoMovieEngineGazePresetChannels";

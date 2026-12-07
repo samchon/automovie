@@ -4,6 +4,14 @@ import type {
   IAutoMovieStationHermite,
 } from "@automovie/interface";
 
+import { flattenSectionFrame } from "../internal/station-hermite/flattenSectionFrame";
+import { interpolateStationHermite } from "../internal/station-hermite/interpolateStationHermite";
+import { interpolateStationHermiteComponent } from "../internal/station-hermite/interpolateStationHermiteComponent";
+import { isFramedLoftLayer } from "../internal/station-hermite/isFramedLoftLayer";
+import { prepareLoftFrameEnd } from "../internal/station-hermite/prepareLoftFrameEnd";
+import { prepareStationHermiteWeights } from "../internal/station-hermite/prepareStationHermiteWeights";
+import { unflattenSectionFrame } from "../internal/station-hermite/unflattenSectionFrame";
+
 /**
  * Interpolation of a chain's values between two principal layers from their
  * values and station derivatives.
@@ -45,7 +53,7 @@ export namespace AutoMovieEngineStationHermite {
     order: 0 | 1 | 2,
     quintic: boolean,
   ): number[] {
-    return prepareWeights(H, order, quintic)(u);
+    return prepareStationHermiteWeights(H, order, quintic)(u);
   }
 
   /**
@@ -61,79 +69,7 @@ export namespace AutoMovieEngineStationHermite {
     order: 0 | 1 | 2,
     quintic: boolean,
   ): (u: number) => number[] {
-    const scale: number = 1 / H ** order;
-    if (!quintic) {
-      const basis: (u: number) => number[] =
-        order === 0
-          ? (u: number): number[] => [
-              2 * u ** 3 - 3 * u ** 2 + 1,
-              u ** 3 - 2 * u ** 2 + u,
-              -2 * u ** 3 + 3 * u ** 2,
-              u ** 3 - u ** 2,
-            ]
-          : order === 1
-            ? (u: number): number[] => [
-                6 * u ** 2 - 6 * u,
-                3 * u ** 2 - 4 * u + 1,
-                -6 * u ** 2 + 6 * u,
-                3 * u ** 2 - 2 * u,
-              ]
-            : (u: number): number[] => [
-                12 * u - 6,
-                6 * u - 4,
-                -12 * u + 6,
-                6 * u - 2,
-              ];
-      return (u: number): number[] => {
-        const c: number[] = basis(u);
-        return [
-          c[0]! * scale,
-          c[1]! * H * scale,
-          0,
-          0,
-          c[3]! * H * scale,
-          c[2]! * scale,
-        ];
-      };
-    }
-    const basis: (u: number) => number[] =
-      order === 0
-        ? (u: number): number[] => [
-            1 - 10 * u ** 3 + 15 * u ** 4 - 6 * u ** 5,
-            u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5,
-            0.5 * u ** 2 - 1.5 * u ** 3 + 1.5 * u ** 4 - 0.5 * u ** 5,
-            0.5 * u ** 3 - u ** 4 + 0.5 * u ** 5,
-            -4 * u ** 3 + 7 * u ** 4 - 3 * u ** 5,
-            10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5,
-          ]
-        : order === 1
-          ? (u: number): number[] => [
-              -30 * u ** 2 + 60 * u ** 3 - 30 * u ** 4,
-              1 - 18 * u ** 2 + 32 * u ** 3 - 15 * u ** 4,
-              u - 4.5 * u ** 2 + 6 * u ** 3 - 2.5 * u ** 4,
-              1.5 * u ** 2 - 4 * u ** 3 + 2.5 * u ** 4,
-              -12 * u ** 2 + 28 * u ** 3 - 15 * u ** 4,
-              30 * u ** 2 - 60 * u ** 3 + 30 * u ** 4,
-            ]
-          : (u: number): number[] => [
-              -60 * u + 180 * u ** 2 - 120 * u ** 3,
-              -36 * u + 96 * u ** 2 - 60 * u ** 3,
-              1 - 9 * u + 18 * u ** 2 - 10 * u ** 3,
-              3 * u - 12 * u ** 2 + 10 * u ** 3,
-              -24 * u + 84 * u ** 2 - 60 * u ** 3,
-              60 * u - 180 * u ** 2 + 120 * u ** 3,
-            ];
-    return (u: number): number[] => {
-      const q: number[] = basis(u);
-      return [
-        q[0]! * scale,
-        q[1]! * H * scale,
-        q[2]! * H * H * scale,
-        q[3]! * H * H * scale,
-        q[4]! * H * scale,
-        q[5]! * scale,
-      ];
-    };
+    return prepareStationHermiteWeights(H, order, quintic);
   }
 
   /**
@@ -148,7 +84,7 @@ export namespace AutoMovieEngineStationHermite {
     b: IAutoMovieStationHermite.IEnd,
     w: readonly number[],
   ): number[] {
-    return a.value.map((_: number, k: number): number => component(a, b, w, k));
+    return interpolateStationHermite(a, b, w);
   }
 
   /**
@@ -166,14 +102,7 @@ export namespace AutoMovieEngineStationHermite {
     w: readonly number[],
     k: number,
   ): number {
-    return (
-      w[0]! * a.value[k]! +
-      w[1]! * a.slope[k]! +
-      (a.curvature === undefined ? 0 : w[2]! * a.curvature[k]!) +
-      (b.curvature === undefined ? 0 : w[3]! * b.curvature[k]!) +
-      w[4]! * b.slope[k]! +
-      w[5]! * b.value[k]!
-    );
+    return interpolateStationHermiteComponent(a, b, w, k);
   }
 
   /**
@@ -181,7 +110,7 @@ export namespace AutoMovieEngineStationHermite {
    * derivatives remain optional.
    */
   export function framed(layer: IAutoMovieLoftChain.ILayer): boolean {
-    return layer.frame !== undefined && layer.frameSlopes !== undefined;
+    return isFramedLoftLayer(layer);
   }
 
   /**
@@ -191,13 +120,7 @@ export namespace AutoMovieEngineStationHermite {
   export function frameEnd(
     layer: IAutoMovieLoftChain.ILayer,
   ): IAutoMovieStationHermite.IEnd {
-    return {
-      value: flat(layer.frame!),
-      slope: flat(layer.frameSlopes!),
-      ...(layer.frameCurvatures === undefined
-        ? {}
-        : { curvature: flat(layer.frameCurvatures) }),
-    };
+    return prepareLoftFrameEnd(layer);
   }
 
   /**
@@ -207,7 +130,7 @@ export namespace AutoMovieEngineStationHermite {
    * @returns The fresh array, the inverse of {@link unflat}.
    */
   export function flat(frame: IAutoMovieLoftSectionFrame): number[] {
-    return [...frame.origin, ...frame.u, ...frame.v];
+    return flattenSectionFrame(frame);
   }
 
   /**
@@ -215,10 +138,6 @@ export namespace AutoMovieEngineStationHermite {
    * without renormalization.
    */
   export function unflat(x: readonly number[]): IAutoMovieLoftSectionFrame {
-    return {
-      origin: [x[0]!, x[1]!, x[2]!],
-      u: [x[3]!, x[4]!, x[5]!],
-      v: [x[6]!, x[7]!, x[8]!],
-    };
+    return unflattenSectionFrame(x);
   }
 }

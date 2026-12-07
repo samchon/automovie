@@ -20,7 +20,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * of its hip; a farther ball is refused with the reach. Phase lengths are
  * provisional, scaled by the manner's tempo. Events: the phrase's `ready`
  * (`backswing`), `strokeStart`, `stroke` (`contact`), `strokeEnd`
- * (`followThrough`), `relax`.
+ * (follow-through), `relax`.
  *
  * Supply speed to meet the ball at the stroke's film instant and launch it with
  * the authored velocity. The support foot remains planted.

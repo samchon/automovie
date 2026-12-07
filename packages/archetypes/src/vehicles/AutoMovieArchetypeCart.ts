@@ -1,23 +1,14 @@
-import type {
-  IAutoMovieVector3,
-  IAutoMovieVehicle,
-} from "@automovie/interface";
-
-import { AutoMovieArchetypeEquine } from "../animals/AutoMovieArchetypeEquine";
-import { EquineHarness } from "../animals/equine/EquineHarness";
-import { HORSE_BANDS } from "../animals/equine/HORSE_BANDS";
+import type { IAutoMovieVector3, IAutoMovieVehicle } from "@automovie/interface";
+import { EQUINE_HARNESS_ESTIMATES } from "../internal/equine-equipment/EQUINE_HARNESS_ESTIMATES";
+import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFriction";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import type { AutoMovieArchetypeSpan } from "../core/AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
-import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
-import { towingAxle } from "../core/internal/towingAxle";
+import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -26,13 +17,17 @@ import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
 import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
-import type { ICartAxleWheels } from "./internal/ICartAxleWheels";
-import type { ICartCarriage } from "./internal/ICartCarriage";
-import type { ICartLimber } from "./internal/ICartLimber";
-import type { ICartModels } from "./internal/ICartModels";
-import type { ICartRest } from "./internal/ICartRest";
-import type { ICartWagon } from "./internal/ICartWagon";
-import { spreadCartFigures } from "./internal/spreadCartFigures";
+import type { ICartCarriage } from "../internal/wheeled-carriages/ICartCarriage";
+import type { ICartLimber } from "../internal/wheeled-carriages/ICartLimber";
+import type { ICartModels } from "../internal/wheeled-carriages/ICartModels";
+import type { ICartRest } from "../internal/wheeled-carriages/ICartRest";
+import type { ICartWagon } from "../internal/wheeled-carriages/ICartWagon";
+import { spreadCartFigures } from "../internal/wheeled-carriages/spreadCartFigures";
+
+import { createCartArchetype } from "../internal/seeded-parameters/createCartArchetype";
+import { towingCartArchetype } from "../internal/towing-geometry/towingCartArchetype";
+import { towedCartArchetype } from "../internal/towing-geometry/towedCartArchetype";
+import { linesCartArchetype } from "../internal/equine-equipment/linesCartArchetype";
 
 /** Constructs the cart archetype from its recipe. */
 export namespace AutoMovieArchetypeCart {
@@ -75,70 +70,7 @@ export namespace AutoMovieArchetypeCart {
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   > {
-    const kind: AutoMovieArchetypeCart.Kind = params.kind;
-    // The selected producer validates its options from the saved parameter union.
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    switch (kind) {
-      case "trolley":
-        return AutoMovieArchetypeShoppingTrolley.create(params, seed);
-      case "wheelbarrow":
-        return AutoMovieArchetypeWheelbarrow.create(params, seed);
-      case "cart":
-        return AutoMovieArchetypeHorseCart.create(
-          {
-            ...params,
-            model: ArchetypeDraw.admit("cart", "model", params.model, [
-              "multiUse",
-              "dennettGig",
-            ] as const),
-          },
-          seed,
-        );
-      case "rickshaw":
-        return AutoMovieArchetypeRickshaw.create(
-          {
-            ...params,
-            model: ArchetypeDraw.admit("cart", "model", params.model, [
-              "edo89210382",
-              "edo90360001",
-              "powerhouse245268",
-            ] as const),
-          },
-          seed,
-        );
-      case "chariot":
-        return AutoMovieArchetypeChariot.create(
-          {
-            ...params,
-            model: ArchetypeDraw.admit("cart", "model", params.model, [
-              "carter120",
-              "carter121",
-              "carter122",
-              "carter161",
-              "carter332",
-              "carter333",
-            ]),
-          },
-          seed,
-        );
-      case "limber":
-        return AutoMovieArchetypeLimber.create(params, seed);
-      case "wagon":
-        return AutoMovieArchetypeWagon.create(params, seed);
-      case "carriage":
-        return AutoMovieArchetypeCarriage.create(
-          {
-            ...params,
-            model: ArchetypeDraw.admit("cart", "model", params.model, [
-              "brewster",
-              "minerStevens",
-              "peters",
-            ] as const),
-          },
-          seed,
-        );
-    }
+    return createCartArchetype(params, seed);
   }
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */
@@ -455,7 +387,7 @@ export namespace AutoMovieArchetypeCart {
    * A trace's radius, metres: the harness's own strap, a construction estimate
    * that no act reads.
    */
-  export const TRACE: number = EquineHarness.ESTIMATES.strap;
+  export const TRACE: number = EQUINE_HARNESS_ESTIMATES.strap;
   /**
    * A rickshaw seat's height above the ground, metres, an estimate no source
    * gives.
@@ -1053,40 +985,8 @@ export namespace AutoMovieArchetypeCart {
    */
   export function towing(
     cart: AutoMovieArchetype<Affordance, Dimension>,
-  ): ArchetypeTowing.Support<Affordance> {
-    if (cart.archetype !== "cart")
-      throw new RangeError(
-        "Cart towing geometry requires the actual cart producer",
-      );
-    const steered: boolean = cart.affordances.some(
-      (contact: { id: string }): boolean => contact.id === "frontAxle",
-    );
-    if (!steered)
-      return {
-        kind: "singleAxle",
-        axle: towingAxle(
-          cart.affordance("leftSpin"),
-          cart.affordance("rightSpin"),
-        ),
-      };
-    const front: ReturnType<typeof towingAxle> = towingAxle(
-      cart.affordance("frontLeftSpin"),
-      cart.affordance("frontRightSpin"),
-    );
-    const pivot: typeof front = cart.affordance("frontAxle").frame.translation;
-    if (front.x !== pivot.x || front.y !== pivot.y || front.z !== pivot.z)
-      throw new RangeError(
-        "The actual front steering pivot must lie on the declared wheel axle",
-      );
-    return {
-      kind: "fixedGround",
-      axle: towingAxle(
-        cart.affordance("rearLeftSpin"),
-        cart.affordance("rearRightSpin"),
-      ),
-      front: { pivot: { ...pivot }, turn: "frontAxle" },
-      pitch: "drawbarPitch",
-    };
+  ): ArchetypeTowingSupport<Affordance> {
+    return towingCartArchetype(cart);
   }
 
   /**
@@ -1114,47 +1014,7 @@ export namespace AutoMovieArchetypeCart {
   export function towed(
     cart: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicle.ITowed<Affordance> {
-    if (cart.archetype !== "cart")
-      throw new RangeError("A towed sheet reads the cart producer's own model");
-    const coupling: IAutoMovieVector3 = {
-      ...cart.affordance("coupling").frame.translation,
-    };
-    function wheels(left: Affordance, right: Affordance): ICartAxleWheels {
-      const axle: IAutoMovieVector3 = towingAxle(
-        cart.affordance(left),
-        cart.affordance(right),
-      );
-      return {
-        axle,
-        wheels: [
-          { spin: left, radius: axle.y },
-          { spin: right, radius: axle.y },
-        ],
-      };
-    }
-    if (
-      cart.affordances.every(
-        (site: { id: string }): boolean => site.id !== "frontAxle",
-      )
-    )
-      return { type: "towed", coupling, ...wheels("leftSpin", "rightSpin") };
-    const rear: ICartAxleWheels = wheels("rearLeftSpin", "rearRightSpin");
-    const front: ICartAxleWheels = wheels("frontLeftSpin", "frontRightSpin");
-    const pitched: boolean = cart.affordances.some(
-      (site: { id: string }): boolean => site.id === "drawbarPitch",
-    );
-    return {
-      type: "towed",
-      coupling,
-      ...rear,
-      front: {
-        pivot: front.axle,
-        turn: "frontAxle",
-        lock: cart.affordance("frontAxle").travel!,
-        ...(pitched ? { pitch: "drawbarPitch" as const } : {}),
-        wheels: front.wheels,
-      },
-    };
+    return towedCartArchetype(cart);
   }
 
   /**
@@ -1178,77 +1038,7 @@ export namespace AutoMovieArchetypeCart {
     cart: AutoMovieArchetype<Affordance, Dimension>,
     held?: Held,
   ): AutoMovieArchetypeRide.ILine[] {
-    if (
-      !cart.affordances.some(
-        (a: { id: string }): boolean => a.id === "leftLine",
-      )
-    )
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "cart",
-        axis: "kind",
-        value: cart.name,
-        feasible: { kind: "alternatives", values: ["cart"] },
-        reason: `the ${cart.name} has no single tree and no driving lines`,
-        fix: "draw a cart kind built for a horse in harness",
-      });
-    const spread: number = AutoMovieArchetypeEquine.rig(cart.dimensions).draft
-      .x;
-    function ball(part: string): AutoMovieArchetypeSpan.IEnd {
-      return {
-        type: "part",
-        part,
-        at: { x: 0, y: 0, z: 0 },
-      };
-    }
-    const traces: AutoMovieArchetypeRide.ILine[] = EquineHarness.SIDES.map(
-      ([side, sign]: readonly [
-        "left" | "right",
-        number,
-      ]): AutoMovieArchetypeRide.ILine => ({
-        id: `trace-${side}`,
-        radius: TRACE,
-        points: [
-          { type: "leader", leader: ball(EquineHarness.ENDS.draft[side]) },
-          {
-            type: "trailer",
-            trailer: {
-              type: "part",
-              part: "single-tree",
-              at: { x: 0, y: sign * spread, z: 0 },
-            },
-          },
-        ],
-      }),
-    );
-    const driving: AutoMovieArchetypeRide.ILine[] = EquineHarness.SIDES.map(
-      ([side]: readonly [
-        "left" | "right",
-        number,
-      ]): AutoMovieArchetypeRide.ILine => ({
-        id: `line-${side}`,
-        radius: LINE / 2,
-        points: [
-          { type: "leader", leader: ball(EquineHarness.ENDS.bit[side]) },
-          { type: "leader", leader: ball(EquineHarness.ENDS.ring[side]) },
-          { type: "leader", leader: ball(EquineHarness.ENDS.terret[side]) },
-          held === undefined
-            ? {
-                type: "trailer",
-                trailer: {
-                  type: "affordance",
-                  affordance: `${side}LineEnd`,
-                },
-              }
-            : {
-                type: "held",
-                held: (seconds: number): IAutoMovieVector3 =>
-                  held(side, seconds),
-              },
-        ],
-      }),
-    );
-    return [...traces, ...driving];
+    return linesCartArchetype(cart, held);
   }
 
   /** A driver's hand side. */

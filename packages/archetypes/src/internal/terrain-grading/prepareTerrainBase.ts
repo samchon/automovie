@@ -1,0 +1,78 @@
+import { AutoMovieEngineRandom, AutoMovieEngineSpace } from "@automovie/engine";
+import type {
+  IAutoMovieEnvironmentModule,
+  IAutoMovieHeightRule,
+  IAutoMovieTerrainRecipe,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { ITerrainBase } from "./ITerrainBase";
+import type { ITerrainGradePoint } from "./ITerrainGradePoint";
+import { prepareTerrainNoiseBase } from "./prepareTerrainNoiseBase";
+
+/**
+ * Define an analytic base without allocating the sampled relief record.
+ *
+ * @param context The terrain's world placement and seed.
+ * @param recipe The parcel's recipe, level when it gives no relief.
+ * @returns A level or planar rule, or a seeded rolling or noise sampler with
+ *   its first bake pitch.
+ * @throws {Error} When a rolling relief's amplitude or wavelength is not
+ *   positive, or a noise relief is out of domain.
+ */
+export function prepareTerrainBase(
+  context: IAutoMovieEnvironmentModule.IContext,
+  recipe: IAutoMovieTerrainRecipe,
+): ITerrainBase {
+  const origin: IAutoMovieVector3 = context.frame.translation;
+  const relief: IAutoMovieTerrainRecipe.IRelief = recipe.relief ?? {
+    kind: "level",
+  };
+  const base: number = origin.y + (relief.height ?? 0);
+  if (relief.kind === "rolling") {
+    const { amplitude, wavelength }: { amplitude: number; wavelength: number } =
+      relief;
+    if (amplitude <= 0 || wavelength <= 0)
+      throw new Error(
+        `Terrain "${context.id}" requires positive rolling amplitude and wavelength.`,
+      );
+    const random: ReturnType<typeof AutoMovieEngineRandom.createRandom> =
+      AutoMovieEngineRandom.createRandom(
+        AutoMovieEngineRandom.deriveSeed(String(context.seed ?? 0), "terrain"),
+      );
+    const phaseX: number = 2 * Math.PI * random.float(0);
+    const phaseZ: number = 2 * Math.PI * random.float(1);
+    const frequency: number = (2 * Math.PI) / wavelength;
+    return {
+      rule: undefined,
+      // Eight samples per sinusoidal wavelength supply initial spatial resolution before the cell error check.
+      pitch: wavelength / 8,
+      sample: ({ x, z }: ITerrainGradePoint): number =>
+        base +
+        amplitude *
+          Math.sin(frequency * (x - origin.x) + phaseX) *
+          Math.cos(frequency * (z - origin.z) + phaseZ),
+    };
+  }
+  if (relief.kind === "noise")
+    return prepareTerrainNoiseBase(context, relief, base);
+  const rule: IAutoMovieHeightRule =
+    relief.kind === "level"
+      ? { kind: "constant", value: base }
+      : {
+          kind: "plane",
+          originHeight:
+            base -
+            relief.slope.risePerX * origin.x -
+            relief.slope.risePerZ * origin.z,
+          slopeX: relief.slope.risePerX,
+          slopeZ: relief.slope.risePerZ,
+        };
+  const height: (x: number, z: number) => number =
+    AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
+  return {
+    rule,
+    pitch: Infinity,
+    sample: ({ x, z }: ITerrainGradePoint): number => height(x, z),
+  };
+}

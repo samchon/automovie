@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
-import { catchTrajectory } from "./internal/catchTrajectory";
-import { motionTrajectoryLegs } from "./internal/motionTrajectoryLegs";
-import { motionTrajectoryTimed } from "./internal/motionTrajectoryTimed";
+import { MOTION_TRAJECTORY_TIMED_GAUSS } from "../internal/motion-path/timing/MOTION_TRAJECTORY_TIMED_GAUSS";
+import { MOTION_TRAJECTORY_TIMED_PIECES } from "../internal/motion-path/timing/MOTION_TRAJECTORY_TIMED_PIECES";
+import { planMotionTrajectoryLegs } from "../internal/motion-path/timing/planMotionTrajectoryLegs";
+import { planTimedMotionTrajectory } from "../internal/motion-path/timing/planTimedMotionTrajectory";
 
 /**
  * Where a moving entity goes and how fast, for any entity: the engine's owner
@@ -56,9 +57,7 @@ export namespace AutoMovieEngineMotionTrajectoryPlanner {
   export function plan(
     trajectory: IAutoMovieMotionTrajectory.ITrajectory,
   ): IAutoMovieMotionTrajectory.IResult {
-    return catchTrajectory((): IAutoMovieMotionTrajectory.IPlan =>
-      motionTrajectoryLegs.plan(trajectory),
-    );
+    return planMotionTrajectoryLegs(trajectory);
   }
 
   /**
@@ -75,9 +74,7 @@ export namespace AutoMovieEngineMotionTrajectoryPlanner {
   export function timed(
     samples: readonly IAutoMovieMotionTrajectory.ISample[],
   ): IAutoMovieMotionTrajectory.IResult {
-    return catchTrajectory((): IAutoMovieMotionTrajectory.IPlan =>
-      motionTrajectoryTimed.plan(samples),
-    );
+    return planTimedMotionTrajectory(samples);
   }
 
   /**
@@ -88,11 +85,11 @@ export namespace AutoMovieEngineMotionTrajectoryPlanner {
    * lengths agree with the trajectory's.
    */
   export const GAUSS: readonly (readonly [number, number])[] =
-    motionTrajectoryTimed.GAUSS;
+    MOTION_TRAJECTORY_TIMED_GAUSS;
 
   /**
    * The pieces each interval of a timed trajectory is cut into for its arc-length
    * table and its bend scan.
    */
-  export const PIECES: number = motionTrajectoryTimed.PIECES;
+  export const PIECES: number = MOTION_TRAJECTORY_TIMED_PIECES;
 }

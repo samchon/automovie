@@ -11,7 +11,8 @@ const packageRoot = path.join(repositoryRoot, "packages", "archetypes");
 const manifestPath = path.join(packageRoot, "package.json");
 const rootEntryPath = path.join(packageRoot, "src", "index.ts");
 const outputPath = path.join(
-  websiteRoot,
+  repositoryRoot,
+  "gallery",
   "src",
   "archetypes",
   "ArchetypeFamilyExports.generated.ts",

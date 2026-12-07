@@ -1,0 +1,89 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanSkill,
+  IAutoMovieMotionHumanVariation,
+} from "@automovie/interface";
+
+import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
+import { HUMAN_VARIATION_STROKES as STROKES } from "./HUMAN_VARIATION_STROKES";
+import { humanSubmovement } from "./humanSubmovement";
+import type { IHumanSubmovementSpan } from "./IHumanSubmovementSpan";
+import type { IHumanVariationFitts as IFitts } from "./IHumanVariationFitts";
+import { prepareHumanVariationInstance as prepareInstance } from "./prepareHumanVariationInstance";
+import { prepareHumanVariationLaw as prepareLaw } from "./prepareHumanVariationLaw";
+import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
+import { readHumanVariationRange as read } from "./readHumanVariationRange";
+import { requireNonnegativeHumanVariationValue as nonNegative } from "./requireNonnegativeHumanVariationValue";
+import { requirePositiveHumanVariationValue as positive } from "./requirePositiveHumanVariationValue";
+
+/** Partition an admitted movement into timed correction strokes. */
+export function varyHumanSubmovements(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanVariation.ISubmovements,
+): IAutoMovieMotionHumanVariation.IMovement {
+  nonNegative("distance", props.distance, "m");
+  nonNegative("target", props.target, "m");
+  positive("duration", props.duration);
+  const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
+  const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
+    mechanisms(context, props.discipline);
+  const impulse: IAutoMovieMotionHumanVariation.IRange =
+    own?.submovements ?? MECHANISMS.submovements;
+  const k: number = read(skill, impulse);
+  const undershoot: IAutoMovieMotionHumanVariation.IRange =
+    own?.undershoot ?? MECHANISMS.undershoot;
+  const under: number = read(skill, undershoot);
+  const fitts: IFitts = prepareLaw(own, skill);
+  const uses: IAutoMovieMotionHumanVariation.IUse[] = [
+    { key: impulse.key, value: k, source: impulse.source },
+    { key: undershoot.key, value: under, source: undershoot.source },
+    ...fitts.uses,
+  ];
+  if (props.distance === 0)
+    return humanSubmovement([{ amplitude: 0, duration: props.duration }], uses);
+  // Each submovement aims at the error left, short by the undershoot and
+  // scattered by impulse variability, in the performer's own aimed time for
+  // that error, the primary as every correction (Meyer et al. 1988). Timed
+  // by the whole duration while its corrections took their own times, a
+  // primary was left the smaller share the shorter the duration: a held
+  // mug's 178 mm carry over 0.265 s got 59% of it.
+  const durationOf: (distance: number) => number = fitts.prepareDuration(
+    props.target,
+  );
+  const drawn: (index: number) => number = prepareInstance(
+    context,
+    `${props.key}/stroke`,
+  );
+  const goal: number = props.target / 2;
+  const kept: number = 1 - under;
+  const strokes: IHumanSubmovementSpan[] = [];
+  let left: number = props.distance;
+  for (let i: number = 0; i < STROKES; ++i) {
+    const duration: number = durationOf(Math.abs(left));
+    if (i === STROKES - 1 || Math.abs(left) <= goal) {
+      strokes.push({ amplitude: left, duration });
+      break;
+    }
+    const sigma: number = (k * Math.abs(left)) / duration;
+    const covered: number = left * kept + sigma * drawn(i);
+    strokes.push({ amplitude: covered, duration });
+    left -= covered;
+    if (Math.abs(left) <= goal) break;
+  }
+  // A primary that already lands within the goal is the whole movement; a
+  // correction otherwise closes the residual on the goal.
+  const last: IHumanSubmovementSpan = strokes.at(-1)!;
+  const residual: number =
+    props.distance -
+    strokes.reduce((sum: number, s: IHumanSubmovementSpan): number => sum + s.amplitude, 0);
+  last.amplitude += residual;
+  return humanSubmovement(
+    strokes.map(
+      (s: IHumanSubmovementSpan): IHumanSubmovementSpan => ({
+        amplitude: s.amplitude / props.distance,
+        duration: s.duration,
+      }),
+    ),
+    uses,
+  );
+}

@@ -3,6 +3,11 @@ import type {
   IAutoMovieHumanArmBones,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_BONES_ACROMION } from "../internal/arm/arm-bones/HUMAN_ARM_BONES_ACROMION";
+import { HUMAN_ARM_BONES_RADIALE } from "../internal/arm/arm-bones/HUMAN_ARM_BONES_RADIALE";
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../internal/arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
+import { humanArmBonesPlace } from "../internal/arm/arm-bones/humanArmBonesPlace";
+
 /**
  * The arm's bony landmarks and joint centres, placed from the glenohumeral
  * centre and the public lengths at their published definitions before any
@@ -52,42 +57,14 @@ export namespace AutoMovieHumanArmBones {
     radialeStylion: number,
     acromionProjection: number,
   ): IAutoMovieHumanArmBones.IBones {
-    if (acromionRadiale <= 0 || radialeStylion <= 0)
-      throw new Error(
-        "An arm needs positive acromion-radiale and radiale-stylion lengths",
-      );
-    const humerus: number =
-      acromionRadiale - acromionProjection - RADIALE * acromionRadiale;
-    if (humerus <= 0)
-      throw new Error(
-        "The actual GH projection leaves no positive humerus in the public AR caliper",
-      );
-    const elbow: AutoMovieVector3Tuple = plus(shoulder, scale(upper, humerus));
-    const radiale: AutoMovieVector3Tuple = plus(
-      elbow,
-      scale(lower, RADIALE * acromionRadiale),
-    );
-    const stylion: AutoMovieVector3Tuple = plus(
-      radiale,
-      scale(lower, radialeStylion),
-    );
-    const wrist: AutoMovieVector3Tuple = plus(
-      stylion,
-      scale(lower, STYLION_WRIST),
-    );
-    return {
+    return humanArmBonesPlace(
       shoulder,
-      elbow,
-      radiale,
-      stylion,
-      wrist,
       upper,
       lower,
-      humerus,
-      forearm: RADIALE * acromionRadiale + radialeStylion + STYLION_WRIST,
       acromionRadiale,
+      radialeStylion,
       acromionProjection,
-    };
+    );
   }
 
   /**
@@ -95,22 +72,11 @@ export namespace AutoMovieHumanArmBones {
    * acromion-radiale (de Leva 1996 Table 2 over the reconstruction from
    * Table 4 joint-centre lengths plus Table 2 landmark offsets).
    */
-  export const ACROMION: number = 0.1044;
+  export const ACROMION = HUMAN_ARM_BONES_ACROMION;
 
   /** The elbow centre's distance proximal of radiale, same basis. */
-  export const RADIALE: number = 0.0432;
+  export const RADIALE = HUMAN_ARM_BONES_RADIALE;
 
   /** The wrist centre past stylion, mm (de Leva 1996 Table 2). */
-  export const STYLION_WRIST: number = 1.5;
-}
-
-function plus(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-}
-
-function scale(a: AutoMovieVector3Tuple, s: number): AutoMovieVector3Tuple {
-  return [a[0] * s, a[1] * s, a[2] * s];
+  export const STYLION_WRIST = HUMAN_ARM_BONES_STYLION_WRIST;
 }

@@ -1,8 +1,8 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieMesh } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
+import { readGeometryPhysicalVertices } from "../internal/scene-assembly/readGeometryPhysicalVertices";
+import { writeOwnedGeometryPhysicalVertices } from "../internal/scene-assembly/writeOwnedGeometryPhysicalVertices";
 
 /**
  * Owned physical source correspondence on generated geometry, or readonly
@@ -20,73 +20,7 @@ export class AutoMovieRenderGeometryPhysicalVertices {
   public static read(
     geometry: THREE.BufferGeometry,
   ): IAutoMovieMesh["physicalVertices"] {
-    const raw: boolean =
-      geometry.userData.automovieMeshPhysicalVertices !== undefined;
-    const wire: boolean =
-      geometry.userData.automoviePhysicalVertices !== undefined;
-    const attribute: ReturnType<THREE.BufferGeometry["getAttribute"]> =
-      geometry.getAttribute("_automovie_physical_source");
-    if (!raw && !wire) {
-      if (attribute !== undefined)
-        throw new Error("Orphan physical source attribute.");
-      return undefined;
-    }
-    if (raw && (wire || attribute !== undefined))
-      throw new Error("Conflicting physical source namespaces.");
-    let input: NonNullable<IAutoMovieMesh["physicalVertices"]> =
-      geometry.userData.automovieMeshPhysicalVertices;
-    if (wire) {
-      const record: Pick<
-        NonNullable<IAutoMovieMesh["physicalVertices"]>,
-        "sources"
-      > = geometry.userData.automoviePhysicalVertices;
-      if (
-        attribute === undefined ||
-        attribute.itemSize !== 2 ||
-        attribute.normalized ||
-        !AutoMovieRenderThreeKind.isUint16Array(attribute.array)
-      )
-        throw new Error("Malformed physical source wire namespace.");
-      const vertices: (number | null)[] = [];
-      for (let vertex: number = 0; vertex < attribute.count; ++vertex) {
-        const reference: number =
-          attribute.getX(vertex) + 65536 * attribute.getY(vertex);
-        vertices.push(reference === 0 ? null : reference - 1);
-      }
-      input = { sources: record.sources, vertices };
-    }
-    const result: NonNullable<IAutoMovieMesh["physicalVertices"]> =
-      this.copy(input);
-    this.validate(geometry, result);
-    return result;
-  }
-
-  private static validate(
-    geometry: THREE.BufferGeometry,
-    result: NonNullable<IAutoMovieMesh["physicalVertices"]>,
-  ): void {
-    const position: ReturnType<THREE.BufferGeometry["getAttribute"]> =
-      geometry.getAttribute("position");
-    if (
-      position === undefined ||
-      position.itemSize !== 3 ||
-      position.normalized ||
-      !AutoMovieRenderThreeKind.isFloat32Array(position.array)
-    )
-      throw new Error(
-        "Physical source correspondence needs resident Float32 XYZ.",
-      );
-    const positions: number[] = [];
-    for (let vertex: number = 0; vertex < position.count; ++vertex)
-      positions.push(
-        position.getX(vertex),
-        position.getY(vertex),
-        position.getZ(vertex),
-      );
-    AutoMovieEngineMath.resolveMeshPhysicalVertices({
-      positions,
-      physicalVertices: result,
-    });
+    return readGeometryPhysicalVertices(geometry);
   }
 
   /**
@@ -99,38 +33,6 @@ export class AutoMovieRenderGeometryPhysicalVertices {
     geometry: THREE.BufferGeometry,
     metadata: IAutoMovieMesh["physicalVertices"],
   ): void {
-    if (
-      geometry.userData.automoviePhysicalVertices !== undefined ||
-      geometry.getAttribute("_automovie_physical_source") !== undefined
-    )
-      throw new Error("Imported physical source metadata is readonly.");
-    if (metadata === undefined)
-      delete geometry.userData.automovieMeshPhysicalVertices;
-    else {
-      const result: NonNullable<IAutoMovieMesh["physicalVertices"]> =
-        this.copy(metadata);
-      this.validate(geometry, result);
-      geometry.userData.automovieMeshPhysicalVertices = result;
-    }
-  }
-
-  private static copy(
-    input: NonNullable<IAutoMovieMesh["physicalVertices"]>,
-  ): NonNullable<IAutoMovieMesh["physicalVertices"]> {
-    const sources: NonNullable<IAutoMovieMesh["physicalVertices"]>["sources"] =
-      input.sources.map(
-        (
-          source: NonNullable<
-            IAutoMovieMesh["physicalVertices"]
-          >["sources"][number],
-        ): NonNullable<
-          IAutoMovieMesh["physicalVertices"]
-        >["sources"][number] => {
-          if (source.id < 0)
-            throw new Error("Physical sources need nonnegative IDs.");
-          return { domain: source.domain, id: source.id };
-        },
-      );
-    return { sources, vertices: input.vertices.slice() };
+    writeOwnedGeometryPhysicalVertices(geometry, metadata);
   }
 }

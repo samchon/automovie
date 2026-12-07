@@ -1,36 +1,25 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { commitXpbdArticulationSupport } from "../internal/xpbd-articulation/commitXpbdArticulationSupport";
+import { prepareXpbdSupportRoom } from "../internal/xpbd-articulation/prepareXpbdSupportRoom";
+import { readXpbdSpatialImpulse } from "../internal/xpbd-articulation/readXpbdSpatialImpulse";
+import { readXpbdSupportObjectiveRow } from "../internal/xpbd-articulation/readXpbdSupportObjectiveRow";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import {
-  readXpbdArticulationContactResponse,
-} from "./internal/readXpbdArticulationContactResponse";
-import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
+import { prepareXpbdArticulationImpulse } from "../internal/xpbd-articulation/prepareXpbdArticulationImpulse";
 
 /**
- * One articulation's impulse response by the articulated-body algorithm
- * (Featherstone 2008, "Rigid Body Dynamics Algorithms", chapter 7), in
- * world-aligned spatial coordinates (angular, linear) about the tree's origin.
+ * An articulation's impulse response by the articulated-body algorithm.
  *
- * `factor` runs the inward sweep's matrix part once: each edge's `U = I^A S`,
- * its joint-space term `D = S^T I^A S + diag(h c)` with every free motor's
- * backward-Euler damping, `D^-1 U^T`, and the articulated inertias `I^A = I - U
- * D^-1 U^T` gathered into each parent. `propagate` then answers one right-hand
- * side in one inward and one outward sweep: the joint impulses `b` (the motors'
- * `h c (s - qd)`, or a held motor's cap) when `drive` is set, and an external
- * spatial impulse on one body, giving every body's velocity change and every
- * axis's relative angular velocity change. Because the factor does not depend
- * on the right-hand side, a test impulse costs only the two vector sweeps
- * (Mirtich 1996, "Impulse-based Dynamic Simulation of Rigid Body Systems",
- * chapter 6).
+ * After Featherstone 2008, chapter 7, in spatial coordinates (angular,
+ * linear) about the tree's origin. The factor holds the inward sweep's matrix
+ * part, `U = I^A S`, `D = Sᵀ I^A S + diag(h c)` with backward-Euler motor
+ * damping, and `I^A = I - U D⁻¹ Uᵀ`. A propagation then costs one inward and
+ * one outward vector sweep (Mirtich 1996, chapter 6).
  */
 export namespace AutoMovieEngineXpbdArticulation {
-  /**
-   * One articulation: its bodies (the root first), its edges (each after its
-   * parent's) and its spatial origin.
-   */
+  /** An articulation's bodies, joints and spatial origin. */
   export interface ITree {
     /** The root body's centre, metres. */
     origin: IAutoMovieVector3;
@@ -41,10 +30,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     /** The tree's bodies, the root first. */
     states: IState[];
 
-    /**
-     * The tree's joints, each after its parent's: the joint at a place carries
-     * the body at the next one.
-     */
+    /** The joints, each after its parent's, carrying the next place's body. */
     edges: IEdge[];
 
     /** Each body's place in `states`, by its handle. */
@@ -90,10 +76,10 @@ export namespace AutoMovieEngineXpbdArticulation {
     fixed?: number;
 
     /**
-     * Whether the axis is held at its limit: its relative rate after the pass
-     * is zero, a prescribed motion of the joint rather than a free axis of `S`
-     * (Featherstone 2008, section 7.3, prescribed joint motion). Distinct from
-     * `fixed`, which holds a motor's impulse at its cap.
+     * Whether the axis is held at its limit, its relative rate zero.
+     *
+     * A prescribed joint motion (Featherstone 2008, 7.3), unlike `fixed`,
+     * which holds a motor's impulse at its cap.
      */
     locked?: boolean;
   }
@@ -112,10 +98,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     /** `U = I^A S` per free axis; zero for a locked one. */
     u: number[][];
 
-    /**
-     * `I^A s` per locked axis, the child's articulated momentum per unit of its
-     * prescribed rate; zero for a free one.
-     */
+    /** `I^A s` per locked axis, per unit prescribed rate; zero when free. */
     held: number[][];
 
     /** Rows of `D^-1 U^T` per axis. */
@@ -127,10 +110,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     /** Each axis's implicit damping term `h c`; zero without a free motor. */
     damping: number[];
 
-    /**
-     * Each axis's joint impulse `b`: `h c (s - qd)` for a free motor, the cap
-     * for a held one, else zero.
-     */
+    /** Each axis's joint impulse: `h c (s - qd)`, a held motor's cap, or 0. */
     impulse: number[];
   }
 
@@ -146,10 +126,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     impulse: number[];
   }
 
-  /**
-   * A joint impulse on one free axis of one edge, acting between the edge's
-   * parent and child.
-   */
+  /** A joint impulse on one free axis, between the edge's parent and child. */
   export interface IJointImpulse {
     /** The edge's index in the tree's edges. */
     edge: number;
@@ -205,188 +182,112 @@ export namespace AutoMovieEngineXpbdArticulation {
     given: number;
   }
 
-  /**
-   * One actuated axis between a pressed support and the root: a joint-impulse
-   * unknown.
-   */
+  /** An actuated axis between a pressed support and the root, an unknown. */
   export interface IActuator {
-    /**
-     * The edge's index in the tree's edges.
-     */
+    /** The edge's index in the tree's edges. */
     edge: number;
 
-    /**
-     * The axis's index in the edge's axes.
-     */
+    /** The axis's index in the edge's axes. */
     axis: number;
 
-    /**
-     * Its motor's cap toward the axis's positive direction over the substep,
-     * newton metre seconds.
-     */
+    /** The motor's positive cap over the substep, newton metre seconds. */
     cap: number;
 
-    /**
-     * Its motor's cap toward the axis's negative direction over the substep,
-     * newton metre seconds.
-     */
+    /** The motor's negative cap over the substep, newton metre seconds. */
     reverse: number;
   }
 
-  /**
-   * A support solve: the combined response and the impulses to record on the
-   * contacts once it is final.
-   */
+  /** A support solve's combined response and impulses to record. */
   export interface IHeld {
-    /**
-     * The motors' response with the supports' impulses added.
-     */
+    /** The motors' response with the supports' impulses added. */
     response: AutoMovieEngineXpbdArticulation.IResponse;
 
-    /**
-     * The supports' impulses to record on their contacts.
-     */
+    /** The supports' impulses to record on their contacts. */
     records: IRecord[];
   }
 
-  /**
-   * One support impulse to record.
-   */
+  /** One support impulse to record. */
   export interface IRecord {
-    /**
-     * The contact recorded on.
-     */
+    /** The contact recorded on. */
     contact: AutoMovieEngineXpbdWorld.IContact;
 
-    /**
-     * Whether the impulse is a normal row's; a patch's tangential magnitude
-     * otherwise.
-     */
+    /** Whether it is a normal row's, else a patch's tangential magnitude. */
     normal: boolean;
 
-    /**
-     * The impulse, newton seconds.
-     */
+    /** The impulse, newton seconds. */
     impulse: number;
   }
 
-  /**
-   * One contact row: a unit force along a direction at a point of one tree
-   * body.
-   */
+  /** A contact row: a unit force along a direction at a tree body's point. */
   export interface IRow {
-    /**
-     * The body's index in the tree's states.
-     */
+    /** The body's index in the tree's states. */
     state: number;
 
-    /**
-     * The point relative to the tree's origin, metres.
-     */
+    /** The point relative to the tree's origin, metres. */
     point: IAutoMovieVector3;
 
-    /**
-     * Unit world direction of the force on the tree body.
-     */
+    /** Unit world direction of the force on the tree body. */
     direction: IAutoMovieVector3;
 
-    /**
-     * The least impulse of a normal row, newton seconds; absent for a
-     * tangential or torsional row.
-     */
+    /** A normal row's least impulse, newton seconds; absent otherwise. */
     lower?: number;
 
-    /**
-     * Whether the row is a unit moment about the direction, a patch's torsional
-     * friction, rather than a force at the point.
-     */
+    /** Whether the row is a torsional unit moment about the direction. */
     moment?: boolean;
 
-    /**
-     * The present velocity along the direction relative to the other side,
-     * metres per second.
-     */
+    /** The present velocity along the direction relative to the other side. */
     velocity: number;
 
-    /**
-     * The contact the row records on: its point for a normal row, its patch's
-     * first otherwise.
-     */
+    /** The contact recorded on: a normal row's own, else its patch's first. */
     contact: AutoMovieEngineXpbdWorld.IContact;
   }
 
-  /**
-   * One taking-part patch's rows and friction.
-   */
+  /** One taking-part patch's rows and friction. */
   export interface IPatch {
-    /**
-     * The patch's Coulomb coefficient.
-     */
+    /** The patch's Coulomb coefficient. */
     friction: number;
 
     /**
-     * The normal impulse the contact passes gave the patch this substep, `sum
-     * (lambda_n / h + velocity impulse)`, the part of the normal its whole
-     * friction is bounded by that the rows do not add, newton seconds.
+     * The contact passes' normal impulse this substep, newton seconds.
+     *
+     * `Σ (λ_n / h + velocity impulse)`, the part of the friction bound the
+     * rows do not add.
      */
     normal: number;
 
-    /**
-     * The friction the contact passes already gave the tree body, on the two
-     * tangential rows' directions, newton seconds.
-     */
+    /** The contact passes' friction on the tangent rows, newton seconds. */
     prior: ISlip;
 
-    /**
-     * Its normal rows' indices.
-     */
+    /** Its normal rows' indices. */
     normals: number[];
 
-    /**
-     * Its two tangential rows' indices.
-     */
+    /** Its two tangential rows' indices. */
     tangents: number[];
 
-    /**
-     * Its torsional row's index, when the set carries one.
-     */
+    /** Its torsional row's index, when the set carries one. */
     torsion?: number;
   }
 
-  /**
-   * The rows and patches of one tree.
-   */
+  /** The rows and patches of one tree. */
   export interface ISet {
-    /**
-     * Every row.
-     */
+    /** Every row. */
     rows: IRow[];
 
-    /**
-     * Every patch.
-     */
+    /** Every patch. */
     patches: IPatch[];
   }
 
-  /**
-   * A pair of values on a patch's two tangential rows: a sliding direction or a
-   * friction impulse.
-   */
+  /** A sliding direction or friction impulse on a patch's tangent rows. */
   export interface ISlip {
-    /**
-     * Along the first tangential row.
-     */
+    /** Along the first tangential row. */
     first: number;
 
-    /**
-     * Along the second tangential row.
-     */
+    /** Along the second tangential row. */
     second: number;
   }
 
   /**
-   * The spatial impulse about the origin of a linear impulse at a point: `(r x
-   * f, f)`.
+   * Read a point impulse's spatial impulse about the origin, `(r × f, f)`.
    *
    * @param point The point relative to the origin, metres.
    * @param force The linear impulse, newton seconds.
@@ -396,42 +297,35 @@ export namespace AutoMovieEngineXpbdArticulation {
     point: IAutoMovieVector3,
     force: IAutoMovieVector3,
   ): number[] {
-    const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      point,
-      force,
-    );
-    return [moment.x, moment.y, moment.z, force.x, force.y, force.z];
+    return readXpbdSpatialImpulse(point, force);
   }
 
   /**
-   * The normal impulse a bounded support group's rows may still add over a
-   * substep, newton seconds: its force bound over the substep less what the
-   * contact passes already gave its patches, and never less than nothing. The
-   * bound ramps the force the controller asks of a contact (Herzog et al. 2016,
-   * Section 5.3); what the floor's contact gave, as a landing foot's impact, is
-   * the floor's, and the controller cannot take it back through the other
-   * supports (unilateral contact).
+   * Prepare the normal impulse a bounded support group may still add.
    *
-   * @param input The bound, newtons; the substep, seconds; and the impulse the
-   *   contact passes gave the group, newton seconds.
-   * @returns The impulse left, newton seconds.
+   * The force bound over the substep less the contact passes' impulse, never
+   * negative (Herzog et al. 2016, 5.3). Contact is unilateral, so what the
+   * floor gave cannot be taken back through the other supports.
+   *
+   * @param h The substep, seconds.
+   * @returns A reader of the force bound and prior impulse that returns the
+   *   impulse left, newton seconds.
    */
   export function prepareRoom(
     h: number,
   ): (input: AutoMovieEngineXpbdArticulation.IRoomInput) => number {
-    return (input) => Math.max(0, Math.max(0, input.force) * h - input.given);
+    return prepareXpbdSupportRoom(h);
   }
 
   /**
-   * One support row's unit impulse in IHMC's whole-body objective
-   * (`AutoMovieEngineXpbdWorld.IObjective`): its force, its moment about the
-   * vertical through the centre of mass when the yaw rate is commanded (develop
-   * `LinearMomentumRateControlModule` l.421), and, when its body's contacts
-   * count (`WrenchMatrixCalculator.getNextCenterOfPressureInput` l.269-281),
-   * its moment about the desired centre of pressure, the two horizontal rows
-   * `CoPObjectiveCalculator.computeTask` builds from the wrench in the plane
-   * frame (l.24-46: `x_cop J_fz + J_ty` and `y_cop J_fz - J_tx`, the moment
-   * about the point on the plane). A torsional row's unit impulse is a moment.
+   * Read a support row's unit impulse in IHMC's whole-body objective.
+   *
+   * Its force; its yaw moment about the centre of mass when commanded
+   * (`LinearMomentumRateControlModule` l.421); and, when its body's contacts
+   * count, its moments about the desired centre of pressure,
+   * `x_cop J_fz + J_ty` and `y_cop J_fz - J_tx`
+   * (`CoPObjectiveCalculator.computeTask` l.24-46). A torsional row's unit
+   * impulse is a moment.
    *
    * @param row The support row.
    * @param point Its point, world metres.
@@ -446,48 +340,28 @@ export namespace AutoMovieEngineXpbdArticulation {
     body: AutoMovieEngineXpbdBody,
     objective: AutoMovieEngineXpbdWorld.IObjective,
   ): number[] {
-    const bodies: readonly AutoMovieEngineXpbdBody[] | undefined =
-      objective.pressure?.bodies;
-    const counted: boolean = bodies === undefined || bodies.includes(body);
-    return readXpbdArticulationContactResponse.prepareObjectiveRow(objective)(
-      row,
-      point,
-      counted,
-    );
+    return readXpbdSupportObjectiveRow(row, point, body, objective);
   }
 
   /**
-   * Record the supports' impulses on their contacts, so the step's receipts
-   * carry the momentum they gave: a normal row's impulse joins its point's
-   * velocity impulse, a patch's tangential impulse joins its dynamic friction
-   * impulse.
+   * Record the supports' impulses on their contacts' receipts.
+   *
+   * A normal row's joins its point's velocity impulse, a patch's tangential
+   * one its dynamic friction impulse.
    *
    * @param held The solve to record.
    */
   export function commit(held: AutoMovieEngineXpbdArticulation.IHeld): void {
-    /*
-     * Record the supports' impulses on their contacts, so the step's receipts
-     * carry the momentum they gave: a normal row's impulse joins its point's
-     * velocity impulse, a patch's tangential impulse joins its dynamic friction
-     * impulse.
-     * Parameter held: The solve to record.
-     */
-    for (const record of held.records)
-      if (record.normal) record.contact.velocityImpulse += record.impulse;
-      else record.contact.tangentImpulse += record.impulse;
+    commitXpbdArticulationSupport(held);
   }
 
   /**
-   * Apply a linear impulse at a point of a body through its whole articulation:
-   * the impulse form of the articulated-body algorithm (Featherstone 2008,
-   * section 7.5; Mirtich 1996, "Impulse-based dynamic simulation of rigid body
-   * systems", chapter 4) gives every body of the body's tree the velocity
-   * change that keeps each attachment's anchors together and moves each joint
-   * only along its free axes, so a blow on the chest moves the body it is
-   * attached to at once, as the joints' impulses carry it, where an impulse on
-   * the chest alone sets it moving away from its limbs and leaves the joints'
-   * position pass to drag them after it. A body no joint attaches is its own
-   * tree, and the change is the rigid body's own.
+   * Prepare a point impulse applied through a body's whole articulation.
+   *
+   * The impulse form of the articulated-body algorithm (Featherstone 2008,
+   * 7.5; Mirtich 1996, chapter 4) keeps anchors together and moves joints
+   * only along free axes, so a blow on the chest moves the attached body at
+   * once. An unjointed body is its own tree.
    *
    * @param forestAt The world's current forest.
    * @returns A reader of the struck body, world point and world linear impulse.
@@ -500,6 +374,6 @@ export namespace AutoMovieEngineXpbdArticulation {
     point: IAutoMovieVector3,
     impulse: IAutoMovieVector3,
   ) => void {
-    return solveXpbdArticulation.prepareImpulse(forestAt);
+    return prepareXpbdArticulationImpulse(forestAt);
   }
 }

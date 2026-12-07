@@ -26,7 +26,7 @@ For a user-fixed screenplay, record the limits of delegated staging in the instr
 
 ### Closed passes
 
-Keep an accepted Evidence stage disabled when a later review or production repair changes the layer. Preserve the checked revision in its record. Recheck the changed manuscript and its consumers under the applicable review.
+Keep an accepted Evidence stage at `"complete"` when a later review or production repair changes the layer. Preserve the checked revision in its record. Recheck the changed manuscript and its consumers under the applicable review.
 
 Closure records the revision reviewed. Revisit a story decision when observed performance exposes a defect in it, new source evidence changes its basis or the user directs a revision. The director rereads the affected passages in sequence. Reread the complete screenplay if the repair changes the work's causal sequence or overall rhythm. For commissioned performance, inspect the rebuilt film. A prior verdict covers only its recorded revision.
 
@@ -34,6 +34,6 @@ If a closed unit is rewritten, replace its current review and update its descend
 
 ### Scope expansion
 
-A first-part pilot needs the user's commission and its exact part. Settings stay work-wide; the other layers cover the slice with its lineage, and the result states what the slice cannot establish.
+A first-part pilot needs the user's commission and its exact part. Settings stay work-wide. Other layers cover the slice with its lineage. State in the result what the slice cannot establish.
 
 To expand a pilot, reconfigure Evidence and reset affected passes together. Design the full treatment sequence including the pilot and run whole-population Evidence and review.

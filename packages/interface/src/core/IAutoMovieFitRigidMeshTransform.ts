@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
  * Correspondence inputs and centered rigid-transform output of
- * fitRigidMeshTransform.
+ * AutoMovieEngineMath.prepareFitRigidMeshTransform.
  */
 export namespace IAutoMovieFitRigidMeshTransform {
   /**

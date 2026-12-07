@@ -1,0 +1,86 @@
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
+import { INSTRUMENT_BUILD_UNITS } from "../instrument-construction/INSTRUMENT_BUILD_UNITS";
+import { guitarStringedConstruction } from "./guitarStringedConstruction";
+
+/** A drawn dreadnought, metres. */
+const D = { scale: 0.645, bodyDepth: 0.12, bodyLength: 0.508, bodyWidth: 0.397, nut: 0.043, saddle: 0.0545 };
+/** The Martin D-28's 14-fret neck joint and 20 frets. */
+const JOINT: number = 14;
+const FRETS: number = 20;
+
+function fret(n: number): number {
+  return D.scale * (1 - Math.pow(2, -n / 12));
+}
+
+function guitar() {
+  const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeInstrument.Affordance, AutoMovieArchetypeInstrument.Dimension>({
+    material: "wood",
+    name: "guitar",
+    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeInstrument.Dimension>("guitar", INSTRUMENT_BUILD_UNITS, undefined),
+  });
+  guitarStringedConstruction(builder, D);
+  return builder.build(2);
+}
+
+function near(actual: number | undefined, expected: number, label: string): void {
+  assert(actual !== undefined, `${label}: undefined`);
+  assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
+}
+
+describe("guitarStringedConstruction", (): void => {
+  test("lays the body on its back from the tail at -X to the neck joint at the origin", (): void => {
+    const g = guitar();
+    near(archetypeExtent(g, "x", ["body"]).low, -D.bodyLength, "tail");
+    near(archetypeExtent(g, "x", ["body"]).high, 0, "neck joint");
+    near(archetypeExtent(g, "y", ["body"]).low, 0, "on its back");
+    near(archetypeExtent(g, "y", ["body"]).high, D.bodyDepth, "soundboard");
+    near(archetypeExtent(g, "z", ["body"]).size, D.bodyWidth, "body width");
+  });
+
+  test("runs the neck from the joint to the nut at the fourteenth fret's distance, flush with the soundboard, the headstock beyond", (): void => {
+    const g = guitar();
+    near(archetypeExtent(g, "x", ["neck"]).high, fret(JOINT), "nut");
+    near(archetypeExtent(g, "x", ["neck"]).low, 0, "joint");
+    near(archetypeExtent(g, "y", ["neck"]).high, D.bodyDepth, "fingerboard in the soundboard's plane");
+    near(archetypeExtent(g, "x", ["headstock"]).low, fret(JOINT), "headstock from the nut");
+  });
+
+  test("stops each of the 20 frets midway between it and the fret before, across the board's width there", (): void => {
+    const g = guitar();
+    const nut: number = fret(JOINT);
+    for (let n: number = 1; n <= FRETS; ++n) {
+      const at = g.affordance(`fret${n}`);
+      const x: number = nut - (fret(n - 1) + fret(n)) / 2;
+      near(at.frame.translation.x, x, `fret${n} place`);
+      near(at.frame.translation.y, D.bodyDepth, `fret${n} on the board`);
+      near(at.length,D.nut + ((D.saddle - D.nut) * (nut - x)) / D.scale, `fret${n} width`);
+    }
+  });
+
+  test("strings six from the nut to the saddle a scale away, the high E at -Z", (): void => {
+    const g = guitar();
+    const nut: number = fret(JOINT);
+    for (let k: number = 1; k <= 6; ++k) {
+      const string = g.affordance(`string${k}`);
+      near(string.frame.translation.x, nut - D.scale / 2, `string${k} middle`);
+      const share: number = (k - 1) / 5 - 0.5;
+      near(string.length,Math.hypot(D.scale, share * (D.saddle - D.nut)), `string${k} length`);
+    }
+    assert(g.affordance("string1").frame.translation.z < g.affordance("string6").frame.translation.z, "string1 at -Z");
+  });
+
+  test("grips the neck along its length and offers the soundboard from the saddle to the joint", (): void => {
+    const g = guitar();
+    const nut: number = fret(JOINT);
+    near(g.affordance("neck").length,nut, "neck grip length");
+    near(g.affordance("neck").frame.translation.x, nut / 2, "neck grip middle");
+    const body = g.affordance("body");
+    near(body.width,D.scale - nut, "soundboard from the saddle");
+    near(body.frame.translation.x, (nut - D.scale) / 2, "soundboard middle");
+    near(body.depth,D.saddle, "soundboard depth");
+  });
+});

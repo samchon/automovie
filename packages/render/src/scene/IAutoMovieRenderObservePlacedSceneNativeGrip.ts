@@ -11,6 +11,7 @@ export type IAutoMovieRenderObservePlacedSceneNativeGrip = Omit<
 > &
   IAutoMovieRenderObservePlacedSceneNativeGrip.IBoundGrip;
 
+/** The bound grip and its samples. */
 export namespace IAutoMovieRenderObservePlacedSceneNativeGrip {
   /** The grip rule's binding to displayed native nodes. */
   export interface IBoundGrip {

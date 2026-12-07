@@ -1,4 +1,7 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { humanLimbFrameUnit } from "../internal/kinematics/limb-frame/humanLimbFrameUnit";
 
 /**
  * The vector arithmetic of the event join: points and directions as triples of
@@ -10,7 +13,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    return AutoMovieEngineSolidVector.sub(a, b);
   }
 
   /** Sum. */
@@ -18,7 +21,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    return AutoMovieEngineSolidVector.add(a, b);
   }
 
   /** Scalar multiple. */
@@ -26,7 +29,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     s: number,
   ): AutoMovieVector3Tuple {
-    return [a[0] * s, a[1] * s, a[2] * s];
+    return AutoMovieEngineSolidVector.scale(a, s);
   }
 
   /** Dot product. */
@@ -34,7 +37,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return AutoMovieEngineSolidVector.dot(a, b);
   }
 
   /** Cross product. */
@@ -42,20 +45,16 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
+    return AutoMovieEngineSolidVector.cross(a, b);
   }
 
   /** Euclidean length. */
   export function norm(a: AutoMovieVector3Tuple): number {
-    return Math.hypot(a[0], a[1], a[2]);
+    return AutoMovieEngineSolidVector.norm(a);
   }
 
   /** Unit vector. */
   export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return scale(a, 1 / (norm(a) || 1));
+    return humanLimbFrameUnit(a);
   }
 }

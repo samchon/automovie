@@ -1,24 +1,17 @@
-import {
-  AutoMovieEngineEnvelope,
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineSolidVector,
-} from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
-  IAutoMovieHumanBranchEvent,
-  IAutoMovieHumanBranchSplit,
-  IAutoMovieHumanLegCrotchFillet,
   IAutoMovieHumanLegCrotchRoot,
   IAutoMovieHumanLimbRootStrip,
-  IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import { AutoMovieHumanEventJoinRing } from "./AutoMovieHumanEventJoinRing";
-import { AutoMovieHumanLegCrotchFillet } from "./AutoMovieHumanLegCrotchFillet";
-import { AutoMovieHumanLegSampling } from "./AutoMovieHumanLegSampling";
-import { AutoMovieHumanLegVector } from "./AutoMovieHumanLegVector";
-import { AutoMovieHumanLimbRootStrip } from "./AutoMovieHumanLimbRootStrip";
+import { HUMAN_LEG_CROTCH_ROOT_CORNER } from "../internal/leg/leg-crotch-root/HUMAN_LEG_CROTCH_ROOT_CORNER";
+import { HUMAN_LEG_CROTCH_ROOT_TRUNK_STEP } from "../internal/leg/leg-crotch-root/HUMAN_LEG_CROTCH_ROOT_TRUNK_STEP";
+import { humanLegCrotchRootArcs } from "../internal/leg/leg-crotch-root/humanLegCrotchRootArcs";
+import { humanLegCrotchRootOf } from "../internal/leg/leg-crotch-root/humanLegCrotchRootOf";
+import { humanLegCrotchRootPhases } from "../internal/leg/leg-crotch-root/humanLegCrotchRootPhases";
+import { humanLegCrotchRootRing } from "../internal/leg/leg-crotch-root/humanLegCrotchRootRing";
+import { humanLegCrotchRootStart } from "../internal/leg/leg-crotch-root/humanLegCrotchRootStart";
 
 /**
  * The crotch ring a leg takes: the trunk owns the bottom ring, and the leg
@@ -41,13 +34,13 @@ export namespace AutoMovieHumanLegCrotchRoot {
    * three steps span under a millimetre, inside the trunk's last station span,
    * where its station spline is one cubic.
    */
-  export const TRUNK_STEP: number = 0.25;
+  export const TRUNK_STEP = HUMAN_LEG_CROTCH_ROOT_TRUNK_STEP;
 
   /**
    * The corner's size at the ring, in the leg's control pitches: two, the
    * narrowest turn its controls carry.
    */
-  export const CORNER: number = 2;
+  export const CORNER = HUMAN_LEG_CROTCH_ROOT_CORNER;
 
   /**
    * The trunk and the arcs of its bottom ring a leg takes.
@@ -59,29 +52,12 @@ export namespace AutoMovieHumanLegCrotchRoot {
     calibration: IAutoMovieHumanBodyCalibration,
     side: "left" | "right",
   ): IAutoMovieHumanLegCrotchRoot.IArcs {
-    const trunk: IAutoMovieLoftChain = calibration.chains.find(
-      (c: IAutoMovieLoftChain): boolean => c.name === "trunk",
-    )!;
-    const event: IAutoMovieHumanBranchEvent = calibration.events.find(
-      (e: IAutoMovieHumanBranchEvent): boolean =>
-        e.parent === "trunk" && e.direction === "down",
-    )!;
-    return {
-      trunk,
-      arcs: event.splits.find(
-        (s: IAutoMovieHumanBranchSplit): boolean => s.child === `leg.${side}`,
-      )!.arcs,
-    };
+    return humanLegCrotchRootArcs(calibration, side);
   }
 
   /** Phases along an arc, both ends included. */
   export function phases(from: number, to: number): number[] {
-    const span: number = to >= from ? to - from : to + 2 * Math.PI - from;
-    return Array.from(
-      { length: AutoMovieHumanLegSampling.RING },
-      (_: unknown, i: number): number =>
-        from + (span * i) / (AutoMovieHumanLegSampling.RING - 1),
-    );
+    return humanLegCrotchRootPhases(from, to);
   }
 
   /**
@@ -92,15 +68,7 @@ export namespace AutoMovieHumanLegCrotchRoot {
     calibration: IAutoMovieHumanBodyCalibration,
     side: "left" | "right",
   ): AutoMovieVector3Tuple[] {
-    const taken: IAutoMovieHumanLegCrotchRoot.IArcs = arcs(calibration, side);
-    return taken.arcs.flatMap(
-      ([from, to]: [number, number]): AutoMovieVector3Tuple[] =>
-        AutoMovieEngineLoftChain.ring(
-          taken.trunk,
-          taken.trunk.layers[0]!.y,
-          phases(from, to),
-        ),
-    );
+    return humanLegCrotchRootRing(calibration, side);
   }
 
   /**
@@ -118,84 +86,7 @@ export namespace AutoMovieHumanLegCrotchRoot {
     sign: 1 | -1,
     centre: IAutoMovieHumanLegCrotchRoot.OfCentre,
   ): IAutoMovieHumanLegCrotchRoot.IRoot {
-    const taken: IAutoMovieHumanLegCrotchRoot.IArcs = arcs(calibration, side);
-    const trunk: IAutoMovieLoftChain = taken.trunk;
-    const y: number = trunk.layers[0]!.y;
-    const ringPhases: number[] = taken.arcs.flatMap(
-      ([from, to]: [number, number]): number[] => phases(from, to),
-    );
-
-    // The trunk's rings a run down from its bottom ring: a negative run reads
-    // the trunk above it, where it exists.
-    const rows: Map<number, AutoMovieVector3Tuple[]> = new Map<
-      number,
-      AutoMovieVector3Tuple[]
-    >();
-    function row(run: number): AutoMovieVector3Tuple[] {
-      let found: AutoMovieVector3Tuple[] | undefined = rows.get(run);
-      if (found === undefined)
-        rows.set(
-          run,
-          (found = AutoMovieEngineLoftChain.ring(
-            trunk,
-            y - run,
-            ringPhases,
-          ).map(
-            (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
-              p[0],
-              p[1],
-              sign * p[2],
-            ],
-          )),
-        );
-      return found;
-    }
-    const jets: IAutoMovieHumanLimbRootStrip.IJet[] = ringPhases.map(
-      (_: number, i: number): IAutoMovieHumanLimbRootStrip.IJet =>
-        AutoMovieHumanLimbRootStrip.edge(
-          (run: number): AutoMovieVector3Tuple => row(run)[i]!,
-          0,
-          -TRUNK_STEP,
-        ),
-    );
-    const here: AutoMovieVector3Tuple[] = jets.map(
-      (j: IAutoMovieHumanLimbRootStrip.IJet): AutoMovieVector3Tuple => j.point,
-    );
-    const rates: AutoMovieVector3Tuple[] = jets.map(
-      (j: IAutoMovieHumanLimbRootStrip.IJet): AutoMovieVector3Tuple => [
-        -j.first[0],
-        -j.first[1],
-        -j.first[2],
-      ],
-    );
-    const seconds: AutoMovieVector3Tuple[] = jets.map(
-      (j: IAutoMovieHumanLimbRootStrip.IJet): AutoMovieVector3Tuple => j.second,
-    );
-
-    // Front pinch first: the front pinch stands ahead of the rear one.
-    const forward: boolean = here[0]![0] >= here[here.length - 1]![0];
-    function order<T>(list: T[]): T[] {
-      return forward ? list : [...list].reverse();
-    }
-    const arc: AutoMovieVector3Tuple[] = order(here);
-    let perimeter: number = AutoMovieEngineSolidVector.norm(
-      AutoMovieHumanLegVector.sub(arc[0]!, arc[arc.length - 1]!),
-    );
-    for (let i: number = 1; i < arc.length; i++)
-      perimeter += AutoMovieEngineSolidVector.norm(
-        AutoMovieHumanLegVector.sub(arc[i]!, arc[i - 1]!),
-      );
-    const root: IAutoMovieHumanLegCrotchRoot.IRoot = {
-      arc,
-      rates: order(rates),
-      seconds: order(seconds),
-      y,
-      centre,
-      ring: { points: [], normals: [], rates: [], seconds: [], edges: [] },
-      corner: (CORNER * perimeter) / AutoMovieHumanLegSampling.ORDER,
-    };
-    root.ring = AutoMovieHumanLegCrotchFillet.of(root);
-    return root;
+    return humanLegCrotchRootOf(calibration, side, sign, centre);
   }
 
   /**
@@ -209,26 +100,6 @@ export namespace AutoMovieHumanLegCrotchRoot {
   export function start(
     root: IAutoMovieHumanLegCrotchRoot.IRoot,
   ): IAutoMovieHumanLimbRootStrip.IJet[] {
-    const loop: IAutoMovieHumanLegCrotchFillet.ILoop = root.ring;
-
-    const smoother = AutoMovieEngineEnvelope.prepareSmoother();
-    return loop.points.map(
-      (
-        p: AutoMovieVector3Tuple,
-        m: number,
-      ): IAutoMovieHumanLimbRootStrip.IJet => {
-        const w: number = smoother(
-          loop.edges[m]! / AutoMovieHumanEventJoinRing.TAPER,
-        );
-        const r: AutoMovieVector3Tuple = loop.rates[m]!;
-        const e: AutoMovieVector3Tuple = loop.seconds[m]!;
-
-        return {
-          point: p,
-          first: [-w * r[0], -1 - w * (r[1] - 1), -w * r[2]],
-          second: [w * e[0], w * e[1], w * e[2]],
-        };
-      },
-    );
+    return humanLegCrotchRootStart(root);
   }
 }

@@ -1,25 +1,18 @@
-import { AutoMovieEngineViewJointedPath } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanConicSection,
   IAutoMovieHumanF1Placement,
-  IAutoMovieHumanF1Placing,
   IAutoMovieHumanF1SegmentLengths,
   IAutoMovieHumanSegmentJoint,
-  IAutoMovieViewAxis,
-  IAutoMovieViewJointedPath,
 } from "@automovie/interface";
 
-import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
-import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
-import {
-  AutoMovieHumanF1SegmentLengths,
-} from "./AutoMovieHumanF1SegmentLengths";
-import { AutoMovieHumanF1TrunkLength } from "./AutoMovieHumanF1TrunkLength";
-import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
+import { HUMAN_F1_CENTRES_ANCHORS } from "../internal/native-body/f1-centres/HUMAN_F1_CENTRES_ANCHORS";
+import { humanF1CentresDescribe } from "../internal/native-body/f1-centres/humanF1CentresDescribe";
+import { humanF1CentresInventory } from "../internal/native-body/f1-centres/humanF1CentresInventory";
+import { humanF1CentresLocal } from "../internal/native-body/f1-centres/humanF1CentresLocal";
+import { humanF1CentresOffsets } from "../internal/native-body/f1-centres/humanF1CentresOffsets";
+import { humanF1CentresPath } from "../internal/native-body/f1-centres/humanF1CentresPath";
+import { humanF1CentresTurns } from "../internal/native-body/f1-centres/humanF1CentresTurns";
 
 /**
  * f1's centres before her curves (the Human skill's Centres Before Curves): which points every part is lofted about, what kind each is,
@@ -113,17 +106,7 @@ export namespace AutoMovieHumanF1Centres {
    * they share. The arm's path starts inside the thorax below the glenohumeral centre and the armpit's cutters stand beside it, so all
    * of them follow the shoulder's joint centre when a shoulder breadth moves it. Provisional: one person gives the offset, not its law.
    */
-  export const ANCHORS: Readonly<Record<string, string>> = {
-    armRoot: "humerus",
-    armTurn: "humerus",
-    armpit: "humerus",
-    "axilla.0": "humerus",
-    "axilla.1": "humerus",
-    "axilla.2": "humerus",
-    "axilla.3": "humerus",
-    "vault.0": "humerus",
-    "vault.1": "humerus",
-  };
+  export const ANCHORS = HUMAN_F1_CENTRES_ANCHORS;
 
   /**
    * One centre's inventory row: its kind by the placing table, and its generating rule.
@@ -136,61 +119,7 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function describe(name: string): ICentre {
-    const point: IAutoMovieHumanF1Placing.IPlaced = placed(name);
-    const origin: boolean = point.local.every((x: number): boolean => x === 0);
-    const frame: string = point.frame;
-    const parent: string | null = joint(
-      AutoMovieHumanF1Placing.CHAIN,
-      frame,
-    ).parent;
-    if (origin && AutoMovieHumanF1Placement.ARTICULATED.includes(frame))
-      return {
-        name,
-        frame,
-        kind: "joint",
-        source: "the reference rig's bind joint, the origin of `" + frame + "` in the chain",
-        rule:
-          frame === "humerus"
-            ? "held in the thorax's frame; a shoulder breadth (biacromial, ANSUR II) would move it, unresolved on f1 (no acromion)"
-            : frame === "femur"
-              ? "half `hipJointCentreBreadth` lateral of the hip centres' midpoint in the pelvis's frame (AutoMovieHumanHipSupportPlacement)"
-              : parent === "hand" || parent === "foot"
-                ? "its stored offset in the " + parent + "'s frame spread along the " + parent + "'s axis by its length ratio and across by its breadth ratio (AutoMovieHumanF1SegmentLengths)"
-                : "its parent's joint centre plus the segment's length along the stored bone direction in the parent's frame (AutoMovieHumanF1SegmentLengths.chain)",
-      };
-    if (origin)
-      return {
-        name,
-        frame,
-        kind: "origin",
-        source: "a landmark origin of the segment frames (AutoMovieHumanF1Frames)",
-        rule: "the origin of `" + frame + "` by its landmark definition; its offset in its parent's frame is a trunk length or a skin attachment",
-      };
-    const anchor: string | undefined = ANCHORS[name];
-    const end: RegExpMatchArray | null = name.match(/^([a-z]+)End$/);
-    const rule: string =
-      anchor !== undefined
-        ? "the `" + anchor + "` joint centre plus f1's offset from it in the " + frame + "'s frame (provisional offset law, `local`)"
-        : end !== null && frame.endsWith(".distal")
-          ? "on the distal bone's axis at the distal length: the pad centre `" + end[1] + "Pad` plus 4 mm, scaled with the bone (a toe's with the foot's length)"
-          : frame === "hand" || frame === "foot"
-            ? "its stored point in the " + frame + "'s frame spread along the " + frame + "'s axis by its length ratio and across by its breadth ratio"
-            : name === "axisFloor" || name === "axisCrown"
-              ? "the trunk path's end on the figure's vertical through the reference origin (x = 0, z = 0): an authoring axis, not anatomy; it should be the line through the sections' centres at the pelvis and the head, unresolved"
-              : frame === "ear"
-                ? "a point of the ear's template in the ear's frame, rigid on tragion; sized by the ear's own length and breadth (Farkas), unresolved"
-                : frame === "nose"
-                  ? "a point of the nose's frame (subnasale origin, axes from nasion and pronasale), rigid; sized by the nose's protrusion and breadth (Farkas), unresolved"
-                  : frame === "breast"
-                    ? "on the breast frame's own x axis (y = z = 0); its length is the breast projection"
-                    : "a stored point of the " + frame + "'s frame with no generating rule yet";
-    return {
-      name,
-      frame,
-      kind: "datum",
-      source: "authored in step 1 and re-based into `" + frame + "` (AutoMovieHumanF1Placing.POINTS)",
-      rule,
-    };
+    return humanF1CentresDescribe(name);
   }
 
   /**
@@ -204,14 +133,7 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh records.
    */
   export function inventory(): Record<string, ICentre[]> {
-    return Object.fromEntries(
-      Object.entries(AutoMovieHumanF1Placing.PATHS).map(
-        ([family, names]: [string, string[]]): [string, ICentre[]] => [
-          family,
-          names.map(describe),
-        ],
-      ),
-    );
+    return humanF1CentresInventory();
   }
 
   /**
@@ -226,23 +148,8 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The stored coordinates are borrowed when nothing moves.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the stored triple or one new triple.
    */
-  export function local(name: string, fields: IAutoMovieHumanF1SegmentLengths.IFields = AutoMovieHumanF1SegmentLengths.F1, chain: readonly IAutoMovieHumanSegmentJoint[] = AutoMovieHumanF1Placing.CHAIN): AutoMovieVector3Tuple {
-    const base: AutoMovieVector3Tuple = AutoMovieHumanF1SegmentLengths.local(
-      fields,
-      name,
-    );
-    const anchor: string | undefined = ANCHORS[name];
-    if (anchor === undefined) return placed(name).frame === "thorax" ? AutoMovieHumanF1TrunkLength.local(name, base, chain) : base;
-    const [own, stored]: IAutoMovieHumanSegmentJoint[] = [
-      joint(chain, anchor),
-      joint(AutoMovieHumanF1Placing.CHAIN, anchor),
-    ];
-    if (own!.parent !== placed(name).frame) throw new Error("the anchor " + anchor + " does not stand in the frame of " + name);
-    if (own!.offset.every((x: number, k: number): boolean => Object.is(x, stored!.offset[k]))) return base;
-    return AutoMovieHumanSegmentFrame.add(
-      base,
-      AutoMovieHumanSegmentFrame.sub(own!.offset, stored!.offset),
-    );
+  export function local(name: string, fields: IAutoMovieHumanF1SegmentLengths.IFields | undefined = undefined, chain?: readonly IAutoMovieHumanSegmentJoint[]): AutoMovieVector3Tuple {
+    return humanF1CentresLocal(name, fields, chain);
   }
 
   /**
@@ -259,24 +166,11 @@ export namespace AutoMovieHumanF1Centres {
    */
   export function path(
     family: string,
-    fields: IAutoMovieHumanF1SegmentLengths.IFields = AutoMovieHumanF1SegmentLengths.F1,
-    chain: readonly IAutoMovieHumanSegmentJoint[] = AutoMovieHumanF1SegmentLengths.chain(
-      fields,
-    ),
+    fields: IAutoMovieHumanF1SegmentLengths.IFields | undefined = undefined,
+    chain?: readonly IAutoMovieHumanSegmentJoint[],
     pose?: IAutoMovieHumanF1Placement.IPose,
   ): AutoMovieVector3Tuple[] {
-    const names: string[] | undefined = AutoMovieHumanF1Placing.PATHS[family];
-    if (names === undefined) throw new Error("f1 has no path for " + family);
-    const frames: IAutoMovieHumanF1Placement.IFrames = AutoMovieHumanF1Placement.frames(
-      pose,
-      chain,
-    );
-    return names.map((name: string): AutoMovieVector3Tuple =>
-      AutoMovieHumanSegmentFrame.toWorld(
-        AutoMovieHumanF1Placement.frame(placed(name).frame, frames),
-        local(name, fields, chain),
-      ),
-    );
+    return humanF1CentresPath(family, fields, chain, pose);
   }
 
   /**
@@ -291,32 +185,7 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
    */
   export function turns(family: IAutoMovieHumanConicLoft.IFamily): ITurn[] {
-    const preparedResult = AutoMovieEngineViewJointedPath.prepare(
-      family.centres,
-      family.halves,
-    );
-    if (!preparedResult.success) throw new Error("path of " + family.name + ": " + preparedResult.reason);
-    const prepared = preparedResult.value;
-    const names: readonly string[] = AutoMovieHumanF1Placing.PATHS[family.name] ?? [];
-    const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
-    const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(
-      family,
-    );
-    return prepared.turns.map((turn: IAutoMovieViewJointedPath.ITurn): ITurn => {
-      const station: number = turn.start + turn.half;
-      const centre: readonly number[] = family.centres[turn.centre]!;
-      const at: readonly number[] = axis.at(station).origin;
-      const inside: boolean = station >= family.knots[0]! && station <= family.knots.at(-1)!;
-      return {
-        centre: names[turn.centre] ?? String(turn.centre),
-        half: turn.half,
-        angle: turn.angle,
-        setback: turn.setback,
-        gap: Math.hypot(at[0]! - centre[0]!, at[1]! - centre[1]!, at[2]! - centre[2]!),
-        station,
-        radius: inside ? section(family, read, station).radius : null,
-      };
-    });
+    return humanF1CentresTurns(family);
   }
 
   /**
@@ -330,102 +199,6 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
    */
   export function offsets(family: IAutoMovieHumanConicLoft.IFamily): IOffset[] {
-    const names: readonly string[] =
-      BONES[family.name] ?? (AutoMovieHumanF1Placing.PATHS[family.name] ?? []).filter((name: string): boolean => describe(name).kind === "joint");
-    const bones: AutoMovieVector3Tuple[] = names.map(
-      (name: string): AutoMovieVector3Tuple =>
-        AutoMovieHumanF1Placement.point(name),
-    );
-    const axis: IAutoMovieViewAxis.IAxis = AutoMovieHumanConicLoft.axis(family);
-    const read: (s: number) => number[] = AutoMovieHumanConicLoft.reader(
-      family,
-    );
-
-    // The distance to one bone and the point's share along it; a share outside [0, 1] on an end bone lies past the bone line.
-    function toSegment(p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): [number, number] {
-      const ab: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(b, a);
-      const share: number = AutoMovieHumanSegmentFrame.dot(AutoMovieHumanSegmentFrame.sub(p, a), ab) / AutoMovieHumanSegmentFrame.dot(ab, ab);
-      const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.sub(
-        p,
-        AutoMovieHumanSegmentFrame.add(
-          a,
-          AutoMovieHumanSegmentFrame.scale(ab, Math.min(1, Math.max(0, share))),
-        ),
-      );
-      return [Math.hypot(q[0], q[1], q[2]), share];
-    }
-    return family.knots.map((station: number): IOffset => {
-      const o: readonly number[] = axis.at(station).origin;
-      const p: AutoMovieVector3Tuple = [o[0]!, o[1]!, o[2]!];
-      let bone: number | null = null;
-      let least: number = Infinity;
-      for (let k: number = 1; k < bones.length; ++k) {
-        const [distance, share]: [number, number] = toSegment(
-          p,
-          bones[k - 1]!,
-          bones[k]!,
-        );
-        if (distance >= least) continue;
-        least = distance;
-        bone = (k === 1 && share < 0) || (k === bones.length - 1 && share > 1) ? null : distance;
-      }
-      return {
-        station,
-        centroid: section(family, read, station).centroid,
-        bone,
-      };
-    });
-  }
-
-  /*
-   * The bone line of a path: the joint centres its segments run between, by their names in the placing table. The arm's and the hand's
-   * shared path starts at two thorax datums, so its bone line starts at the glenohumeral centre instead.
-   */
-  const BONES: Readonly<Record<string, readonly string[]>> = {
-    arm: ["upperarm", "lowerarm", "hand", "middle1"],
-    hand: ["upperarm", "lowerarm", "hand", "middle1"],
-  };
-
-  function joint(chain: readonly IAutoMovieHumanSegmentJoint[], name: string): IAutoMovieHumanSegmentJoint {
-    const found: IAutoMovieHumanSegmentJoint | undefined = chain.find(
-      (j: IAutoMovieHumanSegmentJoint): boolean => j.name === name,
-    );
-    if (found === undefined) throw new Error("the chain has no joint " + name);
-    return found;
-  }
-
-  function placed(name: string): IAutoMovieHumanF1Placing.IPlaced {
-    const found: IAutoMovieHumanF1Placing.IPlaced | undefined = AutoMovieHumanF1Placing.POINTS[name];
-    if (found === undefined) throw new Error("f1 has no point " + name);
-    return found;
-  }
-
-  /*
-   * The mean reach of a section's four guides and their mean point in the chart, from the family's fields at one station.
-   */
-  function section(family: IAutoMovieHumanConicLoft.IFamily, read: (s: number) => number[], station: number): ISectionResult {
-    const chain: IAutoMovieHumanConicSection.IChain = AutoMovieHumanConicSection.resolve(
-      read(station),
-      family.layout,
-    );
-    const guides: [number, number][] = chain.guides.map(
-      (k: number): [number, number] => [
-        chain.input.points[k]![0],
-        chain.input.points[k]![1],
-      ],
-    );
-    if (guides.length !== 4) throw new Error("a section of " + family.name + " has " + guides.length + " guides, four expected");
-    return {
-      radius: guides.reduce((sum: number, p: [number, number]): number => sum + Math.hypot(p[0], p[1]), 0) / 4,
-      centroid: [
-        (guides[0]![0] + guides[1]![0] + guides[2]![0] + guides[3]![0]) / 4,
-        (guides[0]![1] + guides[1]![1] + guides[2]![1] + guides[3]![1]) / 4,
-      ],
-    };
-  }
-
-  interface ISectionResult {
-    radius: number;
-    centroid: [number, number];
+    return humanF1CentresOffsets(family);
   }
 }

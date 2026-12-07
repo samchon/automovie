@@ -1,12 +1,13 @@
-import type {
-  IAutoMovieHumanLegGirth,
-  IAutoMovieHumanLegProfile,
-  IAutoMovieHumanLegStations,
-} from "@automovie/interface";
+import type { IAutoMovieHumanLegGirth } from "@automovie/interface";
 
-import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
-import { AutoMovieHumanLegProfile } from "./AutoMovieHumanLegProfile";
-import { AutoMovieHumanLegStations } from "./AutoMovieHumanLegStations";
+import { HUMAN_LEG_GIRTH_CALF_SITE } from "../internal/leg/leg-girth/HUMAN_LEG_GIRTH_CALF_SITE";
+import { HUMAN_LEG_GIRTH_MID_PATELLA } from "../internal/leg/leg-girth/HUMAN_LEG_GIRTH_MID_PATELLA";
+import { HUMAN_LEG_GIRTH_SHANK } from "../internal/leg/leg-girth/HUMAN_LEG_GIRTH_SHANK";
+import { HUMAN_LEG_GIRTH_THIGH } from "../internal/leg/leg-girth/HUMAN_LEG_GIRTH_THIGH";
+import { HUMAN_LEG_GIRTH_THIGH_SITE } from "../internal/leg/leg-girth/HUMAN_LEG_GIRTH_THIGH_SITE";
+import { humanLegGirthOf } from "../internal/leg/leg-girth/humanLegGirthOf";
+import { humanLegGirthRatioAt } from "../internal/leg/leg-girth/humanLegGirthRatioAt";
+import { humanLegGirthTapeStation } from "../internal/leg/leg-girth/humanLegGirthTapeStation";
 
 /**
  * The girth the leg's section asks for along the walk: each tape at its
@@ -28,7 +29,7 @@ export namespace AutoMovieHumanLegGirth {
    * Mid-patella under the knee centre, world mm: the median of the references
    * (f1 38, f2 34, m1 36, m2 36).
    */
-  export const MID_PATELLA: number = 36;
+  export const MID_PATELLA = HUMAN_LEG_GIRTH_MID_PATELLA;
 
   /**
    * Shank rows, `[share of the shank, girth over the calf tape]`: the medians
@@ -36,15 +37,7 @@ export namespace AutoMovieHumanLegGirth {
    * calf maximum (rows 0.15 to 0.65). The rows 0.07 (29 mm under the knee
    * centre) is the knee tape's site's neighbour and is left to the knee knot.
    */
-  export const SHANK: readonly (readonly [number, number])[] = [
-    [0.15, 0.924],
-    [0.25, 0.972],
-    [0.35, 1],
-    [0.5, 0.903],
-    [0.65, 0.741],
-    [0.8, 0.626],
-    [0.9, 0.604],
-  ];
+  export const SHANK = HUMAN_LEG_GIRTH_SHANK;
 
   /**
    * The calf tape's site, a share of the shank from the knee centre: the shank
@@ -52,23 +45,14 @@ export namespace AutoMovieHumanLegGirth {
    * the references (0.335 to 0.345 of the shank). The gastrocnemius bellies
    * stand there, since they are what makes the calf's maximum.
    */
-  export const CALF_SITE: number = SHANK.find(
-    (row: readonly [number, number]): boolean => row[1] === 1,
-  )![0];
+  export const CALF_SITE = HUMAN_LEG_GIRTH_CALF_SITE;
 
   /**
    * Thigh rows, `[share of the thigh, girth over the thigh tape]`: the same
    * over the person's own maximum over the thigh rows (0.25 is the widest). The
    * row 1 is the knee centre and is left to the knee knot.
    */
-  export const THIGH: readonly (readonly [number, number])[] = [
-    [0.25, 1],
-    [0.35, 0.96],
-    [0.5, 0.893],
-    [0.65, 0.801],
-    [0.8, 0.687],
-    [0.9, 0.635],
-  ];
+  export const THIGH = HUMAN_LEG_GIRTH_THIGH;
 
   /**
    * The thigh tape's site, a share of the thigh from the hip centre: the
@@ -78,7 +62,7 @@ export namespace AutoMovieHumanLegGirth {
    * this share whatever row it falls between; an input measured at another site
    * moves only this declaration.
    */
-  export const THIGH_SITE: number = 0.25;
+  export const THIGH_SITE = HUMAN_LEG_GIRTH_THIGH_SITE;
 
   /**
    * A table's ratio at a share: linear between its two rows either side, held
@@ -91,13 +75,7 @@ export namespace AutoMovieHumanLegGirth {
     table: IAutoMovieHumanLegGirth.RatioAtTable,
     share: number,
   ): number {
-    if (share <= table[0]![0]) return table[0]![1];
-    for (let i: number = 1; i < table.length; i++) {
-      const [s0, r0]: readonly [number, number] = table[i - 1]!;
-      const [s1, r1]: readonly [number, number] = table[i]!;
-      if (share <= s1) return r0 + ((r1 - r0) * (share - s0)) / (s1 - s0);
-    }
-    return table[table.length - 1]![1];
+    return humanLegGirthRatioAt(table, share);
   }
 
   /**
@@ -109,20 +87,7 @@ export namespace AutoMovieHumanLegGirth {
    * @returns The station, mm.
    */
   export function tapeStation(input: IAutoMovieHumanLegGirth.IInput): number {
-    const share: number = AutoMovieHumanLegStations.heightAt(
-      input.bones,
-      "thigh",
-      THIGH_SITE,
-    );
-    const next: number = AutoMovieHumanLegStations.heightAt(
-      input.bones,
-      "thigh",
-      THIGH[1]![0],
-    );
-    return input.site !== undefined &&
-      input.site > next
-      ? input.site
-      : share;
+    return humanLegGirthTapeStation(input);
   }
 
   /**
@@ -135,51 +100,6 @@ export namespace AutoMovieHumanLegGirth {
   export function of(
     input: IAutoMovieHumanLegGirth.IInput,
   ): IAutoMovieHumanLegGirth.OfResult {
-    const tapes: IAutoMovieHumanLegGirth.ITapes = input.tapes;
-    const bones: IAutoMovieHumanLegStations.IBones = input.bones;
-    const thighSite: number = ratioAt(THIGH, THIGH_SITE);
-    const knots: [number, number][] = [
-      ...[...SHANK]
-        .reverse()
-        .map(([share, ratio]: readonly [number, number]): [number, number] => [
-          AutoMovieHumanLegStations.heightAt(bones, "shank", share),
-          ratio * tapes.calf,
-        ]),
-      [bones.knee - MID_PATELLA * input.scale, tapes.knee],
-      ...[...THIGH]
-        .reverse()
-        .map(([share, ratio]: readonly [number, number]): [number, number] => [
-          share === THIGH_SITE
-            ? tapeStation(input)
-            : AutoMovieHumanLegStations.heightAt(bones, "thigh", share),
-          (ratio / thighSite) * tapes.thigh,
-        ]),
-    ];
-
-    // Heights must rise strictly through the knots: shank rows, the knee site, thigh rows.
-    for (let i: number = 1; i < knots.length; i++)
-      if (knots[i]![0] <= knots[i - 1]![0])
-        throw new Error("The girth law's sites are not in order along the leg");
-
-    // The rings are the law's first and last knots, by the table's ring rule.
-    function end(
-      e: IAutoMovieHumanLegProfile.IEnd | undefined,
-    ): IAutoMovieHumanLegProfile.IKnot | undefined {
-      return e === undefined ? undefined : { at: e.at, value: e.values[0]! };
-    }
-    const joined: [number, number][] = AutoMovieHumanLegProfile.joined(
-      knots.map(
-        ([at, value]: [number, number]): IAutoMovieHumanLegProfile.IKnot => ({
-          at,
-          value,
-        }),
-      ),
-      end(input.ends?.bottom),
-      end(input.ends?.top),
-    ).map((k: IAutoMovieHumanLegProfile.IKnot): [number, number] => [
-      k.at,
-      k.value,
-    ]);
-    return AutoMovieHumanMonotoneCubic.prepareInterpolate(joined);
+    return humanLegGirthOf(input);
   }
 }

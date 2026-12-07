@@ -1,0 +1,22 @@
+import { buildTransferSolution } from "./buildTransferSolution";
+import type { IMotionTransferSolution } from "./IMotionTransferSolution";
+import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
+
+/** A zero-time identity or an unforced constant-velocity interval. */
+export function createConstantMotionTransfer(
+  joint: Profile.ITransferJoint,
+  duration: number,
+): IMotionTransferSolution | undefined {
+  return buildTransferSolution(
+    joint,
+    [0, 0, 0, duration, 0, 0, 0],
+    "UDDU",
+    "NONE",
+    0,
+    joint.rate,
+    -joint.rate,
+    joint.acceleration,
+    -joint.acceleration,
+    duration,
+  );
+}

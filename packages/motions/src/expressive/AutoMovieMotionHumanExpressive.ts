@@ -1,25 +1,7 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanHandSequencePose,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
-} from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanHand,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanHandSequencePose, AutoMovieHumanSide, IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
+import { expressiveFingerspell } from "../internal/expressive/expressiveFingerspell";
+import { expressiveMimeWall } from "../internal/expressive/expressiveMimeWall";
+import { expressiveCoinVanishReveal } from "../internal/expressive/expressiveCoinVanishReveal";
 
 /** Action templates for fingerspelling, mime and stage magic. */
 export namespace AutoMovieMotionHumanExpressive {
@@ -49,60 +31,7 @@ export namespace AutoMovieMotionHumanExpressive {
   export function fingerspell(
     context: IAutoMovieMotionHumanActionContext<IFingerspell>,
   ): IAutoMovieMotionHumanPrepared {
-    const { side, letters, approach, recover } = context.params;
-    AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
-    const cues: readonly ILetterCue[] = letters.map(
-      (letter: ILetter, i: number): ILetterCue => ({
-        ...letter,
-        name: `letter.${i + 1}`,
-      }),
-    );
-    const last: string = cues.at(-1)!.name;
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          {
-            name: "approach",
-            length: AutoMovieMotionHumanRefusal.Bound.above(
-              "approach", approach, 0, "s",
-            ),
-            fixed: true,
-            event: false,
-          },
-          ...cues.map(
-            ({ name, duration }: ILetterCue): IAutoMovieMotionHumanPhases.IPhase => ({
-              name,
-              length: duration,
-              fixed: true,
-            }),
-          ),
-          { name: "spellingEnded", length: recover, fixed: true },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanHand.sequence(context, {
-          phases,
-          side,
-          keys: [
-            ...cues.map(
-              ({ name, digits }: ILetterCue): IAutoMovieMotionHumanHand.ISequenceKey<string> => ({
-                time: name,
-                digits,
-                stop: name === last,
-              }),
-            ),
-            { time: "spellingEnded", digits: [], stop: true },
-          ],
-          back: "end",
-        }),
-      ],
-      family: "fingerspell",
-      decisive: last,
-      interrupts: recoveryCuts("spellingEnded"),
-    });
+    return expressiveFingerspell(context);
   }
 
   /**
@@ -125,51 +54,7 @@ export namespace AutoMovieMotionHumanExpressive {
   export function mimeWall(
     context: IAutoMovieMotionHumanActionContext<IMimeWall>,
   ): IAutoMovieMotionHumanPrepared {
-    const { side, wall, approach, hold, recover } = context.params;
-    AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
-    const phases: IAutoMovieMotionHumanPhases<
-      "approach" | "wallTouched" | "wallReleased" | "start" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: approach, fixed: true, event: false },
-        { name: "wallTouched", length: hold, fixed: true },
-        { name: "wallReleased", length: recover, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanReach.arm(context, {
-          phases,
-          side,
-          shape: "flat",
-          recourse: [],
-          stages: [
-            {
-              type: "goal",
-              goal: {
-                effector: { type: "hand", side, surface: "palm" },
-                target: wall,
-                align: "contact",
-                freedom: {
-                  type: "slab",
-                  normal: { x: 0, y: 1, z: 0 },
-                  of: wall,
-                },
-              },
-              start: "wallTouched",
-              end: "wallReleased",
-              touch: true,
-            },
-          ],
-          back: "end",
-        }),
-      ],
-      family: "mimeWall",
-      decisive: "wallTouched",
-      interrupts: recoveryCuts("wallReleased"),
-    });
+    return expressiveMimeWall(context);
   }
 
   /**
@@ -196,56 +81,7 @@ export namespace AutoMovieMotionHumanExpressive {
   export function coinVanishReveal(
     context: IAutoMovieMotionHumanActionContext<ICoinVanishReveal>,
   ): IAutoMovieMotionHumanPrepared {
-    const { side, coin, open, opening, display, recover } = context.params;
-    AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
-    const holder: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
-      prop: coin,
-      axis: "coin",
-    });
-    const phases: IAutoMovieMotionHumanPhases<
-      "opening" | "emptyHandShown" | "displayEnded" | "start" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "opening",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "opening",
-            opening,
-            0,
-            "s",
-          ),
-          fixed: true,
-          event: false,
-        },
-        { name: "emptyHandShown", length: display, fixed: true },
-        { name: "displayEnded", length: recover, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: coin,
-          sides: [holder],
-          start: "start",
-          end: "end",
-        }),
-        AutoMovieMotionHumanHand.sequence(context, {
-          phases,
-          side,
-          keys: [
-            { time: "emptyHandShown", digits: open, stop: true },
-            { time: "displayEnded", digits: [], stop: true },
-          ],
-          back: "end",
-        }),
-      ],
-      family: "coinVanishReveal",
-      decisive: "emptyHandShown",
-      interrupts: recoveryCuts("displayEnded"),
-    });
+    return expressiveCoinVanishReveal(context);
   }
 
   /** One or more authored digit poses at an instant, each digit named once. */
@@ -316,19 +152,4 @@ export namespace AutoMovieMotionHumanExpressive {
     /** Positive seconds to restore the displaying hand's entry angles. */
     recover: number;
   }
-}
-
-/** A letter's pose and span with its indexed clock name. */
-interface ILetterCue extends AutoMovieMotionHumanExpressive.ILetter {
-  name: string;
-}
-
-/** Stand or walk once the last held beat ends. */
-function recoveryCuts(start: string): IAutoMovieMotionHumanPreparedCuts {
-  return AutoMovieMotionHumanCut.table({
-    rows: [
-      { target: "stand", window: { start, end: 1 }, blend: "deliberate" },
-      { target: "walk", window: { start, end: 1 }, blend: "deliberate" },
-    ],
-  });
 }

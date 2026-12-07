@@ -1,12 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLandingMatData } from "./internal/AutoMovieArchetypeLandingMatData";
+
+import { LANDING_MAT_BANDS } from "../internal/sport-implements/LANDING_MAT_BANDS";
+import { LANDING_MAT_LAYOUTS } from "../internal/sport-implements/LANDING_MAT_LAYOUTS";
+import { LANDING_MAT_UNITS } from "../internal/sport-implements/LANDING_MAT_UNITS";
+import { createLandingMatArchetype } from "../internal/sport-implements/createLandingMatArchetype";
 
 /** Constructs the landing mat archetype from its recipe. */
 export namespace AutoMovieArchetypeLandingMat {
@@ -34,58 +33,7 @@ export namespace AutoMovieArchetypeLandingMat {
     AutoMovieArchetypeLandingMat.Affordance,
     AutoMovieArchetypeLandingMat.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLandingMat.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLandingMat.Dimension>(
-        "landingMat",
-        AutoMovieArchetypeLandingMat.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeLandingMat.Kind = params.kind;
-    const layout: ICreateLayout =
-      draw.model<AutoMovieArchetypeLandingMat.Layout>(
-        "layout",
-        params.layout,
-        AutoMovieArchetypeLandingMat.LAYOUTS[kind],
-      );
-    const d: Partial<Record<AutoMovieArchetypeLandingMat.Dimension, number>> = {
-      ...draw.dimensions(
-        AutoMovieArchetypeLandingMat.BANDS[kind],
-        AutoMovieArchetypeLandingMat.BANDS,
-      ),
-      ...layout.figures,
-    };
-    const length: number = d.length!;
-    const width: number = d.width!;
-    const height: number = d.height!;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeLandingMat.Affordance,
-      AutoMovieArchetypeLandingMat.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "soft",
-      id: params.id,
-      name:
-        kind === "highJump" ? "high jump mat" : `pole vault mat ${layout.name}`,
-      draw,
-    });
-    builder.box(
-      "bed",
-      AutoMovieEngineVector3.create(width, height, length),
-      AutoMovieEngineVector3.create(0, height / 2, 0),
-      { color: "#2f5d9e" },
-    );
-    builder.affordance({
-      id: "surface",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, height, 0),
-      ),
-      extent: null,
-      width,
-      depth: length,
-    });
-    return builder.build(d.mass!);
+    return createLandingMatArchetype(params, seed);
   }
 
   /**
@@ -115,12 +63,7 @@ export namespace AutoMovieArchetypeLandingMat {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = LANDING_MAT_UNITS;
 
   /** A pole vault mat's layouts. */
   export type Layout = "without front pads" | "with front pads";
@@ -137,12 +80,7 @@ export namespace AutoMovieArchetypeLandingMat {
         Readonly<Record<Layout, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = {
-    poleVault: {
-      "without front pads": { length: 6 },
-      "with front pads": { length: 8 },
-    },
-  };
+  > = LANDING_MAT_LAYOUTS;
 
   /**
    * The parameters: the kind, a pole vault mat's layout, and any free dimension
@@ -165,56 +103,5 @@ export namespace AutoMovieArchetypeLandingMat {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    highJump: {
-      length: AutoMovieArchetypeBand.metres(
-        4,
-        4,
-        AutoMovieArchetypeLandingMatData.HIGH,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        6,
-        6,
-        AutoMovieArchetypeLandingMatData.HIGH,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.7,
-        0.7,
-        AutoMovieArchetypeLandingMatData.HIGH,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        250,
-        400,
-        "an estimate of a foam bed of that size with its cover; no maker's figure was read",
-        true,
-      ),
-    },
-    poleVault: {
-      width: AutoMovieArchetypeBand.metres(
-        6,
-        6,
-        AutoMovieArchetypeLandingMatData.POLE,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.8,
-        0.8,
-        AutoMovieArchetypeLandingMatData.POLE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        450,
-        700,
-        "an estimate of a foam bed of that size with its cover; no maker's figure was read",
-        true,
-      ),
-    },
-  };
-
-  interface ICreateLayout {
-    name: AutoMovieArchetypeLandingMat.Layout | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeLandingMat.Dimension, number>>
-    >;
-  }
+  > = LANDING_MAT_BANDS;
 }

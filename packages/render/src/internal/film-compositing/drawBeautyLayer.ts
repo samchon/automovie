@@ -1,0 +1,63 @@
+import type { IAutoMovieFilmOptics } from "@automovie/interface";
+import type * as THREE from "three";
+
+import { drawFilmIndirectStage } from "./drawFilmIndirectStage";
+import { drawFilmResponseStage } from "./drawFilmResponseStage";
+import type { IDrawBeauty } from "./IDrawBeauty";
+import type { IDrawBeautyProps } from "./IDrawBeautyProps";
+import type { IFilmResponseStage } from "./IFilmResponseStage";
+import { renderWithoutBackdrop } from "./renderWithoutBackdrop";
+
+/**
+ * Draw the placed layer onto the canvas through `camera`: the accumulated
+ * frame of `sampled` through the response stage alone, or one sample of the
+ * subject's optics and shading at `seconds` through the response stage inside
+ * the indirect stage. Without optics the response stage draws the scene
+ * straight to the canvas under the renderer's own curve.
+ */
+export function drawBeautyLayer(
+  beauty: IDrawBeauty,
+  props: IDrawBeautyProps,
+): void {
+  const { scene, sampled }: IDrawBeautyProps = props;
+  const renderer: THREE.WebGLRenderer = beauty.renderer;
+  const optics: IAutoMovieFilmOptics | undefined =
+    sampled ?? scene.optics?.(props.seconds);
+  const response: IFilmResponseStage = beauty.response;
+  function respond(): void {
+    drawFilmResponseStage(response, {
+      renderer,
+      scene: scene.scene,
+      camera: props.camera,
+      optics,
+      seconds: props.seconds,
+      width: props.width,
+      height: props.height,
+      accumulated: sampled !== undefined,
+      ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
+    });
+  }
+
+  // An accumulated frame was drawn sample by sample already, each inside the
+  // indirect stage; a single sample measures the film's indirect shading
+  // around its one draw.
+  renderWithoutBackdrop(scene.scene, props.alpha, (): void => {
+    if (sampled !== undefined) respond();
+    else
+      drawFilmIndirectStage(
+        beauty.indirect,
+        {
+          renderer,
+          scene: scene.scene,
+          camera: props.camera,
+          shading: scene.shading?.(props.seconds),
+          optics: optics !== undefined,
+          seconds: props.seconds,
+          width: props.width,
+          height: props.height,
+          sample: 0,
+        },
+        respond,
+      );
+  });
+}

@@ -11,8 +11,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditBalance } from "../../audit/internal/AutoMovieMotionHumanAuditBalance";
-import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
+import { HUMAN_AUDIT_BALANCE_STEP } from "../../internal/support-balance-audit/HUMAN_AUDIT_BALANCE_STEP";
+import { prepareReadHumanFoot } from "../../internal/foot-support/prepareReadHumanFoot";
 
 /*
  * Measures of a held stance on displayed poses, shared by the step 4 capture
@@ -25,7 +25,7 @@ export namespace StanceVerdicts {
    * How far the extrapolated centre of mass lies outside one standing foot's
    * bearing outline, metres: the margin of stability negated, negative inside.
    * The velocity is the central difference over the balance audit's step
-   * (`AutoMovieMotionHumanAuditBalance.STEP`), clamped into the film.
+   * (`HUMAN_AUDIT_BALANCE_STEP`), clamped into the film.
    * Parameter performance: The performance.
    * Parameter subject: The performer.
    * Parameter body: Their body.
@@ -60,11 +60,11 @@ export namespace StanceVerdicts {
     return (t: number): number => {
       const before: number = Math.max(
         0,
-        t - AutoMovieMotionHumanAuditBalance.STEP,
+        t - HUMAN_AUDIT_BALANCE_STEP,
       );
       const after: number = Math.min(
         performance.end,
-        t + AutoMovieMotionHumanAuditBalance.STEP,
+        t + HUMAN_AUDIT_BALANCE_STEP,
       );
       const a: IAutoMovieVector3 = centre(before);
       const b: IAutoMovieVector3 = centre(after);

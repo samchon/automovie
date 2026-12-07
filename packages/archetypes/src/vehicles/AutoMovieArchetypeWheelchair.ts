@@ -1,16 +1,17 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieVector3,
-  IAutoMovieVehicleDifferential,
-} from "@automovie/interface";
-
+import type { IAutoMovieVehicleDifferential } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { WheelchairRecipe } from "./internal/WheelchairRecipe";
+import { WHEELCHAIR_RECIPE_KINDS } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
+import { WHEELCHAIR_RECIPE_MODELS } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
+import { WHEELCHAIR_RECIPE_PLATE } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_PLATE";
+import { WHEELCHAIR_RECIPE_RIM } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RIM";
+import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_SEAT_PLANE";
+import { WHEELCHAIR_RECIPE_UNITS } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_UNITS";
+import { rangesWheelchairRecipe } from "../internal/wheeled-carriages/rangesWheelchairRecipe";
+import { vehicleWheelchairArchetype } from "../internal/vehicle-structures/vehicleWheelchairArchetype";
+
+import { createWheelchairArchetype } from "../internal/wheeled-carriages/createWheelchairArchetype";
 
 /** Public operations for Auto Movie Archetype Wheelchair. */
 export namespace AutoMovieArchetypeWheelchair {
@@ -41,316 +42,13 @@ export namespace AutoMovieArchetypeWheelchair {
    *   model's range, or a model the kind does not offer.
    */
   export function create(
-    params: AutoMovieArchetypeWheelchair.IParams = {},
+    params: AutoMovieArchetypeWheelchair.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeWheelchair.Affordance,
     AutoMovieArchetypeWheelchair.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWheelchair.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWheelchair.Dimension>(
-        "wheelchair",
-        WheelchairRecipe.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeWheelchair.Kind =
-      params.kind ?? "selfPropelled";
-    // One read model of the kind whole, then the ranges its own row states inside it.
-    const model: ICreateWheelchairModel =
-      draw.model<AutoMovieArchetypeWheelchair.Model>(
-        "model",
-        params.model,
-        WheelchairRecipe.MODELS[kind],
-      );
-    const drawn: Partial<
-      Record<AutoMovieArchetypeWheelchair.Dimension, number>
-    > = {
-      ...draw.dimensions(WheelchairRecipe.ranges(kind, model.name!)),
-      ...model.figures,
-    };
-    function need(name: AutoMovieArchetypeWheelchair.Dimension): number {
-      const value: number | undefined = drawn[name];
-      if (value === undefined)
-        throw new Error(`wheelchair: no band or model figure gives ${name}`);
-      return value;
-    }
-    const d: Record<AutoMovieArchetypeWheelchair.Dimension, number> = {
-      seatWidth: need("seatWidth"),
-      seatDepth: need("seatDepth"),
-      seatHeight: need("seatHeight"),
-      backHeight: need("backHeight"),
-      backAngle: need("backAngle"),
-      armHeight: need("armHeight"),
-      footDrop: need("footDrop"),
-      wheelDiameter: need("wheelDiameter"),
-      casterDiameter: need("casterDiameter"),
-      length: need("length"),
-      width: need("width"),
-      height: need("height"),
-      mass: need("mass"),
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeWheelchair.Affordance,
-      AutoMovieArchetypeWheelchair.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: kind === "selfPropelled" ? "wheelchair" : "transport wheelchair",
-      draw,
-    });
-    const frame: string = "#55595f";
-    const cloth: string = "#2f3a48";
-    const tyre: string = "#22262b";
-    const half: number = d.seatWidth / 2;
-    const wheel: number = d.wheelDiameter / 2;
-    const caster: number = d.casterDiameter / 2;
-    const tilt: number =
-      WheelchairRecipe.SEAT_PLANE * AutoMovieArchetypeUnits.DEGREE;
-    const recline: number = d.backAngle * AutoMovieArchetypeUnits.DEGREE;
-
-    // The seat: its front edge at the seat height, the sling falling toward the back by the seat plane angle.
-    const frontEdge: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      d.seatHeight,
-      d.seatDepth,
-    );
-    const rearEdge: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      d.seatHeight - d.seatDepth * Math.tan(tilt),
-      0,
-    );
-    builder.box(
-      "seat",
-      AutoMovieEngineVector3.create(
-        d.seatWidth,
-        0.03,
-        d.seatDepth / Math.cos(tilt),
-      ),
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(frontEdge, rearEdge),
-        0.5,
-      ),
-      {
-        color: cloth,
-        rotation: AutoMovieArchetypeFrame.facing(
-          rearEdge,
-          AutoMovieEngineVector3.create(0, Math.cos(tilt), Math.sin(tilt)),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ).rotation,
-      },
-    );
-
-    // The back, reclined from upright by the backrest angle, its top where the push handles leave it.
-    const backTop: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      rearEdge,
-      AutoMovieEngineVector3.create(
-        0,
-        d.backHeight * Math.cos(recline),
-        -d.backHeight * Math.sin(recline),
-      ),
-    );
-    builder.box(
-      "back",
-      AutoMovieEngineVector3.create(d.seatWidth, d.backHeight, 0.03),
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(rearEdge, backTop),
-        0.5,
-      ),
-      {
-        color: cloth,
-        rotation: AutoMovieArchetypeFrame.facing(
-          rearEdge,
-          AutoMovieEngineVector3.create(
-            0,
-            Math.cos(recline),
-            -Math.sin(recline),
-          ),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ).rotation,
-      },
-    );
-    builder.affordance({
-      id: "seat",
-      kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(frontEdge),
-      extent: null,
-      depth: d.seatDepth,
-      width: d.seatWidth,
-      back: d.backHeight,
-      // The sitter's feet rest on the two footplates.
-      footrests: { left: "leftFootplate", right: "rightFootplate" },
-    });
-
-    // Each side: the frame's upright to the push handle, the armrest, the footplate, the rear wheel and its rim, the caster.
-    const handle: number = d.height;
-    const sides: readonly (readonly [1 | -1, "left" | "right"])[] = [
-      [1, "left"],
-      [-1, "right"],
-    ];
-    for (const [sign, side] of sides) {
-      const x: number = sign * half;
-      const upright: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-        x,
-        handle - 0.014,
-        backTop.z,
-      );
-      builder.rod(
-        `frame-${side}`,
-        0.012,
-        AutoMovieEngineVector3.create(x, caster * 2, rearEdge.z),
-        upright,
-        {
-          color: frame,
-        },
-      );
-      builder.rod(
-        `handle-${side}`,
-        0.014,
-        upright,
-        AutoMovieEngineVector3.add(
-          upright,
-          AutoMovieEngineVector3.create(0, 0, -0.12),
-        ),
-        { color: tyre },
-      );
-      builder.affordance({
-        id: `${side}Handle`,
-        kind: "handle",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.add(
-            upright,
-            AutoMovieEngineVector3.create(0, 0.014, 0),
-          ),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(sign, 0, 0),
-        ),
-        extent: null,
-        grip: "power",
-      });
-      const arm: number = d.seatHeight + d.armHeight;
-      builder.rod(
-        `arm-${side}`,
-        0.015,
-        AutoMovieEngineVector3.create(x, arm, 0),
-        AutoMovieEngineVector3.create(x, arm, d.seatDepth),
-        {
-          color: frame,
-        },
-      );
-      builder.affordance({
-        id: `${side}Arm`,
-        kind: "bar",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(x, arm + 0.015, d.seatDepth / 2),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
-        ),
-        extent: null,
-        grip: "power",
-        length: d.seatDepth,
-      });
-      const plate: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-        sign * half * 0.5,
-        d.seatHeight - d.footDrop,
-        d.length - wheel - WheelchairRecipe.PLATE / 2,
-      );
-      builder.rod(
-        `hanger-${side}`,
-        0.01,
-        AutoMovieEngineVector3.create(x, d.seatHeight, d.seatDepth),
-        AutoMovieEngineVector3.create(x, plate.y, plate.z),
-        { color: frame },
-      );
-      builder.box(
-        `footplate-${side}`,
-        AutoMovieEngineVector3.create(half, 0.01, WheelchairRecipe.PLATE),
-        plate,
-        { color: tyre },
-      );
-      builder.affordance({
-        id: `${side}Footplate`,
-        kind: "pedal",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.add(
-            plate,
-            AutoMovieEngineVector3.create(0, 0.005, 0),
-          ),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        width: half,
-      });
-
-      // The rear wheel at the overall width, its axle under the seat's rear edge; a self-propelled chair's rim just inside it.
-      const outer: number = sign * (d.width / 2);
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-        outer - sign * 0.015,
-        wheel,
-        0,
-      );
-      builder.rod(
-        `wheel-${side}`,
-        wheel,
-        AutoMovieEngineVector3.create(outer - sign * 0.03, wheel, 0),
-        AutoMovieEngineVector3.create(outer, wheel, 0),
-        { color: tyre, surface: "rubber" },
-      );
-      builder.box(
-        `spoke-${side}`,
-        AutoMovieEngineVector3.create(0.006, wheel * 1.8, 0.02),
-        AutoMovieEngineVector3.create(outer - sign * 0.015, wheel, 0),
-        { color: frame },
-      );
-      builder.affordance({
-        id: `${side}Spin`,
-        kind: "knob",
-        frame: AutoMovieArchetypeFrame.facing(
-          centre,
-          AutoMovieEngineVector3.create(1, 0, 0),
-          AutoMovieEngineVector3.create(0, 1, 0),
-        ),
-        extent: null,
-        travel: 360,
-        parts: [`wheel-${side}`, `spoke-${side}`],
-      });
-      if (kind === "selfPropelled")
-        builder.affordance({
-          id: `${side}Rim`,
-          kind: "wheel",
-          frame: AutoMovieArchetypeFrame.facing(
-            AutoMovieEngineVector3.add(
-              centre,
-              AutoMovieEngineVector3.create(sign * 0.02, 0, 0),
-            ),
-            AutoMovieEngineVector3.create(-sign, 0, 0),
-            AutoMovieEngineVector3.create(0, 0, 1),
-          ),
-          extent: null,
-          grip: "power",
-          radius: WheelchairRecipe.RIM / 2,
-          rides: `${side}Spin`,
-        });
-      builder.rod(
-        `caster-${side}`,
-        caster,
-        AutoMovieEngineVector3.create(x - 0.015, caster, d.seatDepth),
-        AutoMovieEngineVector3.create(x + 0.015, caster, d.seatDepth),
-        { color: tyre, surface: "rubber" },
-      );
-      builder.rod(
-        `fork-${side}`,
-        0.01,
-        AutoMovieEngineVector3.create(x, caster, d.seatDepth),
-        AutoMovieEngineVector3.create(x, d.seatHeight, d.seatDepth),
-        { color: frame },
-      );
-    }
-    return builder.build(d.mass, { rests: "rubber" });
+    return createWheelchairArchetype(params, seed);
   }
 
   /**
@@ -364,19 +62,19 @@ export namespace AutoMovieArchetypeWheelchair {
   export type Kind = "selfPropelled" | "transport";
 
   /** Every kind. */
-  export const KINDS: readonly Kind[] = WheelchairRecipe.KINDS;
+  export const KINDS: readonly Kind[] = WHEELCHAIR_RECIPE_KINDS;
 
   /**
    * A footplate's fore-and-aft depth as drawn, metres: a construction estimate
    * no act reads, the plate's `pedal` affordance stating no depth.
    */
-  export const PLATE: number = WheelchairRecipe.PLATE;
+  export const PLATE: number = WHEELCHAIR_RECIPE_PLATE;
 
   /**
    * The seat plane's tilt from level, degrees: 6 on every model of the maker's
    * sheet (Karma Medical 2025 manual wheelchair specification, p. 66).
    */
-  export const SEAT_PLANE: number = WheelchairRecipe.SEAT_PLANE;
+  export const SEAT_PLANE: number = WHEELCHAIR_RECIPE_SEAT_PLANE;
 
   /**
    * A handrim's diameter, metres: the 540 mm bead-seat size of a 24-inch
@@ -384,7 +82,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * guide, https://newmobility.com/gear-guide-handrims), seen in search results
    * only; provisional.
    */
-  export const RIM: number = WheelchairRecipe.RIM;
+  export const RIM: number = WHEELCHAIR_RECIPE_RIM;
 
   /**
    * The affordance ids:
@@ -443,7 +141,7 @@ export namespace AutoMovieArchetypeWheelchair {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = WheelchairRecipe.UNITS;
+  > = WHEELCHAIR_RECIPE_UNITS;
 
   /**
    * The parameters: the kind, its read model, and any free dimension fixed to a
@@ -471,8 +169,8 @@ export namespace AutoMovieArchetypeWheelchair {
 
   /**
    * The read model names each kind offers: every series, seat width in
-   * millimetres and caster in inches that `WHEELCHAIR_SHEET.ROWS` lists for
-   * it.
+   * millimetres and caster in inches that the maker's sheet (Karma Medical
+   * 2025 manual wheelchair specification) lists for it.
    */
   export interface IKindModels {
     /** The self-propelled series, seat widths and casters the sheet lists. */
@@ -519,8 +217,11 @@ export namespace AutoMovieArchetypeWheelchair {
   export type Model = IKindModels[Kind];
 
   /**
-   * Each kind's read models whole, from `WHEELCHAIR_SHEET.ROWS`: every figure a
-   * row gives for one seat width, converted to metres. The table is generated
+   * Each kind's read models whole, from the rows read off the maker's sheet:
+   * every figure a row gives for one seat width (seat, back, armrest, caster,
+   * overall size and mass) plus the kind's drive wheel, 24 inches
+   * self-propelled and 14 transport. Millimetre and inch figures are converted
+   * to metres; the back's angle stays in degrees and the mass in kilograms. The table is generated
    * from the sheet, so its keys are the names `IKindModels` lists.
    */
   export const MODELS: Readonly<
@@ -528,7 +229,7 @@ export namespace AutoMovieArchetypeWheelchair {
       Kind,
       Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>
     >
-  > = WheelchairRecipe.MODELS;
+  > = WHEELCHAIR_RECIPE_MODELS;
 
   /**
    * The ranges one model's row states inside it: the footrest's reach, and the
@@ -542,7 +243,7 @@ export namespace AutoMovieArchetypeWheelchair {
     kind: Kind,
     model: Model,
   ): Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>> {
-    return WheelchairRecipe.ranges(kind, model);
+    return rangesWheelchairRecipe(kind, model);
   }
 
   /**
@@ -560,15 +261,7 @@ export namespace AutoMovieArchetypeWheelchair {
   export function vehicle(
     chair: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleDifferential<Affordance> {
-    const radius: number = chair.dimensions.wheelDiameter! / 2;
-    return {
-      type: "differential",
-      rear: 0 - chair.affordance("leftSpin").frame.translation.z,
-      wheels: [
-        { spin: "leftSpin", radius },
-        { spin: "rightSpin", radius },
-      ],
-    };
+    return vehicleWheelchairArchetype(chair);
   }
 
   /**
@@ -581,11 +274,4 @@ export namespace AutoMovieArchetypeWheelchair {
     /** The model's id, unique in a scene; `wheelchair` when absent. */
     id?: string;
   }
-}
-
-interface ICreateWheelchairModel {
-  name: AutoMovieArchetypeWheelchair.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeWheelchair.Dimension, number>>
-  >;
 }

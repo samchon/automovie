@@ -85,7 +85,7 @@ export namespace IAutoMovieMotionHumanSharedCarry {
    * handles, and settles on the receiving face before either release.
    */
   export interface IStage {
-    /** Unique name for this episode's role anchors and registered law. */
+    /** Unique name for this episode's role anchors and law. */
     id: string;
 
     /** Seed used by the normal pickup planner for both roles. */
@@ -197,7 +197,7 @@ export namespace IAutoMovieMotionHumanSharedCarry {
     /** Material handle kept by the grip. */
     readonly handle: string;
 
-    /** The registered action's anchor, which owns its played cues. */
+    /** The action's anchor, which owns its played cues. */
     readonly anchor: string;
 
     /** Film second of this hand's closure. */

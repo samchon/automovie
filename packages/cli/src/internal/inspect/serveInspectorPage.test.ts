@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { describe, test } from "node:test";
+
+import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
+import { serveInspectorPage } from "./serveInspectorPage";
+
+interface IServerConfig {
+  root: string;
+  server: { host: string; port: number; strictPort: boolean; open: boolean };
+}
+
+/** A recording Vite whose server starts unless told to fail. */
+function recording(failure: Error | null = null) {
+  const calls: string[] = [];
+  const configs: IServerConfig[] = [];
+  const vite = {
+    createServer: async (config: IServerConfig) => {
+      calls.push("create");
+      configs.push(config);
+      if (failure !== null) throw failure;
+      return {
+        listen: async (): Promise<void> => {
+          calls.push("listen");
+        },
+        close: async (): Promise<void> => {
+          calls.push("close");
+        },
+      };
+    },
+  };
+  return { vite, calls, configs };
+}
+
+function withRoot(run: (root: string) => Promise<void>): Promise<void> {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), "automovie-inspect-page-"));
+  fs.mkdirSync(path.join(root, "src"));
+  fs.writeFileSync(path.join(root, "src", "film.ts"), "export const subjects = () => [];\n");
+  return run(root).finally(() => fs.rmSync(root, { recursive: true }));
+}
+
+describe("serveInspectorPage", () => {
+  test("serves a written page that mounts the Inspector with the props and capture command", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const { vite, calls, configs } = recording();
+      const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage({
+        root,
+        module: path.join("src", "film.ts"),
+        vite,
+        port: 5174,
+        props: { take: 2 },
+        captureCommand: ["automovie", "capture", "--module=src/film.ts"],
+      });
+      const [config] = configs;
+      assert.ok(config !== undefined);
+      assert.deepEqual(config.server, { host: "127.0.0.1", port: 5174, strictPort: true, open: false });
+      assert.equal(page.url, "http://127.0.0.1:5174/");
+      const html: string = fs.readFileSync(path.join(config.root, "index.html"), "utf8");
+      assert.match(html, /<title>AutoMovie inspector<\/title>/u);
+      assert.match(html, /<div id="root"><\/div>/u);
+      const script: string = fs.readFileSync(path.join(config.root, "main.js"), "utf8");
+      assert.match(script, /AutoMovieViewerInspector\.mountPage\(/u);
+      assert.match(script, /subjects: subjects\(\{"take":2\}\)/u);
+      assert.match(script, /captureCommand: \["automovie","capture","--module=src\/film\.ts"\]/u);
+
+      await page.close();
+      assert.deepEqual(calls, ["create", "listen", "close"]);
+      assert.equal(fs.existsSync(config.root), false);
+    });
+  });
+
+  test("picks a free loopback port when none is given and passes null props through", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const { vite, configs } = recording();
+      const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage({
+        root,
+        module: path.join("src", "film.ts"),
+        vite,
+        port: null,
+        props: undefined,
+        captureCommand: ["automovie", "capture"],
+      });
+      assert.equal(configs.length, 1);
+      for (const config of configs) {
+        const port: number = config.server.port;
+        assert.ok(Number.isInteger(port) && port >= 1 && port <= 65_535);
+        assert.equal(page.url, `http://127.0.0.1:${port}/`);
+        assert.match(fs.readFileSync(path.join(config.root, "main.js"), "utf8"), /subjects: subjects\(null\)/u);
+      }
+      await page.close();
+    });
+  });
+
+  test("removes the written page when the server does not start", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const failure: Error = new Error("port in use");
+      const { vite, configs } = recording(failure);
+      await assert.rejects(
+        serveInspectorPage({
+          root,
+          module: path.join("src", "film.ts"),
+          vite,
+          port: 5174,
+          props: null,
+        }),
+        (error: unknown): boolean => error === failure,
+      );
+      assert.deepEqual(configs.map((config) => fs.existsSync(config.root)), [false]);
+    });
+  });
+});

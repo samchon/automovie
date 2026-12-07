@@ -2,9 +2,9 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
-import { SCENE_FPS } from "../src/scenes/SCENE_FPS";
-import type { checkSceneTakes } from "./checkSceneTakes";
+import { SCENE_FPS } from "@automovie/gallery";
+import type { IPlaygroundComposition } from "@automovie/gallery";
+import type { checkSceneTakes } from "@automovie/gallery/checks";
 
 const SITE: string = path.resolve(__dirname, "..");
 
@@ -22,12 +22,7 @@ const SOURCES: readonly string[] = [
   "../packages/motions/src",
   "../packages/archetypes/src",
   "../packages/render/src",
-  "src/takes/package",
-  "src/playground/package",
-  "src/playground/data",
-  "src/scenes/package/SceneArchetype.ts",
-  "src/scenes/SceneTrack.ts",
-  "src/baked/BakedTake.ts",
+  "../gallery/src",
 
   // The installed versions, such as the physics engine a take may run.
   "../pnpm-lock.yaml",
@@ -41,8 +36,8 @@ const VERSION: string = "2";
  * is part of the fingerprint.
  */
 const ENTRIES: readonly string[] = [
-  require.resolve("../src/takes/package/TakeCompute"),
-  require.resolve("../src/baked/BakedTake"),
+  require.resolve("../../gallery/src/takes/package/TakeCompute.ts"),
+  require.resolve("../../gallery/src/baked/BakedTake.ts"),
 ];
 
 /**
@@ -51,8 +46,8 @@ const ENTRIES: readonly string[] = [
  * admission only for its types, so both are entries.
  */
 const CHECKS: readonly string[] = [
-  require.resolve("./sceneChecks"),
-  require.resolve("./checkSceneTakes"),
+  require.resolve("../../gallery/src/checks/sceneChecks.ts"),
+  require.resolve("../../gallery/src/checks/checkSceneTakes.ts"),
 ];
 
 /**
@@ -98,6 +93,7 @@ export namespace bakeCache {
       if (closure(entry, files) === false)
         for (const root of [
           path.join(SITE, "src"),
+          path.join(SITE, "../gallery/src"),
           path.join(SITE, "../packages"),
         ])
           tree(root, files);
@@ -140,6 +136,7 @@ export namespace bakeCache {
         for (const root of [
           path.join(SITE, "build"),
           path.join(SITE, "src"),
+          path.join(SITE, "../gallery/src"),
           path.join(SITE, "../packages"),
         ])
           tree(root, files);

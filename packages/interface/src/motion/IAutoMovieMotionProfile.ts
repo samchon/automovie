@@ -31,6 +31,7 @@ export type IAutoMovieMotionProfile =
   | IAutoMovieMotionProfileDamped
   | IAutoMovieMotionProfilePendulum
   | IAutoMovieMotionProfileBraked;
+/** The hung body, sampled state and plan of a profile. */
 export namespace IAutoMovieMotionProfile {
   /** A body hung on a hinge, as the pendulum equation reads it. */
   export interface IBody {

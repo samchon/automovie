@@ -3,6 +3,9 @@ import type {
   IAutoMovieAxisDirection,
 } from "@automovie/interface";
 
+import { projectAxisDirection } from "../internal/axis-direction/projectAxisDirection";
+import { reflectAxisDirection } from "../internal/axis-direction/reflectAxisDirection";
+import { unitAxisDirection } from "../internal/axis-direction/unitAxisDirection";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 
 /**
@@ -25,44 +28,7 @@ export namespace AutoMovieEngineAxisDirection {
     tangent: AutoMovieVector3Tuple,
     targetNorm: number = Math.hypot(...up),
   ): IAutoMovieAxisDirection.IProjection {
-    // A component past a quarter of the largest double overflows the
-    // projection's difference, so such a direction is scaled before it.
-    const magnitude: number = Math.max(...up.map(Math.abs));
-    const huge: boolean = magnitude > Number.MAX_VALUE / 4;
-    let vector: AutoMovieVector3Tuple = huge
-      ? up
-      : AutoMovieEngineSolidVector.sub(
-          up,
-          AutoMovieEngineSolidVector.scale(
-            tangent,
-            AutoMovieEngineSolidVector.dot(up, tangent),
-          ),
-        );
-    let normalNorm: number = huge ? 0 : Math.hypot(...vector);
-    if (huge || normalNorm < MINIMUM_NORMAL) {
-      if (magnitude > 0) {
-        const scaled: AutoMovieVector3Tuple = up.map(
-          (value: number): number => value / magnitude,
-        ) as AutoMovieVector3Tuple;
-        const scaledVector: AutoMovieVector3Tuple =
-          AutoMovieEngineSolidVector.sub(
-            scaled,
-            AutoMovieEngineSolidVector.scale(
-              tangent,
-              AutoMovieEngineSolidVector.dot(scaled, tangent),
-            ),
-          );
-        const scaledNorm: number = Math.hypot(...scaledVector);
-
-        // Scaling an enormous tangent component must not erase a representable raw normal.
-        if (scaledNorm > 0 || normalNorm <= 0) {
-          targetNorm = Math.hypot(...scaled);
-          vector = scaledVector;
-          normalNorm = scaledNorm;
-        }
-      }
-    }
-    return { vector, normalNorm, targetNorm };
+    return projectAxisDirection(up, tangent, targetNorm);
   }
 
   /**
@@ -73,18 +39,7 @@ export namespace AutoMovieEngineAxisDirection {
     vector: AutoMovieVector3Tuple,
     norm: number = Math.hypot(...vector),
   ): AutoMovieVector3Tuple {
-    if (norm <= 0) return vector;
-
-    // A component past half the largest double overflows the norm, which is
-    // then measured on the scaled vector.
-    const magnitude: number = Math.max(...vector.map(Math.abs));
-    if (norm >= MINIMUM_NORMAL && magnitude <= Number.MAX_VALUE / 2)
-      return AutoMovieEngineSolidVector.scale(vector, 1 / norm);
-    if (magnitude <= 0) return vector;
-    const scaled: AutoMovieVector3Tuple = vector.map(
-      (value: number): number => value / magnitude,
-    ) as AutoMovieVector3Tuple;
-    return AutoMovieEngineSolidVector.scale(scaled, 1 / Math.hypot(...scaled));
+    return unitAxisDirection(vector, norm);
   }
 
   /**
@@ -96,33 +51,6 @@ export namespace AutoMovieEngineAxisDirection {
     direction: AutoMovieVector3Tuple,
     squaredNorm: number = AutoMovieEngineSolidVector.dot(direction, direction),
   ): AutoMovieVector3Tuple {
-    // A component past the root of a third of the largest double overflows
-    // the squared norm, which then reflects through the unit normal.
-    if (
-      squaredNorm >= MINIMUM_NORMAL &&
-      Math.max(...direction.map(Math.abs)) <= Math.sqrt(Number.MAX_VALUE / 3)
-    )
-      return AutoMovieEngineSolidVector.sub(
-        vector,
-        AutoMovieEngineSolidVector.scale(
-          direction,
-          (2 / squaredNorm) * AutoMovieEngineSolidVector.dot(direction, vector),
-        ),
-      );
-    if (direction.every((value: number): boolean => value === 0)) return vector;
-    const normal: AutoMovieVector3Tuple = unit(direction);
-    return AutoMovieEngineSolidVector.sub(
-      vector,
-      AutoMovieEngineSolidVector.scale(
-        normal,
-        2 * AutoMovieEngineSolidVector.dot(normal, vector),
-      ),
-    );
+    return reflectAxisDirection(vector, direction, squaredNorm);
   }
 }
-
-/*
- * Smallest normal binary64 magnitude; this is a representation boundary, not an
- * axis length or anatomical tolerance.
- */
-const MINIMUM_NORMAL: number = 2 ** -1022;

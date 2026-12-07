@@ -1,0 +1,48 @@
+import type { IAutoMovieSwivelArcs } from "@automovie/interface";
+import { NEAREST_SWIVEL_APART } from "./NEAREST_SWIVEL_APART";
+import type { IDistalTwistSwivelRange } from "../kinematics/distal-swivel/IDistalTwistSwivelRange";
+import { prepareNearestOutsideArcs } from "../swivel-arcs/prepareNearestOutsideArcs";
+
+export function prepareDistalEndSwivelNearest(
+  arcs: readonly IAutoMovieSwivelArcs.IArc[] | "all",
+  range: IDistalTwistSwivelRange | null,
+): (desired: number) => number | null {
+  const outside: (desired: number) => number | null =
+    prepareNearestOutsideArcs(arcs);
+  if (arcs === "all" || range === null) return outside;
+  // Hoisted function declarations do not see the narrowing above.
+  const refusals: readonly IAutoMovieSwivelArcs.IArc[] = arcs;
+  const twist: IDistalTwistSwivelRange = range;
+  const candidates: number[] = [];
+  for (const arc of arcs) candidates.push(arc.from, arc.to);
+  for (const at of range.breaks)
+    candidates.push(at - NEAREST_SWIVEL_APART, at + NEAREST_SWIVEL_APART);
+
+  // Strictly inside a refused arc; an arc's own end is the box's bound, kept
+  // inside the box by the caller's margin.
+  function refused(swivel: number): boolean {
+    const at: number = swivel - 360 * Math.floor(swivel / 360);
+    return refusals.some(
+      (arc: IAutoMovieSwivelArcs.IArc): boolean =>
+        arc.from < at && at < arc.to,
+    );
+  }
+  function admitted(swivel: number): boolean {
+    return !refused(swivel) && twist.admits(swivel);
+  }
+  return (desired: number): number | null => {
+    const plain: number | null = outside(desired);
+    if (plain === null) return plain;
+    if (admitted(desired)) return desired;
+    function apart(swivel: number): number {
+      const turn: number = swivel - desired;
+      return Math.abs(turn - 360 * Math.round(turn / 360));
+    }
+    let nearest: number | null = null;
+    for (const swivel of candidates) {
+      if (nearest !== null && apart(swivel) >= apart(nearest)) continue;
+      if (admitted(swivel)) nearest = swivel;
+    }
+    return nearest ?? plain;
+  };
+}

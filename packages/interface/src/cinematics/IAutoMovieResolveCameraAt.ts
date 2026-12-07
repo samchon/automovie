@@ -4,8 +4,9 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /** Staged world transform used when camera animation omits a component. */
 export namespace IAutoMovieResolveCameraAt {
   /**
-   * Borrowed base placement for resolveCameraAt, before camera-node tracks
-   * replace translation or rotation at a shot-local instant.
+   * Borrowed base placement for AutoMovieEngineCamera.prepareResolveCameraAt,
+   * before camera-node tracks replace translation or rotation at a shot-local
+   * instant.
    *
    * A move that lacks one of the two tracks takes that component from the base.
    * Sampling follows {@link sampleClip}: time is clamped to the clip, or wrapped

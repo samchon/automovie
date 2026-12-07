@@ -11,9 +11,9 @@ import type { IAutoMovieSubjectReviewObservation } from "./IAutoMovieSubjectRevi
  * (`productionId`, `target`, `revision`, `compileFingerprint`, `planIdentity`)
  * carry one type in both.
  *
- * `foldSubjectReviewCoverage` receives these typed records and counts
- * one only when its identities are non-blank and its target names the same
- * subject; the compiler owns the record's shape.
+ * `AutoMovieEngineSubjects.foldReviewCoverage` receives these typed records and
+ * counts one only when its identities are non-blank and its target names the
+ * same subject; the compiler owns the record's shape.
  */
 export type IAutoMovieCurrentSubjectReviewObservation =
   IAutoMovieSubjectReviewObservation & IAutoMovieSubjectReviewCurrentContext;

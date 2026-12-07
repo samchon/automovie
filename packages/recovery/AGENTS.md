@@ -4,10 +4,10 @@
 
 ## Code
 
-Depend at runtime only on `engine` and `interface`, and keep `node:` and `three` imports out of `src/`. Put public operations under `src/<topic>/` and solvers under its `internal/`. [Algorithms](../../.agents/skills/development/convention.md#algorithms)
+Depend at runtime only on `engine` and `interface`, with no `three` imports in `src/`. [Algorithms](../../.agents/skills/development/convention.md#algorithms)
 
 Pass indexed triangles in millimetres to `AutoMovieRecoveryObservation.prepareInput`. Read the artifact from `observeMesh`, and reconstruct in metres with `AutoMovieRecoveryReconstruction.reconstructModel`. Report unresolved domains in `partial` diagnostics.
 
 ## Verify
 
-Run the affected `test_recovery_` cases by topic, as in `pnpm test:esbuild --include test_recovery_curves`. [Testing](../../.agents/skills/development/testing.md)
+Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/recovery/src/<topic>`. [Testing](../../.agents/skills/development/testing/SKILL.md)

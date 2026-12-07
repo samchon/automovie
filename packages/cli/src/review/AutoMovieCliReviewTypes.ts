@@ -4,7 +4,7 @@ import type { IAutoMovieCliReviewObservation } from "./IAutoMovieCliReviewObserv
 export namespace AutoMovieCliReviewTypes {
   /** Inspector playback recording options. */
   export interface InspectorOptions {
-    /** The Inspector page to open. */
+    /** URL of the Inspector page to record. */
     url: string;
     /** Wall-clock playback seconds to record. */
     seconds: number;
@@ -24,7 +24,7 @@ export namespace AutoMovieCliReviewTypes {
     note: string | null;
     /** The reviewer identity stored in the observation. */
     reviewer: IAutoMovieCliReviewObservation["reviewer"];
-    /** The recorded review decision. */
+    /** The reviewer's decision on the requested scope. */
     decision: IAutoMovieCliReviewObservation["decision"];
     /** The playback or frame scope the reviewer actually inspected. */
     viewed: IAutoMovieCliReviewObservation["viewed"];
@@ -50,7 +50,7 @@ export namespace AutoMovieCliReviewTypes {
 
   /** Admitted Inspector playback recording. */
   export interface IInspectorOperation extends InspectorOptions {
-    /** Discriminates Inspector recording from file review. */
+    /** Discriminates an Inspector recording. */
     type: "inspector";
   }
 
@@ -60,7 +60,7 @@ export namespace AutoMovieCliReviewTypes {
     type: "create";
     /** The published production artifact to mark. */
     file: string;
-    /** A new mark has no earlier receipt. */
+    /** A new mark names no earlier receipt. */
     mark: null;
     /** The film second or half-open range to mark. */
     requested: IAutoMovieCliReviewObservation["requested"];
@@ -74,7 +74,7 @@ export namespace AutoMovieCliReviewTypes {
    * A null `note` reuses the earlier receipt's note.
    */
   export interface IRebindMark extends FileOptions {
-    /** Discriminates an explicit rebind. */
+    /** Discriminates a rebind. */
     type: "rebind";
     /** The published production artifact to mark. */
     file: string;
@@ -97,13 +97,13 @@ export namespace AutoMovieCliReviewTypes {
     mark: string;
     /** A replay selects the receipt's own time. */
     requested: null;
-    /** A replay stores no note. */
+    /** A replay keeps the receipt's note. */
     note: null;
-    /** A replay records no reviewer. */
+    /** A replay keeps the receipt's reviewer. */
     reviewer: null;
-    /** A replay records no decision. */
+    /** A replay keeps the receipt's decision. */
     decision: null;
-    /** A replay records no inspected scope. */
+    /** A replay keeps the receipt's viewed scope. */
     viewed: null;
   }
 
@@ -111,8 +111,10 @@ export namespace AutoMovieCliReviewTypes {
   export type FileOperation = ICreateMark | IRebindMark | IReplayMark;
 
   /**
-   * File review options without a mode, as direct callers passed them before
-   * operations were named.
+   * File review options without a mode, accepted as legacy input.
+   *
+   * Direct callers passed these before operations were named; name the
+   * operation with a {@link FileOperation} instead.
    *
    * `AutoMovieCliReview.reviewFile` replays a mark without a requested time,
    * rebinds a mark given a file and time, and creates a mark from a file, time
@@ -184,7 +186,7 @@ export namespace AutoMovieCliReviewTypes {
     /** Playwright's `chromium`, loaded from the production. */
     chromium: unknown;
 
-    /** The inspector page's address. */
+    /** URL of the Inspector page to record. */
     url: string;
 
     /** Wall-clock seconds observed after Play is pressed. */
@@ -207,7 +209,7 @@ export namespace AutoMovieCliReviewTypes {
 
   /** Inspector playback recording and page errors. */
   export interface PlaybackRecord {
-    /** The recording. */
+    /** Path of the recorded video file. */
     video: string;
 
     /** Each reading of the time readout, with wall seconds since Play. */

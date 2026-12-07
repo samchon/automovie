@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartConstruction } from "./internal/buildCartConstruction";
-import { buildCartWheelbarrow } from "./internal/buildCartWheelbarrow";
+
+import { createWheelbarrowArchetype } from "../internal/wheeled-carriages/createWheelbarrowArchetype";
 
 /** Canonical producer and authoring contract for Wheelbarrow. */
 export namespace AutoMovieArchetypeWheelbarrow {
@@ -13,25 +13,19 @@ export namespace AutoMovieArchetypeWheelbarrow {
    *
    * @param params The scene identity and the dimensions and catalogue choices
    *   this carrier admits.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeWheelbarrow.IParams = {},
+    params: AutoMovieArchetypeWheelbarrow.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeWheelbarrow.Affordance,
     AutoMovieArchetypeWheelbarrow.Dimension
   > {
-    return buildCartConstruction(
-      "wheelbarrow",
-      params,
-      seed,
-      buildCartWheelbarrow,
-    );
+    return createWheelbarrowArchetype(params, seed);
   }
 
   /**

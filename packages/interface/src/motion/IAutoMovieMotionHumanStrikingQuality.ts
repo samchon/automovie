@@ -13,7 +13,7 @@ import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
  * - A vector: that world offset, stopping on whatever it meets.
  *
  * The scatter is impulse variability, a normal draw with the standard deviation
- * `k D / T` of `HumanSkill.scatter` (Schmidt et al. 1979), shaped by skill: a
+ * `k D / T` (Schmidt et al. 1979), shaped by skill: a
  * novice scatters isotropically, an expert keeps the error out of the
  * directions that decide the hit, the lateral share falling to 0.3 of the
  * along-line share on the `path` axis (minimal intervention, Todorov and Jordan

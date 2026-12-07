@@ -1,8 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
-import { ObstacleDraw } from "./internal/ObstacleDraw";
+
+import { createCrosstieArchetype } from "../internal/mounted-fixtures/createCrosstieArchetype";
 
 /** Public operations for Auto Movie Archetype Crosstie. */
 export namespace AutoMovieArchetypeCrosstie {
@@ -15,36 +14,19 @@ export namespace AutoMovieArchetypeCrosstie {
    *
    * @param params The scene identifier, optional section and length choices,
    *   and free mass.
-   * @param seed The seed for the draws the author leaves open.
+   * @param seed Resolves unspecified values.
    * @returns The fixed model with its typed contacts.
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeCrosstie.IParams = {},
+    params: AutoMovieArchetypeCrosstie.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCrosstie.Affordance,
     AutoMovieArchetypeCrosstie.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ObstacleDraw.IObstacle<AutoMovieArchetypeCrosstie.Affordance> =
-      ObstacleDraw.begin("crosstie", "railway crosstie", "wood", params, seed);
-    const length: number = d.length!;
-    const height: number = d.height!;
-    const width: number = d.width!;
-    builder.box(
-      "crosstie",
-      AutoMovieEngineVector3.create(length, height, width),
-      AutoMovieEngineVector3.create(0, height / 2, width / 2),
-      {
-        color: "#5b4636",
-      },
-    );
-    ObstacleDraw.ledge(builder, height, length, width, width / 2);
-    return builder.build(d.mass!);
+    return createCrosstieArchetype(params, seed);
   }
   /**
    * The affordance ids:

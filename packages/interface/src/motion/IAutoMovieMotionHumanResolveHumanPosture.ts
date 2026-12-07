@@ -4,7 +4,7 @@ import type { IAutoMovieSwivelSeed } from "../pose/IAutoMovieSwivelSeed";
 import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
 import type { IAutoMovieSeededChainFit } from "./IAutoMovieSeededChainFit";
 
-/** Companion helpers of {@link resolveHumanPosture}. */
+/** Companion helpers of the human posture resolution. */
 export namespace IAutoMovieMotionHumanResolveHumanPosture {
   /** Each limb's nearby fit to continue (`IAutoMovieSwivelNear`). */
   export type INear = Readonly<

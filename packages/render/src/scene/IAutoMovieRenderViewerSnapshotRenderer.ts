@@ -15,6 +15,7 @@ export interface IAutoMovieRenderViewerSnapshotRenderer {
   domElement: IAutoMovieRenderViewerSnapshotRenderer.ISnapshotCanvas;
 }
 
+/** The canvas the snapshot adapter reads. */
 export namespace IAutoMovieRenderViewerSnapshotRenderer {
   /** The canvas members the snapshot adapter reads. */
   export interface ISnapshotCanvas {

@@ -1,0 +1,61 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
+import { gripHandgunActions } from "./gripHandgunActions";
+import type { HandgunActionsBuilder } from "./HandgunActionsBuilder";
+import type { HandgunActionsDrawn } from "./HandgunActionsDrawn";
+import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
+
+/**
+ * The contacts the firearm laws read: the `grip` from behind, the `trigger`'s
+ * face at its reach, the `sight` at the breech and the `frontSight` its
+ * radius ahead, both on the barrel's line, and the `muzzle`.
+ *
+ * @param builder The handgun under construction.
+ * @param d The handgun's dimensions.
+ * @param bore The barrel's line's height.
+ * @param sight Where the rear sight stands along the gun.
+ * @param muzzle Where the muzzle stands along the gun.
+ * @param mouth The muzzle's kind.
+ */
+export function contactsHandgunActions(
+  builder: HandgunActionsBuilder,
+  d: HandgunActionsDrawn,
+  bore: number,
+  sight: number,
+  muzzle: number,
+  mouth: "socket" | "surface",
+): void {
+  gripHandgunActions(builder, d, bore - HANDGUN_ACTIONS_ESTIMATES.bore);
+  const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(
+    0,
+    bore + HANDGUN_ACTIONS_ESTIMATES.sight,
+    sight,
+  );
+  builder.affordance({
+    id: "sight",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.upright(top),
+    extent: null,
+  });
+  builder.affordance({
+    id: "frontSight",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, top.y, sight + d.sightRadius!),
+    ),
+    extent: null,
+  });
+  builder.affordance({
+    id: "muzzle",
+    kind: mouth,
+    direction: "along",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, bore, muzzle),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
+    extent: null,
+  });
+}

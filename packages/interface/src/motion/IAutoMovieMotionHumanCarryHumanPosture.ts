@@ -2,8 +2,7 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
- * Contracts used by HumanCarried.carried.frame, carryHumanPosture,
- * HumanCarried.carried.
+ * The contracts of a carried posture.
  */
 export namespace IAutoMovieMotionHumanCarryHumanPosture {
   /** A rigid world frame. */

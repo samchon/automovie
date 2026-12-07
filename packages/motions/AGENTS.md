@@ -4,9 +4,9 @@
 
 ## Layers
 
-Templates live in domain folders, such as `sport/`, `handling/` and `everyday/`. The human primitive layer is `authoring/`, which holds the public commands, and folders such as `compose/`, `posture/`, `perform/`, `chain/`, `body/`, `law/` and `audit/`. `legged/` and `entity/` own the non-human commands. [Primitives](../../.agents/skills/motion/primitives/SKILL.md)
+Templates live in domain folders, such as `sport/`, `handling/` and `everyday/`. The human primitive layer is `authoring/`, which holds the public commands, and folders such as `grammar/`, `posture/`, `perform/`, `chain/`, `body/`, `law/` and `audit/`. `legged/` and `entity/` own the non-human commands. [Primitives](../../.agents/skills/motion/primitives/SKILL.md)
 
-Prefix public names with `AutoMovieMotion`.
+Prefix public names with `AutoMovieMotion`. Keep checkout-only capture and audit scripts in `src/executable/` (`pnpm node:capture`, `pnpm node:props`, `pnpm node:resolve`); `package.json` excludes `src/executable` and `lib/executable` from publication.
 
 ## Templates
 
@@ -20,10 +20,10 @@ When the primitives lack a capability a template needs, stop that template and r
 
 ## Primitives
 
-Divide every function that computes motion into stages, with only live inputs in the last. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Time](../../.agents/skills/motion/laws/time.md)
+Stage every motion command and helper so only live inputs remain at sample time. [Pose by time](../../.agents/skills/motion/laws/law-design.md#pose-by-time) · [Time](../../.agents/skills/motion/laws/time.md)
 
 Land a missing capability at its primitive owner, as a public SDK operation, before a template uses it. [Missing capabilities](../../.agents/skills/motion/primitives/ownership.md#missing-capabilities) · [Public SDK](../../.agents/skills/development/convention.md#public-sdk)
 
 ## Verify
 
-Unit-test shared mechanics and refusals at their primitive owner. Unit-test each template's plan through the public entries alone, and assert no solver property. Own every test in your scope, legacy tests included. [Template checks](../../.agents/skills/motion/templates.md#template-checks) · [Legacy tests](../../.agents/skills/motion/primitives/testing.md#legacy-tests) · [Testing](../../.agents/skills/development/testing.md)
+Unit-test shared mechanics and refusals at their primitive owner. Unit-test each template's plan through the public entries alone, and assert no solver property. Run affected unit suites with `pnpm test` from this package or `pnpm test:unit packages/motions/src/<path>`. [Template checks](../../.agents/skills/motion/templates.md#template-checks) · [Test ownership](../../.agents/skills/motion/primitives/testing.md#test-ownership) · [Testing](../../.agents/skills/development/testing/SKILL.md)

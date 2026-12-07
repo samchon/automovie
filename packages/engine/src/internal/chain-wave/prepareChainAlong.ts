@@ -1,0 +1,76 @@
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMotionPath";
+import type { IAutoMovieEngineMotionChainAlong } from "../../motion/IAutoMovieEngineMotionChainAlong";
+import type { IChainLinkOffsets as IPrepareChainAlongChainLinkOffsets } from "./prepare-chain-along/IChainLinkOffsets";
+import { carry as bakeMotionPathCarry } from "../motion-path/bake-motion-path/carry";
+import { prepareChainRoll } from "./prepareChainRoll";
+
+/**
+ * Read the endpoint samples and carry the leading frame onto each chord.
+ *
+ * Adapted from Godot 7c97c29 (MIT), scene/3d/spline_ik_3d.cpp and
+ * scene/3d/path_3d.cpp. Use the prepared path's baked station, frame and tilt
+ * conventions. The authored arc offsets prescribe both endpoints directly.
+ */
+export function prepareChainAlong(
+  path: AutoMovieEngineMotionPath.IPrepared,
+  head: IAutoMovieEngineMotionChainAlong.IProps["head"],
+  twist: IAutoMovieEngineMotionChainAlong.IProps["twist"],
+  offsets: readonly IPrepareChainAlongChainLinkOffsets[],
+  length: number,
+): IAutoMovieEngineMotionChainAlong.ILaid["at"] {
+  const { length: pathLength, closed, at } = path;
+  const roll: ((distance: number) => IAutoMovieQuaternion) | undefined =
+    twist === undefined ? undefined : prepareChainRoll(twist);
+  return (t: number): IAutoMovieRigidTransform[] => {
+    const distance: number = head(t);
+    if (!closed && (distance < length || distance > pathLength))
+      throw new RangeError(
+        `The head distance must be in [${length}, ${pathLength}] metres.`,
+      );
+    // Reduce the head first so a large lap count cannot swallow link offsets.
+    const leading: number = closed
+      ? AutoMovieEngineMath.positiveModulo(distance, pathLength)
+      : distance;
+    let trailing: AutoMovieEngineMotionPath.ISample | undefined;
+    return offsets.map(
+      ({ from, to, sharesPrevious }, index): IAutoMovieRigidTransform => {
+        const front: AutoMovieEngineMotionPath.ISample = sharesPrevious
+          ? trailing!
+          : at(leading - from);
+        trailing = at(leading - to);
+        const chord: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          front.point,
+          trailing.point,
+        );
+        if (chord.x === 0 && chord.y === 0 && chord.z === 0)
+          throw new RangeError(
+            `Link ${index} has coincident chord endpoints. Shorten its arc span or change the head course.`,
+          );
+        const rotation: IAutoMovieQuaternion = bakeMotionPathCarry(
+          front.rotation,
+          front.tangent,
+          chord,
+        );
+        return {
+          position: front.point,
+          rotation:
+            roll === undefined
+              ? rotation
+              : AutoMovieEngineQuaternion.multiply(
+                  rotation,
+                  roll(front.distance),
+                ),
+        };
+      },
+    );
+  };
+}

@@ -36,42 +36,45 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { bindPreviousActorSynthesis } from "../internal/actor-synthesis/bindPreviousActorSynthesis";
 import { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
 import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEnginePositionalTargetShape";
-import { positionalTargetFault } from "../perform/internal/positionalTargetFault";
+import { positionalTargetFault } from "../internal/actor-synthesis/positionalTargetFault";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngineProductionValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { admitShotEditorialMarkers } from "../validation/internal/admitShotEditorialMarkers";
-import { appendLightMotionsArtifact } from "../validation/internal/appendLightMotionsArtifact";
-import { appendPolygonBodyCuesArtifact } from "../validation/internal/appendPolygonBodyCuesArtifact";
-import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
+import { admitShotEditorialMarkers } from "../internal/validation-shared/admitShotEditorialMarkers";
+import { appendLightMotionsArtifact } from "../internal/shot-artifacts/appendLightMotionsArtifact";
+import { appendPolygonBodyCuesArtifact } from "../internal/shot-artifacts/appendPolygonBodyCuesArtifact";
+import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
 import { AutoMovieEngineCoupling } from "./AutoMovieEngineCoupling";
 import { AutoMovieEngineFlame } from "./AutoMovieEngineFlame";
 import { AutoMovieEngineGate } from "./AutoMovieEngineGate";
 import { AutoMovieEnginePerformance } from "./AutoMovieEnginePerformance";
-import { EVENT_KIND_ORDER } from "./internal/EVENT_KIND_ORDER";
-import type { ICameraCompilation } from "./internal/ICameraCompilation";
-import type { ILaunchOutcome } from "./internal/ILaunchOutcome";
-import { admitPerformShotSurfaces } from "./internal/admitPerformShotSurfaces";
-import { compilePerformShotCameras } from "./internal/compilePerformShotCameras";
-import { compilePerformShotLaunches } from "./internal/compilePerformShotLaunches";
-import { compilePerformShotPracticalLights } from "./internal/compilePerformShotPracticalLights";
-import { copyPolygonBodyCue } from "./internal/copyPolygonBodyCue";
-import { gatePerformShotActions } from "./internal/gatePerformShotActions";
-import { gatePerformShotBlocking } from "./internal/gatePerformShotBlocking";
-import { gatePerformShotCamera } from "./internal/gatePerformShotCamera";
-import { gatePerformShotCompiledMotions } from "./internal/gatePerformShotCompiledMotions";
-import { gatePerformShotFrameOverlaps } from "./internal/gatePerformShotFrameOverlaps";
-import { gatePerformShotRegionOverlaps } from "./internal/gatePerformShotRegionOverlaps";
-import { gatePerformShotScript } from "./internal/gatePerformShotScript";
-import { memoizePerformShotSynthesis } from "./internal/memoizePerformShotSynthesis";
-import { performShotFootfalls } from "./internal/performShotFootfalls";
-import { plantPerformShotStanceFeet } from "./internal/plantPerformShotStanceFeet";
-import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
-import { scenePlacements } from "./internal/scenePlacements";
-import { validateTargetIds } from "./internal/validateTargetIds";
+import { EVENT_KIND_ORDER } from "../internal/shot-compilation/EVENT_KIND_ORDER";
+import type { ICameraCompilation } from "../internal/camera-moves/ICameraCompilation";
+import type { ILaunchOutcome } from "../internal/shot-compilation/ILaunchOutcome";
+import { admitPerformShotSurfaces } from "../internal/shot-practicals/admitPerformShotSurfaces";
+import { compilePerformShotCameras } from "../internal/camera-moves/compilePerformShotCameras";
+import { compilePerformShotLaunches } from "../internal/shot-compilation/compilePerformShotLaunches";
+import { compilePerformShotPracticalLights } from "../internal/shot-practicals/compilePerformShotPracticalLights";
+import { copyPolygonBodyCue } from "../internal/shot-compilation/copyPolygonBodyCue";
+import { gatePerformShotActions } from "../internal/shot-compilation/gatePerformShotActions";
+import { gatePerformShotBlocking } from "../internal/shot-compilation/gatePerformShotBlocking";
+import { gatePerformShotCamera } from "../internal/shot-compilation/gatePerformShotCamera";
+import { gatePerformShotCompiledMotions } from "../internal/shot-compilation/gatePerformShotCompiledMotions";
+import { gatePerformShotFrameOverlaps } from "../internal/shot-compilation/gatePerformShotFrameOverlaps";
+import { gatePerformShotRegionOverlaps } from "../internal/shot-compilation/gatePerformShotRegionOverlaps";
+import { gatePerformShotScript } from "../internal/shot-compilation/gatePerformShotScript";
+import type { IShotSynthesisTable } from "../internal/shot-compilation/IShotSynthesisTable";
+import { performShotFootfalls } from "../internal/shot-compilation/performShotFootfalls";
+import { plantPerformShotStanceFeet } from "../internal/shot-compilation/plantPerformShotStanceFeet";
+import { prepareShotSynthesis } from "../internal/shot-compilation/prepareShotSynthesis";
+import { readShotSynthesis } from "../internal/shot-compilation/readShotSynthesis";
+import { readTargetPoint } from "../internal/film-shared/readTargetPoint";
+import { scenePlacements } from "../internal/shot-compilation/scenePlacements";
+import { validateTargetIds } from "../internal/shot-compilation/validateTargetIds";
 
 /** Define and perform a shot and resolve its targets. */
 export namespace AutoMovieEngineShot {
@@ -111,26 +114,28 @@ export namespace AutoMovieEngineShot {
    *    {@link admitPerformShotFlames}, a planned beat, a positive duration,
    *    authored editorial markers, every action by
    *    {@link gatePerformShotActions}, the live camera's moves by
-   *    {@link gatePerformShotFrameOverlaps}, same-actor content overlaps by
-   *    {@link gatePerformShotRegionOverlaps}, the blocking by
+   *    {@link gatePerformShotFrameOverlaps}, the blocking by
    *    {@link gatePerformShotBlocking}, the cameras by
    *    {@link gatePerformShotCamera}, and then practical surface and surface
    *    graphic tracks against the staged nodes, the registered models and the
    *    live camera that gate chose by {@link admitPerformShotSurfaces}, so a
    *    feed of the shot's own camera is an authoring finding.
-   * 2. Launches: each flight is solved and its recoil scheduled by
-   *    {@link compilePerformShotLaunches}.
-   * 3. Performance: the stage list compiles, stance feet are planted by
+   * 2. Synthesis: only an admitted input reaches the synthesizer, which runs
+   *    once per performed action and actor; same-actor content overlaps are
+   *    then refused by {@link gatePerformShotRegionOverlaps}.
+   * 3. Launches: each flight is solved and its recoil scheduled and
+   *    synthesized by {@link compilePerformShotLaunches}.
+   * 4. Performance: the stage list compiles, stance feet are planted by
    *    {@link plantPerformShotStanceFeet}, every channel a region mask would
    *    drop is reported at the author's `region` (or `onHit`) field, and every
    *    clip must pass `validateMotion` against its rig, both by
    *    {@link gatePerformShotCompiledMotions}.
-   * 4. Coupling: per-beat `attachTo` handoffs and staged mounts are baked by
+   * 5. Coupling: per-beat `attachTo` handoffs and staged mounts are baked by
    *    {@link coupleObjects}.
-   * 5. Authored object clips are gated by {@link gateAuthoredObjectMotions}.
-   * 6. Practical lights bind staged emitters to the final object clips and share
+   * 6. Authored object clips are gated by {@link gateAuthoredObjectMotions}.
+   * 7. Practical lights bind staged emitters to the final object clips and share
    *    light channel admission with authored clips.
-   * 7. Cameras: the live camera's move and each coverage take compile through the
+   * 8. Cameras: the live camera's move and each coverage take compile through the
    *    framing grammar, subjects measured by
    *    {@link createPerformShotSubjectFramer}, and any physical clearance
    *    envelope is checked by {@link compileCameraClearanceReports}.
@@ -166,10 +171,6 @@ export namespace AutoMovieEngineShot {
           formation: IAutoMovieCompiledFormation,
         ): [string, IAutoMovieCompiledFormation] => [formation.id, formation],
       ),
-    );
-    const synthesize: IAutoMovieActionSynthesizer = memoizePerformShotSynthesis(
-      props.synthesize,
-      props.previous,
     );
     const rotations: Map<string, IAutoMovieQuaternion> = new Map(
       staged.scene.nodes.map(
@@ -281,7 +282,6 @@ export namespace AutoMovieEngineShot {
       actions,
     );
     gatePerformShotFrameOverlaps(context, plan.frames);
-    gatePerformShotRegionOverlaps(context, actions, synthesize);
     if (props.blocking !== undefined)
       gatePerformShotBlocking(
         context,
@@ -311,10 +311,29 @@ export namespace AutoMovieEngineShot {
     );
     if (out.items.length > 0) return failure();
 
-    // 2. Launches.
+    // 2. Synthesis: every performed action once, after the input is admitted,
+    // then the content each actor's overlapping actions author.
+    const bound: IAutoMovieActionSynthesizer = bindPreviousActorSynthesis(
+      props.synthesize,
+      props.previous,
+    );
+    const synthesize: IAutoMovieActionSynthesizer = (
+      action: IAutoMovieActionCall,
+      actor: string,
+    ): IAutoMovieMotion | null => bound(action, actor, props.previous);
+    const synthesis: IShotSynthesisTable = prepareShotSynthesis(
+      actions,
+      synthesize,
+    );
+    const motionOf: IAutoMovieActionSynthesizer = readShotSynthesis(synthesis);
+    gatePerformShotRegionOverlaps(context, actions, motionOf);
+    if (out.items.length > 0) return failure();
+
+    // 3. Launches.
     const launched: ILaunchOutcome = compilePerformShotLaunches(
       context,
       plan,
+      synthesis,
       synthesize,
       rotations,
     );
@@ -322,10 +341,10 @@ export namespace AutoMovieEngineShot {
     const objectMotions: IAutoMovieClip[] = launched.clips;
     const events: IAutoMovieInteractionEvent[] = launched.events;
 
-    // 3. Performance.
+    // 4. Performance.
     const compiled: IAutoMovieCompiledPerformance = AutoMovieEnginePerformance.compilePerformance(
       plan.stageActions,
-      synthesize,
+      motionOf,
     );
     const motions: Record<string, IAutoMovieMotion> = compiled.performances;
     const plants: IAutoMoviePerformedShotSuccess["plants"] =
@@ -348,7 +367,7 @@ export namespace AutoMovieEngineShot {
     );
     if (out.items.length > 0) return failure();
 
-    // 4. Admitted parent rigs can prepare only their demanded attachment ancestry.
+    // 5. Admitted parent rigs can prepare only their demanded attachment ancestry.
     const coupled: IAutoMovieCoupleObjects.IResult =
       AutoMovieEngineCoupling.coupleObjects({
         attachments: plan.attachments,
@@ -366,7 +385,7 @@ export namespace AutoMovieEngineShot {
     out.items.push(...coupled.violations);
     if (out.items.length > 0) return failure();
 
-    // 5. Authored object clips, once the performed and baked nodes are settled.
+    // 6. Authored object clips, once the performed and baked nodes are settled.
     const authored: readonly IAutoMovieClip[] = props.objectMotions ?? [];
     out.items.push(
       ...AutoMovieEngineGate.gateAuthoredObjectMotions({
@@ -382,7 +401,7 @@ export namespace AutoMovieEngineShot {
     if (out.items.length > 0) return failure();
     objectMotions.push(...authored);
 
-    // 6. Bind practical lights to the completed object clips.
+    // 7. Bind practical lights to the completed object clips.
     const resolvedLightMotions: IAutoMovieClip[] | undefined =
       compilePerformShotPracticalLights(
         props,
@@ -392,7 +411,7 @@ export namespace AutoMovieEngineShot {
       );
     if (out.items.length > 0) return failure();
 
-    // 7. Cameras.
+    // 8. Cameras.
     const liveCamera: string = cameras.liveCamera!;
     const camera: Pick<
       IAutoMovieShot,
@@ -577,24 +596,5 @@ export namespace AutoMovieEngineShot {
     }
     return (target: IAutoMovieActionTarget): IAutoMovieVector3 | null =>
       readTargetPoint(target, pointOf);
-  }
-
-  function readTargetPoint(
-    target: IAutoMovieActionTarget,
-    pointOf: (node: string) => IAutoMovieVector3 | undefined,
-    formations?: ReadonlyMap<string, IAutoMovieVector3>,
-  ): IAutoMovieVector3 | null {
-    if (target.kind === "node") return pointOf(target.node) ?? null;
-    if (target.kind === "point") return target.point;
-    if (target.kind !== "group") return null;
-    const nodes: readonly string[] = target.nodes;
-    const units: readonly string[] = target.formations ?? [];
-    return resolvedPerformShotPoint.readPerformShotCentroid(
-      nodes.length + units.length,
-      (index) =>
-        index < nodes.length
-          ? pointOf(nodes[index]!)
-          : formations?.get(units[index - nodes.length]!),
-    );
   }
 }

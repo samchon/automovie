@@ -47,7 +47,7 @@ export namespace IAutoMovieReviewVisualRead {
     /** Motions the shot's performances reference. */
     motions: readonly IAutoMovieMotion[];
 
-    /** Samples per second. Defaults to 12. */
+    /** Samples per second. Defaults to 24. */
     sampleRate?: number;
 
     /** Render aspect (width / height). Defaults to 16 / 9. */

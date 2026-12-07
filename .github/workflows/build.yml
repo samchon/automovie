@@ -27,6 +27,8 @@ jobs:
         with:
           path: node_modules/.cache/ttsc
           key: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
+      # The package builds exclude the test program; the test-build workflow
+      # checks it.
       - run: pnpm run build
       # ttsc builds its plugins before it checks a type, so a build that
       # fails still saves them; the next push then skips the minutes a

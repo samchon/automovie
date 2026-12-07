@@ -10,7 +10,8 @@ import type { IAutoMovieRestFrame } from "./IAutoMovieRestFrame";
  * swivel (the chain root of `hingedArmSwivel.pose`), a test of whether every
  * swivel from `low` to `high` degrees reads past the joint's box in both of the
  * charts `decomposeJointRotationOnBasis` chooses between, so that
- * `jointRomOvershoot` scores each of them above zero.
+ * `AutoMovieEngineKinematics.prepareJointRomOvershoot` scores each of them
+ * above zero.
  */
 export namespace IAutoMovieBoxExcludedSwivels {
   /**
@@ -19,7 +20,8 @@ export namespace IAutoMovieBoxExcludedSwivels {
    * swivel (the chain root of `hingedArmSwivel.pose`), a test of whether every
    * swivel from `low` to `high` degrees reads past the joint's box in both of
    * the charts `decomposeJointRotationOnBasis` chooses between, so that
-   * `jointRomOvershoot` scores each of them above zero.
+   * `AutoMovieEngineKinematics.prepareJointRomOvershoot` scores each of them
+   * above zero.
    *
    * A rotation turned about a fixed axis by `ψ` has a matrix whose every entry
    * is `a + b cos ψ + c sin ψ` (Rodrigues' formula between two fixed
@@ -72,7 +74,8 @@ export namespace IAutoMovieBoxExcludedSwivels {
 
     /**
      * The frame a swing-twist gate is read in, as the overshoot reads it
-     * (`scanJointRom`); omitted, a gated joint refuses nothing.
+     * (`AutoMovieEngineKinematics.prepareScanJointRom`); omitted, a gated joint
+     * refuses nothing.
      */
     joint?: IAutoMovieJointRotationFrame | undefined;
 

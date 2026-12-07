@@ -1,7 +1,13 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanLegBones,
-} from "@automovie/interface";
+import type { IAutoMovieHumanLegBones } from "@automovie/interface";
+
+import { HUMAN_LEG_BONES_HARA_DROP } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_HARA_DROP";
+import { HUMAN_LEG_BONES_HARA_DROP_SLOPE } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_HARA_DROP_SLOPE";
+import { HUMAN_LEG_BONES_HARA_LATERAL } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_HARA_LATERAL";
+import { HUMAN_LEG_BONES_HARA_LATERAL_SLOPE } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_HARA_LATERAL_SLOPE";
+import { HUMAN_LEG_BONES_HIP } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_HIP";
+import { HUMAN_LEG_BONES_KNEE } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_KNEE";
+import { HUMAN_LEG_BONES_STANCE } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_STANCE";
+import { humanLegBonesOf } from "../internal/leg/leg-bones/humanLegBonesOf";
 
 /**
  * The leg's three joint centres, placed from the person's inputs at their
@@ -37,22 +43,22 @@ import type {
  */
 export namespace AutoMovieHumanLegBones {
   /** Hip joint centre height, share of stature: ANSUR II trochanterion height plus de Leva's 2.8 / 3.2 mm, sexes averaged. */
-  export const HIP: number = 0.518;
+  export const HIP = HUMAN_LEG_BONES_HIP;
 
   /** Knee joint centre height, share of stature: ANSUR II tibiale height plus de Leva's 29.4 / 33.5 mm, sexes averaged. */
-  export const KNEE: number = 0.2865;
+  export const KNEE = HUMAN_LEG_BONES_KNEE;
 
   /** Hara 2016, lateral: constant of `Y = 8 + 0.086 LL`, world mm. */
-  export const HARA_LATERAL: number = 8;
+  export const HARA_LATERAL = HUMAN_LEG_BONES_HARA_LATERAL;
 
   /** Hara 2016, lateral: slope of `Y` in `LL`. */
-  export const HARA_LATERAL_SLOPE: number = 0.086;
+  export const HARA_LATERAL_SLOPE = HUMAN_LEG_BONES_HARA_LATERAL_SLOPE;
 
   /** Hara 2016, vertical: constant of `Z = -9 - 0.078 LL`, world mm (the hip centre's drop below the spines). */
-  export const HARA_DROP: number = 9;
+  export const HARA_DROP = HUMAN_LEG_BONES_HARA_DROP;
 
   /** Hara 2016, vertical: slope of the drop in `LL`. */
-  export const HARA_DROP_SLOPE: number = 0.078;
+  export const HARA_DROP_SLOPE = HUMAN_LEG_BONES_HARA_DROP_SLOPE;
 
   /**
    * Half the distance between the ankle centres, world mm: the median of the
@@ -61,7 +67,7 @@ export namespace AutoMovieHumanLegBones {
    * of the median of the others). A bind-posture convention, not a body
    * proportion: it does not follow stature or hip breadth in the four.
    */
-  export const STANCE: number = 136.6;
+  export const STANCE = HUMAN_LEG_BONES_STANCE;
 
   /**
    * The left leg's joint centres.
@@ -73,54 +79,6 @@ export namespace AutoMovieHumanLegBones {
   export function of(
     input: IAutoMovieHumanLegBones.IInput,
   ): IAutoMovieHumanLegBones.IBones {
-    if (
-      input.stature <= 0 ||
-      input.scale <= 0 ||
-      input.ankleHeight <= 0 ||
-      input.medial <= 0
-    )
-      throw new Error(
-        "A leg needs a positive stature, scale, ankle height and malleolus ratio",
-      );
-
-    // Heights from stature, the ankle at its own input.
-    const hipY: number = HIP * input.stature;
-    const kneeY: number = KNEE * input.stature;
-    const ankleY: number = input.ankleHeight;
-    if (hipY <= kneeY || kneeY <= ankleY)
-      throw new Error("The hip, knee and ankle must stand one above the other");
-
-    // Hara's length from the spines to the medial malleolus: the spines stand
-    // `drop` over the hip centre and `drop` itself grows with the length.
-    const medialY: number = input.medial * ankleY;
-    const length: number =
-      (hipY + HARA_DROP * input.scale - medialY) / (1 - HARA_DROP_SLOPE);
-    const hipZ: number =
-      HARA_LATERAL * input.scale + HARA_LATERAL_SLOPE * length;
-    const ankleZ: number = STANCE * input.scale;
-
-    // The knee on the straight line from the hip to the ankle at its height,
-    // in both planes: the extended knee of the Neutral-0 position.
-    const share: number = (hipY - kneeY) / (hipY - ankleY);
-    const kneeZ: number = hipZ + share * (ankleZ - hipZ);
-    const kneeX: number =
-      input.hipForward + share * (input.ankleForward - input.hipForward);
-    const hip: AutoMovieVector3Tuple = [input.hipForward, hipY, hipZ];
-    const knee: AutoMovieVector3Tuple = [kneeX, kneeY, kneeZ];
-    const ankle: AutoMovieVector3Tuple = [input.ankleForward, ankleY, ankleZ];
-    return {
-      hip,
-      knee,
-      ankle,
-      femur: distance(hip, knee),
-      tibia: distance(knee, ankle),
-    };
+    return humanLegBonesOf(input);
   }
-}
-
-/*
- * Euclidean distance.
- */
-function distance(a: readonly number[], b: readonly number[]): number {
-  return Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
 }

@@ -3,11 +3,11 @@ import type { IAutoMovieResolveCenterOfMass } from "../pose/IAutoMovieResolveCen
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
-/** Contracts used by GymnasticsMat.lie. */
+/** The contracts of a landing on a gymnastics mat. */
 export namespace IAutoMovieMotionHumanGymnasticsMat {
   /**
-   * The posture after a touchdown on the back. Input props of
-   * GymnasticsMat.lie. The body, its mass model, the touchdown posture written
+   * The posture after a touchdown on the back.
+   * The body, its mass model, the touchdown posture written
    * by joints with no roll, the centre's velocity at the touchdown, m/s, and
    * the surface's height, world metres.
    */

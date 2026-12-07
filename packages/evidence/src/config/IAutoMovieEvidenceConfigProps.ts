@@ -1,6 +1,7 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
 
 import type { IAutoMovieEvidenceDevelopmentProps } from "../development/IAutoMovieEvidenceDevelopmentProps";
+import type { AutoMovieEvidenceProductionStage } from "../narrative/AutoMovieEvidenceProductionStage";
 import type { IAutoMovieEvidenceNarrativeProps } from "../narrative/IAutoMovieEvidenceNarrativeProps";
 import type { IAutoMovieEvidenceNoNarrativeProps } from "../narrative/IAutoMovieEvidenceNoNarrativeProps";
 
@@ -35,6 +36,7 @@ export interface IAutoMovieEvidenceConfigProps {
   /**
    * Overrides research selection. A short defaults to selecting its studies
    * once a file exists beyond the index. Other routes default to disabled.
+   * Setting `"disabled"` or `"complete"` keeps research checks inactive.
    */
-  research?: "disabled" | "evidence";
+  research?: AutoMovieEvidenceProductionStage;
 }

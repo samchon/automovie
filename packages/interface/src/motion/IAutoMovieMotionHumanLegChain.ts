@@ -6,7 +6,7 @@ import type { IAutoMovieSwivelSeed } from "../pose/IAutoMovieSwivelSeed";
  * A leg posed as the posture's own fit poses it, read through the engine's
  * hinged chain (`hingedArmSwivel`): the knee bends about its hinge alone, and
  * the leg is one bend branch and one swivel about its hip-to-ankle line. `fit`
- * runs the posture's leg fit itself (`applyHumanLimbFit`, remembered by its
+ * runs the posture's leg fit itself (the limb fit, remembered by its
  * exact inputs) on a pelvis and reads its branch and swivel, and `seeded` does
  * so continuing a nearby fit's seed; `pose` places the leg from a held branch
  * and swivel for any ankle, so a planner that holds them between fits poses the
@@ -44,9 +44,9 @@ export namespace IAutoMovieMotionHumanLegChain {
   /**
    * The posture's own leg fit, as `fit`, with the seed that continues it and,
    * given `near`, continuing a nearby fit of the same leg
-   * (`applyHumanLimbFit`'s `near`): every pass refines that seed instead of
+   * (the limb fit's `near`): every pass refines that seed instead of
    * sweeping the swivel, so a fit of inputs a small step from a fitted leg's
-   * costs a refinement, not a sweep. Result returned by HumanLegChain.seeded.
+   * costs a refinement, not a sweep.
    * The fit's branch and swivel, and its seed (null when the fit's answer is
    * not a hinged candidate).
    */

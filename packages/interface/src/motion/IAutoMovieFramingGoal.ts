@@ -1,11 +1,12 @@
 /**
  * What a camera must show, by subjects rather than coordinates: the named
  * subjects fill a share of the frame height, seen from a bearing and an
- * elevation about their common centre. `resolveFraming` turns it into
- * a camera pose from the subjects' actual bounds. The resolver checks nonempty
- * subjects and the fill, elevation and field-of-view intervals, and rejects
- * unknown ids. The caller supplies finite bearing and finite nonnegative
- * subject bounds; those quantities are not admitted here.
+ * elevation about their common centre.
+ * `AutoMovieEngineCompositionPose.prepareResolveFraming` turns it into a camera
+ * pose from the subjects' actual bounds. The resolver checks nonempty subjects
+ * and the fill, elevation and field-of-view intervals, and rejects unknown ids.
+ * The caller supplies finite bearing and finite nonnegative subject bounds;
+ * those quantities are not admitted here.
  */
 export interface IAutoMovieFramingGoal {
   /** Stable ids of the subjects to show; at least one. */

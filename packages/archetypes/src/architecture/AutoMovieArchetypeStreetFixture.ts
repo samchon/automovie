@@ -1,14 +1,15 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
 import { AutoMovieArchetypeBollard } from "./AutoMovieArchetypeBollard";
 import { AutoMovieArchetypeFireHydrant } from "./AutoMovieArchetypeFireHydrant";
 import { AutoMovieArchetypeLampPost } from "./AutoMovieArchetypeLampPost";
 import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
-import { STREET_FIXTURE_BANDS } from "./constants/STREET_FIXTURE_BANDS";
-import { STREET_FIXTURE_MODELS } from "./constants/STREET_FIXTURE_MODELS";
-import { FixtureDraw } from "./internal/FixtureDraw";
+import { STREET_FIXTURE_BANDS } from "../internal/street-fixtures/STREET_FIXTURE_BANDS";
+import { STREET_FIXTURE_MODELS } from "../internal/street-fixtures/STREET_FIXTURE_MODELS";
+import { fixtureDrawStreetFixture } from "../internal/mounted-fixtures/fixtureDrawStreetFixture";
+
+import { createStreetFixtureArchetype } from "../internal/seeded-parameters/createStreetFixtureArchetype";
 
 /**
  * Creates a deterministic street fixture fixture and exposes its construction
@@ -33,63 +34,7 @@ export namespace AutoMovieArchetypeStreetFixture {
     AutoMovieArchetypeStreetFixture.Affordance,
     AutoMovieArchetypeStreetFixture.Dimension
   > {
-    const kind: AutoMovieArchetypeStreetFixture.Kind = params.kind;
-    // Saved recipes may state any model. The canonical draw checks it against this kind's table.
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeStreetFixture.Kind,
-        (
-          params: AutoMovieArchetypeStreetFixture.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeStreetFixture.Affordance,
-          AutoMovieArchetypeStreetFixture.Dimension
-        >
-      >
-    > = {
-      trafficCone: (p, s) =>
-        AutoMovieArchetypeTrafficCone.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("streetFixture", "model", p.model, [
-              "cone 18 in",
-              "cone 28 in",
-            ] as const),
-          },
-          s,
-        ),
-      bollard: (p, s) =>
-        AutoMovieArchetypeBollard.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("streetFixture", "model", p.model, [
-              "R-1007-04",
-              "R-1007-06",
-              "R-1007-08",
-              "R-1007-10",
-            ] as const),
-          },
-          s,
-        ),
-      hydrant: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypeFireHydrant.create(rest, s),
-      lampPost: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypeLampPost.create(rest, s),
-      signPost: (p, s) =>
-        AutoMovieArchetypeSignPost.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("streetFixture", "model", p.model, [
-              "STOP 30 in",
-              "STOP 36 in",
-            ] as const),
-          },
-          s,
-        ),
-    };
-    return variants[kind](params, seed);
+    return createStreetFixtureArchetype(params, seed);
   }
 
   /**
@@ -161,8 +106,8 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "headHeight"
     | "mass";
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof FixtureDraw.streetFixture =
-    FixtureDraw.streetFixture;
+  export const UNITS: typeof fixtureDrawStreetFixture =
+    fixtureDrawStreetFixture;
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
    * without read models.

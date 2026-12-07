@@ -1,8 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ExerciseMatRecipe } from "./internal/ExerciseMatRecipe";
-import { createExerciseMat } from "./internal/createExerciseMat";
+import { EXERCISE_MAT_BANDS } from "../internal/training-apparatus/EXERCISE_MAT_BANDS";
+import { EXERCISE_MAT_KINDS } from "../internal/training-apparatus/EXERCISE_MAT_KINDS";
+import { EXERCISE_MAT_SIZES } from "../internal/training-apparatus/EXERCISE_MAT_SIZES";
+import { EXERCISE_MAT_UNITS } from "../internal/training-apparatus/EXERCISE_MAT_UNITS";
+import { createExerciseMat } from "../internal/training-apparatus/createExerciseMat";
 
 /** Public operations for Auto Movie Archetype Exercise Mat. */
 export namespace AutoMovieArchetypeExerciseMat {
@@ -92,12 +95,12 @@ export namespace AutoMovieArchetypeExerciseMat {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ExerciseMatRecipe.KINDS;
+  export const KINDS: readonly Kind[] = EXERCISE_MAT_KINDS;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ExerciseMatRecipe.UNITS;
+  > = EXERCISE_MAT_UNITS;
 
   /**
    * The figures each size fixes, by kind, the default first: the Manduka PRO 6
@@ -108,10 +111,10 @@ export namespace AutoMovieArchetypeExerciseMat {
     [K in Kind]?: Readonly<
       Record<IKindSizes[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = ExerciseMatRecipe.SIZES;
+  }> = EXERCISE_MAT_SIZES;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = ExerciseMatRecipe.BANDS;
+  > = EXERCISE_MAT_BANDS;
 }

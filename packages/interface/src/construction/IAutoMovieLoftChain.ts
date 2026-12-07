@@ -99,7 +99,10 @@ export interface IAutoMovieLoftChain {
    * grid. Both are runtime source data and live as long as the chain.
    */
   solid?: {
+    /** The rectangular chart of the realized blend. */
     surface: IAutoMovieSolidSurface;
+
+    /** The realized sampling grid along the chain. */
     stations: number[];
   };
 

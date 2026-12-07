@@ -1,0 +1,360 @@
+import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
+
+import type { admitHumanQuadraticProgram } from "./admitHumanQuadraticProgram";
+import { prepareHumanQuadraticFactorOrder } from "./prepareHumanQuadraticFactorOrder";
+import { prepareHumanQuadraticTranspose } from "./prepareHumanQuadraticTranspose";
+import type { IHumanQuadraticBandScaled } from "./IHumanQuadraticBandScaled";
+import type { IHumanQuadraticPreparationPrepared } from "./IHumanQuadraticPreparationPrepared";
+import type { IHumanQuadraticPreparationScaling } from "./IHumanQuadraticPreparationScaling";
+import { isSameHumanQuadraticEquilibration } from "./isSameHumanQuadraticEquilibration";
+
+/**
+ * Compress exact zeros and equilibrate the program by modified Ruiz passes.
+ *
+ * It runs the ten passes, or, given an earlier program's variable and cost
+ * scales (`fixed`), applies them and one Ruiz row step in one pass. `dr` is
+ * row-sized scratch, left holding the last row step. `previous` shares the
+ * raw data and topology the admission proved equal. Refuses noninvertible
+ * scaling.
+ */
+export function equilibrateHumanQuadraticProgram(
+  problem: IAutoMovieMotionHumanQuadraticProgram.IProblem,
+  admitted: ReturnType<typeof admitHumanQuadraticProgram>,
+  dr: Float64Array,
+  previous?: IHumanQuadraticPreparationPrepared,
+  fixed?: IHumanQuadraticPreparationScaling,
+): IHumanQuadraticPreparationPrepared {
+  const { n, band, rows }: IAutoMovieMotionHumanQuadraticProgram.IProblem =
+    problem;
+  const m: number = rows.length;
+  const start: Int32Array = admitted.topology
+    ? previous!.core.start
+    : new Int32Array(m + 1);
+  const cols: Int32Array = admitted.topology
+    ? previous!.core.cols
+    : new Int32Array(admitted.entries);
+  const ordered: Uint8Array = admitted.topology
+    ? previous!.core.ordered
+    : new Uint8Array(m).fill(1);
+  const singleton: Int32Array = admitted.topology
+    ? previous!.core.singleton
+    : new Int32Array(m).fill(-1);
+  const original: Float64Array = admitted.rows
+    ? previous!.vals
+    : new Float64Array(admitted.entries);
+  if (!admitted.rows) {
+    let at: number = 0;
+    rows.forEach(
+      (row: IAutoMovieMotionHumanQuadraticProgram.IRow, r: number): void => {
+        if (!admitted.topology) start[r] = at;
+        let previousColumn: number = -1;
+        for (let a: number = 0; a < row.index.length; ++a) {
+          if (row.coef[a] === 0) continue;
+          const index: number = row.index[a]!;
+          if (!admitted.topology) {
+            if (index < previousColumn) ordered[r] = 0;
+            previousColumn = index;
+            cols[at] = index;
+          }
+          original[at++] = row.coef[a]!;
+        }
+        if (!admitted.topology && at === start[r]! + 1)
+          singleton[r] = start[r]!;
+      },
+    );
+    if (!admitted.topology) start[m] = at;
+  }
+  const factorOrder: IHumanQuadraticBandScaled["factorOrder"] = admitted.topology
+    ? previous!.core.factorOrder
+    : prepareHumanQuadraticFactorOrder(start, cols, ordered);
+  const transpose: IHumanQuadraticBandScaled["transpose"] = admitted.topology
+    ? previous!.core.transpose
+    : prepareHumanQuadraticTranspose(n, start, cols);
+  const originalP: Float64Array[] = admitted.curvature
+    ? previous!.p
+    : problem.p.map(
+        (row: Float64Array): Float64Array => Float64Array.from(row),
+      );
+  const originalQ: Float64Array = admitted.linear
+    ? previous!.q
+    : Float64Array.from(problem.q);
+  let p: Float64Array[] = originalP.map(
+    (row: Float64Array, i: number): Float64Array =>
+      row.slice(0, Math.min(band + 1, n - i)),
+  );
+  let diagonal: boolean = admitted.curvature ? previous!.core.diagonal : true;
+  let pPattern: IHumanQuadraticBandScaled["pPattern"] = admitted.curvature
+    ? previous!.core.pPattern
+    : undefined;
+
+  // Finite positive Ruiz multipliers preserve every original signed zero;
+  // retain all originally nonzero positions even when scaling underflows.
+  if (!admitted.curvature) {
+    let sparse: boolean = false;
+    let positions: number = n;
+    for (const row of p) {
+      for (let j: number = 1; j < row.length; ++j)
+        if (row[j] === 0) sparse = true;
+        else {
+          diagonal = false;
+          ++positions;
+        }
+    }
+    if (!diagonal && sparse) {
+      const pStart: Float64Array = new Float64Array(n + 1);
+      const pOffsets: Float64Array = new Float64Array(positions);
+      let cursor: number = 0;
+      for (let i: number = 0; i < n; ++i) {
+        const row: Float64Array = p[i]!;
+        pStart[i] = cursor;
+        pOffsets[cursor++] = 0;
+        for (let j: number = 1; j < row.length; ++j)
+          if (row[j] !== 0) pOffsets[cursor++] = j;
+      }
+      pStart[n] = cursor;
+      pPattern = { start: pStart, offsets: pOffsets };
+    }
+  }
+  const q: Float64Array = Float64Array.from(originalQ);
+  let vals: Float64Array = Float64Array.from(original);
+  const d: Float64Array = new Float64Array(n).fill(1);
+  const e: Float64Array = new Float64Array(m).fill(1);
+  let c: number = 1;
+
+  // These buffers never enter a numeric core. The first fill/set of every
+  // pass overwrites them completely.
+  const dx: Float64Array = new Float64Array(n);
+  const curvature: Float64Array = new Float64Array(n);
+
+  // Scales an earlier program of the same variables found: P, q and A in
+  // one pass on them, and each row by one Ruiz row step on the scaled
+  // columns, the step every pass of the loop below takes.
+  if (fixed !== undefined) {
+    c = fixed.c;
+    for (let i: number = 0; i < n; ++i) {
+      d[i] = fixed.d[i]!;
+      const row: Float64Array = p[i]!;
+      const first: number = pPattern?.start[i] ?? 0;
+      const end: number = diagonal
+        ? 1
+        : pPattern === undefined
+          ? row.length
+          : pPattern.start[i + 1]! - first;
+      for (let a: number = 0; a < end; ++a) {
+        const j: number = pPattern?.offsets[first + a] ?? a;
+        row[j] = row[j]! * fixed.d[i]! * fixed.d[i + j]! * c;
+      }
+      q[i] = q[i]! * fixed.d[i]! * c;
+    }
+    for (let r: number = 0; r < m; ++r) {
+      const end: number = start[r + 1]!;
+      let norm: number = 0;
+      for (let a: number = start[r]!; a < end; ++a)
+        norm = Math.max(norm, Math.abs(vals[a]! * d[cols[a]!]!));
+      const scale: number = inverseScale(norm);
+      dr[r] = scale;
+      e[r] = scale;
+      for (let a: number = start[r]!; a < end; ++a)
+        vals[a] = vals[a]! * scale * d[cols[a]!]!;
+    }
+  } else {
+    // The first Ruiz pass reads the original curvature column norms.
+    for (let i: number = 0; i < n; ++i) {
+      const row: Float64Array = p[i]!;
+      curvature[i] = Math.max(curvature[i]!, Math.abs(row[0]!));
+      const first: number = pPattern?.start[i] ?? 0;
+      const end: number = diagonal
+        ? 1
+        : pPattern === undefined
+          ? row.length
+          : pPattern.start[i + 1]! - first;
+      for (let a: number = 1; a < end; ++a) {
+        const j: number = pPattern?.offsets[first + a] ?? a;
+        const v: number = Math.abs(row[j]!);
+        curvature[i] = Math.max(curvature[i]!, v);
+        curvature[i + j] = Math.max(curvature[i + j]!, v);
+      }
+    }
+  }
+  for (
+    let pass: number = 0;
+    pass < (fixed === undefined ? SCALING : 0);
+    ++pass
+  ) {
+    dx.set(curvature);
+    for (let r: number = 0; r < m; ++r) {
+      let row: number = 0;
+      const single: number = singleton[r]!;
+      if (single >= 0) {
+        const v: number = Math.abs(vals[single]!);
+        row = Math.max(0, v);
+        dx[cols[single]!] = Math.max(dx[cols[single]!]!, v);
+      } else {
+        const end: number = start[r + 1]!;
+        for (let a: number = start[r]!; a < end; ++a) {
+          const v: number = Math.abs(vals[a]!);
+          row = Math.max(row, v);
+          dx[cols[a]!] = Math.max(dx[cols[a]!]!, v);
+        }
+      }
+      dr[r] = inverseScale(row);
+    }
+    for (let i: number = 0; i < n; ++i) dx[i] = inverseScale(dx[i]!);
+
+    // The cost reads these transformed entries; reduce them at their producer.
+    curvature.fill(0);
+    let linear: number = 0;
+    for (let i: number = 0; i < n; ++i) {
+      const row: Float64Array = p[i]!;
+      const scale: number = dx[i]!;
+      const value: number = row[0]! * scale * dx[i]!;
+      row[0] = value;
+      curvature[i] = Math.max(curvature[i]!, Math.abs(value));
+      const first: number = pPattern?.start[i] ?? 0;
+      const end: number = diagonal
+        ? 1
+        : pPattern === undefined
+          ? row.length
+          : pPattern.start[i + 1]! - first;
+      for (let a: number = 1; a < end; ++a) {
+        const j: number = pPattern?.offsets[first + a] ?? a;
+        const coefficient: number = row[j]! * scale * dx[i + j]!;
+        row[j] = coefficient;
+        const magnitude: number = Math.abs(coefficient);
+        curvature[i] = Math.max(curvature[i]!, magnitude);
+        curvature[i + j] = Math.max(curvature[i + j]!, magnitude);
+      }
+      q[i] = q[i]! * scale;
+      d[i] = d[i]! * scale;
+      linear = Math.max(linear, Math.abs(q[i]!));
+    }
+    for (let r: number = 0; r < m; ++r) {
+      const scale: number = dr[r]!;
+      const single: number = singleton[r]!;
+      if (single >= 0)
+        vals[single] = vals[single]! * scale * dx[cols[single]!]!;
+      else {
+        const end: number = start[r + 1]!;
+        for (let a: number = start[r]!; a < end; ++a)
+          vals[a] = vals[a]! * scale * dx[cols[a]!]!;
+      }
+      e[r] = e[r]! * scale;
+    }
+
+    // Cost equilibration depends on q as well as the scaled curvature.
+    let mean: number = 0;
+    for (let i: number = 0; i < n; ++i) mean += curvature[i]!;
+    mean /= Math.max(1, n);
+    const norm: number = Math.max(mean, linear);
+    const gamma: number = norm < MIN_SCALE ? 1 : 1 / Math.min(norm, MAX_SCALE);
+    for (let i: number = 0; i < n; ++i) {
+      const row: Float64Array = p[i]!;
+      const first: number = pPattern?.start[i] ?? 0;
+      const end: number = diagonal
+        ? 1
+        : pPattern === undefined
+          ? row.length
+          : pPattern.start[i + 1]! - first;
+      for (let a: number = 0; a < end; ++a) {
+        const j: number = pPattern?.offsets[first + a] ?? a;
+        row[j] = row[j]! * gamma;
+      }
+      q[i] = q[i]! * gamma;
+    }
+    c *= gamma;
+    // Every coefficient in the column gets the same positive multiplier,
+    // so scaling its previous maximum gives the exact next maximum.
+    if (pass + 1 < SCALING)
+      for (let i: number = 0; i < n; ++i)
+        curvature[i] = curvature[i]! * gamma;
+  }
+  let sameMatrices: boolean = admitted.topology && previous!.core.band === band;
+  for (let i: number = 0; i < n; ++i) {
+    const matches: boolean = isSameHumanQuadraticEquilibration(
+      p[i]!,
+      sameMatrices ? previous!.core.p[i] : undefined,
+    );
+    if (!matches) sameMatrices = false;
+  }
+  if (
+    !isSameHumanQuadraticEquilibration(
+      vals,
+      sameMatrices ? previous!.core.vals : undefined,
+    )
+  )
+    sameMatrices = false;
+  if (
+    c <= 0 ||
+    d.some((value: number): boolean => value <= 0) ||
+    e.some((value: number): boolean => value <= 0)
+  )
+    throw new RangeError("Quadratic scaling must be invertible");
+  let qNorm: number = 0;
+  let unscaledQNorm: number = 0;
+  const unscale: Float64Array = d.map((scale: number, i: number): number => {
+    const inverse: number = 1 / (c * scale);
+    qNorm = Math.max(qNorm, Math.abs(q[i]!));
+    unscaledQNorm = Math.max(unscaledQNorm, Math.abs(q[i]! * inverse));
+    return inverse;
+  });
+  if (sameMatrices) {
+    p = previous!.core.p;
+    vals = previous!.core.vals;
+  }
+  return {
+    p: originalP,
+    q: originalQ,
+    vals: original,
+    ...(fixed === undefined
+      ? {}
+      : { fixed: { d: Float64Array.from(fixed.d), c: fixed.c } }),
+    core: {
+      n,
+      m,
+      band,
+      p,
+      diagonal,
+      pPattern,
+      q,
+      qNorm,
+      unscaledQNorm,
+      start,
+      cols,
+      vals,
+      ordered,
+      singleton,
+      factorOrder,
+      transpose,
+      d,
+      e,
+      c,
+      unscale,
+    },
+  };
+}
+
+/**
+ * The reciprocal square root of a bounded Ruiz norm.
+ *
+ * Norms below `MIN_SCALE` and exactly one both give exactly one, which skips
+ * the square root and division for unit rows and columns. Every other norm
+ * keeps the min, square root and division order, nonfinite values
+ * propagating. Every column and row pass uses it; cost equilibration keeps its
+ * own reciprocal norm.
+ */
+function inverseScale(norm: number): number {
+  return norm < MIN_SCALE || norm === 1
+    ? 1
+    : 1 / Math.sqrt(Math.min(norm, MAX_SCALE));
+}
+
+/**
+ * Passes of the Ruiz equilibration (OSQP's default).
+ */
+const SCALING: number = 10;
+
+/**
+ * The range a norm is held within before it scales (OSQP's bounds).
+ */
+const MIN_SCALE: number = 1e-4;
+const MAX_SCALE: number = 1e4;

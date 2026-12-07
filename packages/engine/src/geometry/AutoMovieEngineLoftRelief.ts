@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
+import * as implementation from "../internal/loft/engineLoftRelief";
 
 /**
  * Evaluation of a relief's height field over its window.
@@ -30,34 +30,7 @@ export namespace AutoMovieEngineLoftRelief {
     s: number,
     t: number,
   ): [number, number, number] {
-    if (relief.shift !== undefined) {
-      const j: number[] = jet(relief, s, t);
-      return [j[0]!, j[1]!, j[2]!];
-    }
-    const s0: number = relief.stations.start;
-    const s1: number = relief.stations.end;
-    const span: number = width(relief);
-    const offset: number = wrap(t - relief.phases.start);
-    if (s <= s0 || s >= s1 || offset >= span) return [0, 0, 0];
-    const u: number = ((s - s0) / (s1 - s0)) * (relief.rows - 3);
-    const v: number = (offset / span) * (relief.columns - 3);
-    const [iu, wu, du] = basis(u, relief.rows);
-    const [iv, wv, dv] = basis(v, relief.columns);
-    let d: number = 0;
-    let ds: number = 0;
-    let dt: number = 0;
-    for (let a: number = 0; a < 4; a++)
-      for (let b: number = 0; b < 4; b++) {
-        const h: number = relief.heights[(iu + a) * relief.columns + iv + b]!;
-        d += wu[a]! * wv[b]! * h;
-        ds += du[a]! * wv[b]! * h;
-        dt += wu[a]! * dv[b]! * h;
-      }
-    return [
-      d,
-      (ds * (relief.rows - 3)) / (s1 - s0),
-      (dt * (relief.columns - 3)) / span,
-    ];
+    return implementation.height(relief, s, t);
   }
 
   /**
@@ -83,20 +56,7 @@ export namespace AutoMovieEngineLoftRelief {
     s: number,
     t: number,
   ): number[] {
-    const D: number[] =
-      relief.shift === undefined
-        ? [0, 0, 0, 0, 0, 0]
-        : field(relief, relief.shift, s, t);
-    const d: number[] = field(relief, relief.heights, s + D[0]!, t);
-    const a: number = 1 + D[1]!;
-    return [
-      d[0]!,
-      d[1]! * a,
-      d[1]! * D[2]! + d[2]!,
-      d[3]! * a * a + d[1]! * D[3]!,
-      d[3]! * a * D[2]! + d[4]! * a + d[1]! * D[4]!,
-      d[3]! * D[2]! * D[2]! + 2 * d[4]! * D[2]! + d[5]! + d[1]! * D[5]!,
-    ];
+    return implementation.jet(relief, s, t);
   }
 
   /**
@@ -116,22 +76,7 @@ export namespace AutoMovieEngineLoftRelief {
     relief: IAutoMovieLoftRelief,
     t: number,
   ): [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple] {
-    const a: AutoMovieVector3Tuple = relief.axis;
-    if (relief.turn === undefined) return [a, [0, 0, 0], [0, 0, 0]];
-    const b: AutoMovieVector3Tuple = relief.turn;
-    const x: number = t - (relief.phases.start + width(relief) / 2);
-    const c: number = Math.cos(x);
-    const s: number = Math.sin(x);
-    const e: AutoMovieVector3Tuple = [
-      c * a[0] + s * b[0],
-      c * a[1] + s * b[1],
-      c * a[2] + s * b[2],
-    ];
-    return [
-      e,
-      [c * b[0] - s * a[0], c * b[1] - s * a[1], c * b[2] - s * a[2]],
-      [-e[0], -e[1], -e[2]],
-    ];
+    return implementation.direction(relief, t);
   }
 
   /**
@@ -149,9 +94,7 @@ export namespace AutoMovieEngineLoftRelief {
     s: number,
     t: number,
   ): AutoMovieVector3Tuple {
-    return relief.bearing === undefined
-      ? direction(relief, t)[0]
-      : bearing(relief, s, t)[0]!;
+    return implementation.along(relief, s, t);
   }
 
   /**
@@ -191,57 +134,7 @@ export namespace AutoMovieEngineLoftRelief {
     s: number,
     t: number,
   ): AutoMovieVector3Tuple[] {
-    const declared: IAutoMovieLoftRelief.IBearing | undefined = relief.bearing;
-    const b: AutoMovieVector3Tuple | undefined = relief.turn;
-    const size: number = relief.rows * relief.columns;
-    if (declared === undefined || b === undefined)
-      throw new AutoMovieEngineLoftAdmissionError(
-        `relief ${relief.name}: a direction field needs its turn direction`,
-      );
-    if (
-      declared.turn.length !== size ||
-      (declared.tilt !== undefined && declared.tilt.length !== size)
-    )
-      throw new AutoMovieEngineLoftAdmissionError(
-        `relief ${relief.name}: a direction field's nets hold ${size} values each`,
-      );
-    const a: AutoMovieVector3Tuple = relief.axis;
-    const c: AutoMovieVector3Tuple = [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
-    // Read inside the window as the heights are; outside it the height is zero and the direction unread.
-    const phi: number[] = field(relief, declared.turn, s, t);
-    const psi: number[] =
-      declared.tilt === undefined
-        ? [0, 0, 0, 0, 0, 0]
-        : field(relief, declared.tilt, s, t);
-    const [cf, sf, cp, sp] = [
-      Math.cos(phi[0]!),
-      Math.sin(phi[0]!),
-      Math.cos(psi[0]!),
-      Math.sin(psi[0]!),
-    ];
-    const g: AutoMovieVector3Tuple = combine([cf, a], [sf, b]);
-    const h: AutoMovieVector3Tuple = combine([-sf, a], [cf, b]);
-    // Partials in order: station 1, phase 2; second partials ss 3, st 4, tt 5.
-    const first = (x: number): AutoMovieVector3Tuple =>
-      combine([-sp * psi[x]!, g], [cp * phi[x]!, h], [cp * psi[x]!, c]);
-    const second = (x: number, y: number, xy: number): AutoMovieVector3Tuple =>
-      combine(
-        [-cp * (psi[x]! * psi[y]! + phi[x]! * phi[y]!) - sp * psi[xy]!, g],
-        [cp * phi[xy]! - sp * (psi[x]! * phi[y]! + psi[y]! * phi[x]!), h],
-        [cp * psi[xy]! - sp * psi[x]! * psi[y]!, c],
-      );
-    return [
-      combine([cp, g], [sp, c]),
-      first(1),
-      first(2),
-      second(1, 1, 3),
-      second(1, 2, 4),
-      second(2, 2, 5),
-    ];
+    return implementation.bearing(relief, s, t);
   }
 
   /**
@@ -249,103 +142,6 @@ export namespace AutoMovieEngineLoftRelief {
    * mean one turn.
    */
   export function width(relief: IAutoMovieLoftRelief): number {
-    const w: number = wrap(relief.phases.end - relief.phases.start);
-    return w === 0 ? 2 * Math.PI : w;
+    return implementation.width(relief);
   }
-
-  /*
-   * A tensor-product net over the window with its partials up to second order
-   * in station and phase, `[f, f_s, f_t, f_ss, f_st, f_tt]`, zero outside the
-   * window.
-   */
-  function field(
-    relief: IAutoMovieLoftRelief,
-    net: readonly number[],
-    s: number,
-    t: number,
-  ): number[] {
-    const s0: number = relief.stations.start;
-    const s1: number = relief.stations.end;
-    const span: number = width(relief);
-    const offset: number = wrap(t - relief.phases.start);
-    if (s <= s0 || s >= s1 || offset >= span) return [0, 0, 0, 0, 0, 0];
-    const su: number = (relief.rows - 3) / (s1 - s0);
-    const sv: number = (relief.columns - 3) / span;
-    const [iu, wu, du, eu] = second(
-      ((s - s0) / (s1 - s0)) * (relief.rows - 3),
-      relief.rows,
-    );
-    const [iv, wv, dv, ev] = second(
-      (offset / span) * (relief.columns - 3),
-      relief.columns,
-    );
-    const out: number[] = [0, 0, 0, 0, 0, 0];
-    for (let a: number = 0; a < 4; a++)
-      for (let b: number = 0; b < 4; b++) {
-        const h: number = net[(iu + a) * relief.columns + iv + b]!;
-        out[0]! += wu[a]! * wv[b]! * h;
-        out[1]! += du[a]! * wv[b]! * h * su;
-        out[2]! += wu[a]! * dv[b]! * h * sv;
-        out[3]! += eu[a]! * wv[b]! * h * su * su;
-        out[4]! += du[a]! * dv[b]! * h * su * sv;
-        out[5]! += wu[a]! * ev[b]! * h * sv * sv;
-      }
-    return out;
-  }
-}
-
-/*
- * A sum of scaled vectors.
- */
-function combine(
-  ...terms: [number, AutoMovieVector3Tuple][]
-): AutoMovieVector3Tuple {
-  const out: AutoMovieVector3Tuple = [0, 0, 0];
-  for (const [k, v] of terms)
-    for (let i: number = 0; i < 3; i++) out[i] += k * v[i]!;
-  return out;
-}
-
-/*
- * Phase reduced to `[0, 2 pi)`.
- */
-function wrap(t: number): number {
-  const r: number = t % (2 * Math.PI);
-  return r < 0 ? r + 2 * Math.PI : r;
-}
-
-/*
- * basis with the weights' second derivatives with respect to x.
- */
-function second(
-  x: number,
-  count: number,
-): [number, number[], number[], number[]] {
-  const [i, w, d] = basis(x, count);
-  const f: number = x - i;
-  return [i, w, d, [1 - f, 3 * f - 2, 1 - 3 * f, f]];
-}
-
-/*
- * First control index of the span holding parameter x, the span's four weights
- * and their derivatives with respect to x.
- */
-function basis(x: number, count: number): [number, number[], number[]] {
-  const i: number = Math.min(count - 4, Math.max(0, Math.floor(x)));
-  const f: number = x - i;
-  return [
-    i,
-    [
-      (1 - f) ** 3 / 6,
-      (3 * f ** 3 - 6 * f ** 2 + 4) / 6,
-      (-3 * f ** 3 + 3 * f ** 2 + 3 * f + 1) / 6,
-      f ** 3 / 6,
-    ],
-    [
-      -((1 - f) ** 2) / 2,
-      (3 * f ** 2 - 4 * f) / 2,
-      (-3 * f ** 2 + 2 * f + 1) / 2,
-      f ** 2 / 2,
-    ],
-  ];
 }

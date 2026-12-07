@@ -1,5 +1,7 @@
-import { AutoMovieEngineSolidVector } from "@automovie/engine";
+import { AutoMovieEngineCurveMath64, AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { humanLegVectorRotate } from "../internal/leg/leg-vector/humanLegVectorRotate";
 
 /**
  * The small vector and easing mathematics the leg's pieces share: points and
@@ -7,23 +9,20 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * that start and end without velocity.
  */
 export namespace AutoMovieHumanLegVector {
-  /** Difference `a - b` of any three-component lists. */
+  /** Difference `a - b`. */
   export function sub(
-    a: readonly number[],
-    b: readonly number[],
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.sub(
-      a as Readonly<AutoMovieVector3Tuple>,
-      b as Readonly<AutoMovieVector3Tuple>,
-    );
+    return AutoMovieEngineSolidVector.sub(a, b);
   }
 
   /** Dot product. */
-  export function dot(a: readonly number[], b: readonly number[]): number {
-    return AutoMovieEngineSolidVector.dot(
-      a as Readonly<AutoMovieVector3Tuple>,
-      b as Readonly<AutoMovieVector3Tuple>,
-    );
+  export function dot(
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
+  ): number {
+    return AutoMovieEngineSolidVector.dot(a, b);
   }
 
   /** Linear interpolation `a + (b - a) t`. */
@@ -32,11 +31,7 @@ export namespace AutoMovieHumanLegVector {
     b: AutoMovieVector3Tuple,
     t: number,
   ): AutoMovieVector3Tuple {
-    return [
-      a[0] + (b[0] - a[0]) * t,
-      a[1] + (b[1] - a[1]) * t,
-      a[2] + (b[2] - a[2]) * t,
-    ];
+    return AutoMovieEngineCurveMath64.mix(a, b, t);
   }
 
   /** A vector turned about a unit axis by an angle (Rodrigues' formula). */
@@ -45,15 +40,6 @@ export namespace AutoMovieHumanLegVector {
     axis: AutoMovieVector3Tuple,
     angle: number,
   ): AutoMovieVector3Tuple {
-    if (angle === 0) return v;
-    const c: number = Math.cos(angle);
-    const s: number = Math.sin(angle);
-    const k: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.cross(axis, v);
-    const d: number = dot(axis, v) * (1 - c);
-    return [
-      v[0] * c + k[0] * s + axis[0] * d,
-      v[1] * c + k[1] * s + axis[1] * d,
-      v[2] * c + k[2] * s + axis[2] * d,
-    ];
+    return humanLegVectorRotate(v, axis, angle);
   }
 }

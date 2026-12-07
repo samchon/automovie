@@ -1,15 +1,14 @@
-import type {
-  IAutoMovieMotionProp,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionProp, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { SiegeArm } from "./internal/SiegeArm";
-import { SiegeEngineRecipe } from "./internal/SiegeEngineRecipe";
+import { SIEGE_BANDS } from "../internal/siege-geometry/SIEGE_BANDS";
+import { SIEGE_ENGINE_KINDS } from "../internal/stage-mechanisms/SIEGE_ENGINE_KINDS";
+import { SIEGE_ENGINE_UNITS } from "../internal/stage-mechanisms/SIEGE_ENGINE_UNITS";
+
+import { createSiegeEngineArchetype } from "../internal/stage-mechanisms/createSiegeEngineArchetype";
+import { swingSiegeEngineArchetype } from "../internal/stage-mechanisms/swingSiegeEngineArchetype";
+import { launchSiegeEngineArchetype } from "../internal/stage-mechanisms/launchSiegeEngineArchetype";
 
 /** Public operations for Auto Movie Archetype Siege Engine. */
 export namespace AutoMovieArchetypeSiegeEngine {
@@ -52,33 +51,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
     AutoMovieArchetypeSiegeEngine.Affordance,
     AutoMovieArchetypeSiegeEngine.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSiegeEngine.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSiegeEngine.Dimension>(
-        "siegeEngine",
-        SiegeEngineRecipe.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeSiegeEngine.Kind = params.kind;
-    draw.dimensions(SiegeEngineRecipe.BANDS[kind], SiegeEngineRecipe.BANDS);
-    // The arm's rise past level: released from its cocked travel it swings through its rest, the long end straight up, and as far again, energy being kept.
-    draw.derive("reach", 2 * SiegeArm.REST + draw.values.cocked!);
-    const d: Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>> =
-      {
-        ...draw.values,
-      };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSiegeEngine.Affordance,
-      AutoMovieArchetypeSiegeEngine.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "wood",
-      id: params.id,
-      name: kind,
-      draw,
-    });
-    SiegeArm.lay(builder, d, kind === "trebuchet");
-    return builder.build(d.mass!);
+    return createSiegeEngineArchetype(params, seed);
   }
 
   /**
@@ -90,7 +63,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   export type Kind = "trebuchet" | "mangonel";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = SiegeEngineRecipe.KINDS;
+  export const KINDS: readonly Kind[] = SIEGE_ENGINE_KINDS;
 
   /**
    * The affordance ids:
@@ -147,7 +120,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SiegeEngineRecipe.UNITS;
+  > = SIEGE_ENGINE_UNITS;
 
   /**
    * The parameters: the kind, and any dimension fixed to a value inside its
@@ -164,7 +137,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   /** The band of each dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = SiegeEngineRecipe.BANDS;
+  > = SIEGE_BANDS;
 
   /**
    * The arm's swing from a pin pulled at a second, as the track a prop law
@@ -181,17 +154,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
     engine: AutoMovieArchetype<Affordance, Dimension>,
     start: number,
   ): IAutoMovieMotionProp.ITrack<Affordance> {
-    const d: Readonly<Partial<Record<Dimension, number>>> = engine.dimensions;
-    return {
-      link: "arm",
-      profile: {
-        type: "pendulum",
-        release: -d.cocked!,
-        start,
-        pendulum: SiegeArm.pendulum(d),
-      },
-      launch: d.release!,
-    };
+    return swingSiegeEngineArchetype(engine, start);
   }
 
   /** Where and how fast the stone leaves the pouch. */
@@ -222,21 +185,6 @@ export namespace AutoMovieArchetypeSiegeEngine {
     engine: AutoMovieArchetype<Affordance, Dimension>,
     rate: number,
   ): ILaunch {
-    const release: number = engine.dimensions.release!;
-    const pouch: IAutoMovieVector3 = engine
-      .articulate({ arm: release })
-      .affordance("pouch").frame.translation;
-    // The long end at travel a stands at (0, L sin a, L cos a) from the axle, so its velocity is the rate times (0, L cos a, -L sin a).
-    const angle: number = release * AutoMovieArchetypeUnits.DEGREE;
-    const speed: number =
-      rate * AutoMovieArchetypeUnits.DEGREE * engine.dimensions.armLength!;
-    return {
-      origin: pouch,
-      velocity: {
-        x: 0,
-        y: speed * Math.cos(angle),
-        z: -speed * Math.sin(angle),
-      },
-    };
+    return launchSiegeEngineArchetype(engine, rate);
   }
 }

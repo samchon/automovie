@@ -1,0 +1,148 @@
+import type { IAutoMoviePreparePhysicalGeometry, IAutoMovieSceneCollision, IAutoMovieSubjectBox } from "@automovie/interface";
+import * as THREE from "three";
+import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import { readBoundCollisionInstances } from "./readBoundCollisionInstances";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
+import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
+import type { AddCollisionPart } from "./AddCollisionPart";
+import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
+import { readCollisionTopology } from "./readCollisionTopology";
+import type { ICollisionTopology } from "./ICollisionTopology";
+import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
+import { readCollisionWorldBox } from "./readCollisionWorldBox";
+import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
+import { readDisplayedBox } from "../displayed-geometry/readDisplayedBox";
+import type { IInstanceSurface } from "./IInstanceSurface";
+import { admits } from "./admits";
+import { cyclePose } from "./cyclePose";
+import { cycleBounds } from "./cycleBounds";
+import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
+import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
+
+/**
+ * Read each drawn instance of a batch, named by the generator's slot when it
+ * recorded one.
+ *
+ * A static stock box instance is an exact displayed solid. Any other admitted
+ * instance is a world envelope over its static geometry or every baked sample
+ * of its playing cycle, with a surface posed by the vertex stage's own law. A
+ * zero-scale instance draws nothing and is skipped.
+ *
+ * @param mesh The drawn batch.
+ * @param identity Path prefix for instances without a generator record.
+ * @param budget Parts and posed vertices the frame may still spend.
+ * @param add Receives each part, its lazy surface and any unsupported reason.
+ * @param readings The calling reader's rigid geometry readings.
+ * @returns Whether the part allowance prevented reading an eligible instance.
+ */
+export function readCollisionInstances(
+  mesh: THREE.InstancedMesh,
+  identity: string,
+  budget: ICollectCollisionPartsBudget,
+  add: AddCollisionPart,
+  readings: ICollisionGeometryReadings,
+): boolean {
+  const source: AutoMovieRenderCollisionSource.IInstances | undefined =
+    readBoundCollisionInstances(mesh);
+  const cycle: IAutoMovieRenderFormationCycle | undefined =
+    mesh.userData.automovieFormationCycle;
+  const take: IAutoMovieRenderFormationCycleTake | undefined = cycle?.active;
+  let admitted: boolean | undefined;
+  let localBox: THREE.Box3 | null | undefined;
+  let surface: IInstanceSurface | undefined;
+  const instance: THREE.Matrix4 = new THREE.Matrix4();
+  for (let index: number = 0; index < mesh.count; ++index) {
+    readInstancePlacement(mesh, index, instance);
+    // A zero-scale instance is a withdrawn member that rasterizes nothing.
+    if (instance.determinant() === 0) continue;
+    if (budget.parts !== undefined && budget.parts <= 0) return true;
+    const slot: number = source?.slots[index] ?? index;
+    const id: string =
+      source === undefined
+        ? `${identity}/instance/${index}`
+        : `${source.id}/slot/${slot}`;
+    const owner: Omit<IAutoMovieSceneCollision.IPart, "geometry"> = {
+      id,
+      ...(source?.group === undefined ? {} : { group: source.group }),
+      ...(source?.group === undefined || source.region === undefined
+        ? {}
+        : { region: source.region }),
+    };
+    if (!(admitted ??= admits(mesh, cycle !== undefined))) {
+      add({ ...owner, geometry: null }, undefined, "custom-appearance");
+      continue;
+    }
+    const placement: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
+      mesh.matrixWorld,
+      instance,
+    );
+    if (cycle === undefined) {
+      if (localBox === undefined) {
+        localBox = readings.boxes.get(mesh.geometry);
+        if (localBox === undefined)
+          readings.boxes.set(
+            mesh.geometry,
+            (localBox = readDisplayedBox(mesh.geometry)),
+          );
+      }
+      const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
+        localBox === null
+          ? null
+          : placeDisplayedBox(id, localBox, placement);
+      if (box !== null) {
+        add({
+          ...owner,
+          geometry: { kind: "shape", basis: "displayed", collider: box },
+        });
+        continue;
+      }
+    }
+    if (surface === undefined) {
+      const topology: ICollisionTopology | null =
+        readCollisionTopology(mesh.geometry);
+      const local: THREE.Box3 | null =
+        topology === null
+          ? null
+          : cycle === undefined || take === undefined
+            ? topology.bounds
+            : cycleBounds(mesh.geometry, topology, cycle, take);
+      surface = { topology, local };
+    }
+    const { topology, local }: IInstanceSurface = surface;
+    const bounds: IAutoMovieSubjectBox | null =
+      local === null ? null : readCollisionWorldBox(local, placement);
+    if (topology === null || bounds === null) {
+      add({ ...owner, geometry: null }, undefined, "no-displayed-geometry");
+      continue;
+    }
+    if (cycle === undefined && !topology.closed) {
+      add({ ...owner, geometry: null }, undefined, "open-surface");
+      continue;
+    }
+    const pose:
+      | ((vertex: number, target: THREE.Vector3) => THREE.Vector3)
+      | null =
+      cycle === undefined || take === undefined
+        ? (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
+            target
+              .fromBufferAttribute(topology.positions, vertex)
+              .applyMatrix4(placement)
+        : cyclePose(mesh, index, instance, placement, topology, cycle, take);
+    if (pose === null) {
+      add({ ...owner, geometry: null }, undefined, "no-displayed-geometry");
+      continue;
+    }
+    add(
+      { ...owner, geometry: { kind: "envelope", bounds } },
+      {
+        read: prepareLazyCollisionSurface(
+          budget,
+          topology,
+          pose,
+          cycle === undefined ? 0 : 2 ** -16,
+        ),
+      },
+    );
+  }
+  return false;
+}

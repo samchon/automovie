@@ -37,8 +37,7 @@ export namespace IAutoMovieMotionHumanGrapple {
     /**
      * Sumo push out, 4.5 s: the crouch at the shikiri lines 0.7 m apart to 22 %
      * of the scene, the tachiai charge to 32 %, a drive of 2.1 m in 0.35 m
-     * steps over the 4.55 m ring to 82 % (`grappleSumo.LINES`, `RING`, `DRIVE`,
-     * `STEP`, `SHIKIRI`, `TACHIAI`, `FINISH`; the lengths are provisional). The
+     * steps over the 4.55 m ring to 82 % (the lengths are provisional). The
      * roots meet 0.3 stature apart, at arm's length.
      */
     | "oshiDashi"
@@ -72,10 +71,10 @@ export namespace IAutoMovieMotionHumanGrapple {
 
     /**
      * Total scene duration in seconds, positive and finite. Absent, each kind
-     * takes its own length listed on `Kind` (`grappleStances.seconds`,
-     * `grappleSumo.seconds`); every one is an authored staging length,
-     * provisional: no study of a bout's phase times was read. The phases keep
-     * their shares of it, so a longer scene is the same beats slower.
+     * takes its own length listed on `Kind`; every one is an authored staging
+     * length, provisional: no study of a bout's phase times was read. The
+     * phases keep their shares of it, so a longer scene is the same beats
+     * slower.
      */
     duration?: number;
   }

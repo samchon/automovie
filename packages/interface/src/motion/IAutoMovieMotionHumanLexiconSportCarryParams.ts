@@ -24,8 +24,8 @@ export interface IAutoMovieMotionHumanLexiconSportCarryParams {
 
   /**
    * A sled push: the handles of a pushed load held in both hands through a slow
-   * walk, the trunk leaning as measured pushers do at the handles' height
-   * (`pushSledStance`). The composition gives the sled and where to.
+   * walk, the trunk leaning as measured pushers do at the handles' height.
+   * The composition gives the sled and where to.
    */
   sledPush: IAutoMovieMotionHumanPushSled.IParams;
 }

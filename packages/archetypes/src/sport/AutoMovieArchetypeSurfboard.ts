@@ -1,11 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { SurfboardRecipe } from "./internal/SurfboardRecipe";
+
+import { SURFBOARD_BANDS } from "../internal/wearable-geometry/SURFBOARD_BANDS";
+import { SURFBOARD_MODELS } from "../internal/wearable-geometry/SURFBOARD_MODELS";
+import { SURFBOARD_UNITS } from "../internal/wearable-geometry/SURFBOARD_UNITS";
+import { createSurfboardArchetype } from "../internal/wearable-geometry/createSurfboardArchetype";
 
 /** Public operations for Auto Movie Archetype Surfboard. */
 export namespace AutoMovieArchetypeSurfboard {
@@ -29,133 +29,13 @@ export namespace AutoMovieArchetypeSurfboard {
    *   a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeSurfboard.IParams = {},
+    params: AutoMovieArchetypeSurfboard.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSurfboard.Affordance,
     AutoMovieArchetypeSurfboard.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSurfboard.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSurfboard.Dimension>(
-        "surfboard",
-        SurfboardRecipe.UNITS,
-        seed,
-        params,
-      );
-    const model: ICreateSurfboardModel =
-      draw.model<AutoMovieArchetypeSurfboard.Model>(
-        "model",
-        params.model,
-        SurfboardRecipe.MODELS,
-      );
-    const d: Partial<Record<AutoMovieArchetypeSurfboard.Dimension, number>> = {
-      ...draw.dimensions(SurfboardRecipe.BANDS),
-      ...model.figures,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSurfboard.Affordance,
-      AutoMovieArchetypeSurfboard.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "plastic",
-      id: params.id,
-      name: `surfboard ${model.name}`,
-      draw,
-    });
-    const length: number = d.length!;
-    const width: number = d.width!;
-    const thickness: number = d.thickness!;
-    builder.box(
-      "board",
-      AutoMovieEngineVector3.create(width, thickness, length),
-      AutoMovieEngineVector3.create(0, thickness / 2, 0),
-      {
-        color: "#f4f1e8",
-        density: 0.15,
-      },
-    );
-    builder.affordance({
-      id: "deck",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, thickness, 0),
-      ),
-      extent: null,
-      width,
-      depth: length,
-    });
-    builder.affordance({
-      id: "prone",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, thickness, length / 12),
-      ),
-      extent: null,
-      width,
-      depth: length / 3,
-    });
-    // The two palm patches sit inside the material rails, ahead of the prone hips.
-    for (const [id, sign] of [
-      ["leftPalm", -1],
-      ["rightPalm", 1],
-    ] as const)
-      builder.affordance({
-        id,
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(
-            (sign * width) / 3,
-            thickness,
-            -length / 6,
-          ),
-        ),
-        extent: null,
-        width: width / 3,
-        depth: length / 6,
-      });
-    builder.affordance({
-      id: "rail",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(width / 2, thickness / 2, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: thickness,
-    });
-    for (const [id, sign] of [
-      ["frontStance", -1],
-      ["rearStance", 1],
-    ] as const)
-      builder.affordance({
-        id,
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0, thickness, (sign * length) / 5),
-        ),
-        extent: null,
-        width,
-        depth: length / 5,
-      });
-    for (const [id, sign] of [
-      ["leftRail", 1],
-      ["rightRail", -1],
-    ] as const)
-      builder.affordance({
-        id,
-        kind: "ledge",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create((sign * width) / 2, 0, 0),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(0, 0, -sign),
-        ),
-        extent: null,
-        length,
-      });
-    return builder.build(d.mass!);
+    return createSurfboardArchetype(params, seed);
   }
 
   /**
@@ -175,7 +55,7 @@ export namespace AutoMovieArchetypeSurfboard {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SurfboardRecipe.UNITS;
+  > = SURFBOARD_UNITS;
 
   /**
    * Each board's figures, metres, the default first: Lost Driver 2.0 size
@@ -184,7 +64,7 @@ export namespace AutoMovieArchetypeSurfboard {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = SurfboardRecipe.MODELS;
+  > = SURFBOARD_MODELS;
 
   /**
    * The affordance ids:
@@ -221,12 +101,5 @@ export namespace AutoMovieArchetypeSurfboard {
 
   /** The band of the free dimension. */
   export const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> =
-    SurfboardRecipe.BANDS;
-}
-
-interface ICreateSurfboardModel {
-  name: AutoMovieArchetypeSurfboard.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeSurfboard.Dimension, number>>
-  >;
+    SURFBOARD_BANDS;
 }

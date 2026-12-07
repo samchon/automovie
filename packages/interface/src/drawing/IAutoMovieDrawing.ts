@@ -11,18 +11,20 @@ import type { IAutoMovieDrawingRegion } from "./IAutoMovieDrawingRegion";
 /**
  * One drawing record derived from a built-environment snapshot and a view.
  *
- * `deriveDrawing` validates the built environment, derives static CPU
- * geometry and feature positions, and copies authored view identity and note
- * text. It does not pin a revision digest, authenticate a rendered frame or
- * apply edits back to building source. Current operating states affect element
- * geometry, while declared gaps record omitted capabilities.
+ * `AutoMovieEngineDrawing.deriveAutoMovieDrawing` validates the built
+ * environment, derives static CPU geometry and feature positions, and copies
+ * authored view identity and note text. It does not pin a revision digest,
+ * authenticate a rendered frame or apply edits back to building source. Current
+ * operating states affect element geometry, while declared gaps record omitted
+ * capabilities.
  *
  * Page coordinates are world metres along the frame's axes, rounded to six
- * decimals; `scale` is applied only when `drawingToSvg` prints the
- * sheet. Lines, regions, openings and gaps are sorted into a canonical order
- * independent of the order the design declares things in, and dimensions and
- * notes keep the view's authored order, so the same design and view produce the
- * same record on every run.
+ * decimals; `scale` is applied only when
+ * `AutoMovieEngineDrawing.autoMovieDrawingToSvg` prints the sheet. Lines,
+ * regions, openings and gaps are sorted into a canonical order independent of
+ * the order the design declares things in, and dimensions and notes keep the
+ * view's authored order, so the same design and view produce the same record on
+ * every run.
  *
  * The digest is SHA-256 over the canonical JSON of every other field, including
  * authored text. Equal canonical records yield equal digests; covering every

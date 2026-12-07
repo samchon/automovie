@@ -33,6 +33,7 @@ export interface IAutoMovieRenderSelectPlacedChecksTrack extends IAutoMovieRende
   readonly tolerance?: IAutoMovieRenderSelectPlacedChecksTrack.IRateTolerance;
 }
 
+/** The rate tolerance of a track check. */
 export namespace IAutoMovieRenderSelectPlacedChecksTrack {
   /** Allowances added to the displacement and rotation a step may take. */
   export interface IRateTolerance {

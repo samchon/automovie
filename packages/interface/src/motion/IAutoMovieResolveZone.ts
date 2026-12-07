@@ -1,6 +1,6 @@
 import type { IAutoMovieResolveZoneWhereValue } from "./IAutoMovieResolveZoneWhereValue";
 
-/** Position selection within a named floor zone, consumed by resolveZone. */
+/** Position selection within a named floor zone, consumed by the zone resolution. */
 export namespace IAutoMovieResolveZone {
   /**
    * The point of a zone a move goes to: a named landmark, or the zone's centre

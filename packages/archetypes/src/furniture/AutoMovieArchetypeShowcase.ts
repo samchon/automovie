@@ -1,11 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { ShowcaseRecipe } from "./internal/ShowcaseRecipe";
+import { SHOWCASE_MODELS } from "../internal/storage-mechanisms/SHOWCASE_MODELS";
+import { SHOWCASE_UNITS } from "../internal/storage-mechanisms/SHOWCASE_UNITS";
+
+import { createShowcaseArchetype } from "../internal/storage-mechanisms/createShowcaseArchetype";
 
 /** Constructs a display counter with catalogue size and mass. */
 export namespace AutoMovieArchetypeShowcase {
@@ -24,65 +22,13 @@ export namespace AutoMovieArchetypeShowcase {
    * @throws {AutoMovieArchetypeRefusal} If the catalogue model is unavailable.
    */
   export function create(
-    params: AutoMovieArchetypeShowcase.IParams = {},
+    params: AutoMovieArchetypeShowcase.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeShowcase.Affordance,
     AutoMovieArchetypeShowcase.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShowcase.Dimension>(
-        "showcase",
-        ShowcaseRecipe.UNITS,
-        seed,
-      );
-    const model: ICreateShowcaseModel =
-      draw.model<AutoMovieArchetypeShowcase.Model>(
-        "model",
-        params.model,
-        ShowcaseRecipe.MODELS,
-      );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeShowcase.Affordance,
-      AutoMovieArchetypeShowcase.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "glass",
-      id: params.id,
-      name: `glass showcase ${model.name}`,
-      draw,
-    });
-    const length: number = model.figures.length!;
-    builder.box(
-      "case",
-      AutoMovieEngineVector3.create(length, CASE.height, CASE.depth),
-      AutoMovieEngineVector3.create(0, CASE.height / 2, 0),
-      {
-        color: "#d9e4e8",
-      },
-    );
-    builder.affordance({
-      id: "top",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, CASE.height, 0),
-      ),
-      extent: null,
-      width: length,
-      depth: CASE.depth,
-    });
-    builder.affordance({
-      id: "edge",
-      kind: "ledge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, CASE.height, CASE.depth / 2),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      length,
-    });
-    return builder.build(model.figures.mass!);
+    return createShowcaseArchetype(params, seed);
   }
 
   /**
@@ -99,7 +45,7 @@ export namespace AutoMovieArchetypeShowcase {
   /** Uses metres for catalogue length and kilograms for catalogue mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ShowcaseRecipe.UNITS;
+  > = SHOWCASE_UNITS;
 
   /**
    * Recorded Econoco Full Vision length and mass pairs in SI units. The 48 inch
@@ -110,7 +56,7 @@ export namespace AutoMovieArchetypeShowcase {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = ShowcaseRecipe.MODELS;
+  > = SHOWCASE_MODELS;
 
   /** The upward `top` surface and its customer-side `edge` along model X. */
   export type Affordance = "top" | "edge";
@@ -141,25 +87,4 @@ export namespace AutoMovieArchetypeShowcase {
     /** Clerk-side door height, metres. */
     height: number;
   }
-}
-
-/*
- * A Full Vision showcase's depth and height, metres, the same for both models:
- * the sheet's "20" deep x 38" high".
- */
-const CASE: Readonly<ICase> = {
-  depth: 20 * AutoMovieArchetypeUnits.INCH,
-  height: 38 * AutoMovieArchetypeUnits.INCH,
-};
-
-interface ICreateShowcaseModel {
-  name: AutoMovieArchetypeShowcase.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeShowcase.Dimension, number>>
-  >;
-}
-
-interface ICase {
-  depth: number;
-  height: number;
 }

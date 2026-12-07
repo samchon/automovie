@@ -1,0 +1,72 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  prepareHumanColliderMinima,
+} from "../../../collider-placement/bounds/prepareHumanColliderMinima";
+import {
+  prepareHumanCollidersPlaced,
+} from "../../../collider-placement/prepareHumanCollidersPlaced";
+import { placeStuntFallOnto } from "./placeStuntFallOnto";
+import { prepareAtOrigin } from "./prepareAtOrigin";
+import { supportAlong } from "./prepare-stunt-fall-rest/supportAlong";
+
+/**
+ * Prepare to rest a posture, a blend of keys among them, on a surface point.
+ *
+ * The hips go over the point and the posture's own lowest collider surface on
+ * it, read from one resolve of the posture itself, so a blend of two resting
+ * keys does not dip into the surface. On a slope the body rests on the plane
+ * through the point: its collider surface reaching furthest against the
+ * normal touches it, so a body along a flight of stairs rests its back on the
+ * nosings. The body and collider-bone request bind once, and each sample reads
+ * its own articulation and exact minimum on the plane.
+ *
+ * @param body The canonical motion body.
+ * @returns The reader of the posture moved, by the posture (its root
+ *   anywhere), the surface point under the hips (world metres) and the
+ *   surface's upward unit normal (level, `+Y`, when absent).
+ */
+export function prepareStuntFallRest(
+  body: IAutoMovieMotionHumanBody,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  surface: IAutoMovieVector3,
+  normal?: IAutoMovieVector3,
+) => IAutoMovieMotionHumanPosture {
+  const colliders: readonly AutoMovieHumanoidBone[] = body.colliders.bones;
+  const requested: readonly AutoMovieHumanoidBone[] = colliders.includes(
+    "hips",
+  )
+    ? colliders
+    : [...colliders, "hips"];
+  const frames: ReturnType<typeof prepareAtOrigin> = prepareAtOrigin(
+    body,
+    requested,
+  );
+  const places: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(body, colliders);
+  const lowestY: ReturnType<typeof prepareHumanColliderMinima> =
+    prepareHumanColliderMinima(body);
+  return (posture, surface, normal): IAutoMovieMotionHumanPosture => {
+    const bones: IAutoMovieResolvedBones = frames(posture);
+    const hips: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    if (normal === undefined)
+      return placeStuntFallOnto(posture, surface, hips, lowestY(bones)[0]!);
+    const x: number = surface.x - hips.x;
+    const z: number = surface.z - hips.z;
+    const y: number =
+      (AutoMovieEngineVector3.dot(surface, normal) -
+        supportAlong(places(bones), normal) -
+        x * normal.x -
+        z * normal.z) /
+      normal.y;
+    return { ...posture, root: { x, y, z } };
+  };
+}

@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeGroomingBrushData } from "./internal/AutoMovieArchetypeGroomingBrushData";
+import { GROOMING_BRUSH_BANDS } from "../internal/animal-care-props/GROOMING_BRUSH_BANDS";
+import { GROOMING_BRUSH_UNITS } from "../internal/animal-care-props/GROOMING_BRUSH_UNITS";
+
+import { createGroomingBrushArchetype } from "../internal/animal-care-props/createGroomingBrushArchetype";
 
 /**
  * Constructs the grooming brush archetype from its recipe, with its types and
@@ -31,71 +29,13 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeGroomingBrush.IParams = {},
+    params: AutoMovieArchetypeGroomingBrush.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeGroomingBrush.Affordance,
     AutoMovieArchetypeGroomingBrush.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGroomingBrush.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGroomingBrush.Dimension>(
-        "groomingBrush",
-        AutoMovieArchetypeGroomingBrush.UNITS,
-        seed,
-        params,
-      );
-    const d: Partial<
-      Record<AutoMovieArchetypeGroomingBrush.Dimension, number>
-    > = draw.dimensions(AutoMovieArchetypeGroomingBrush.BANDS);
-    const length: number = d.length!;
-    const width: number = d.width!;
-    const bristle: number = d.bristle!;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeGroomingBrush.Affordance,
-      AutoMovieArchetypeGroomingBrush.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "wood",
-      id: params.id,
-      name: "body brush",
-      draw,
-    });
-    builder.box(
-      "bristles",
-      AutoMovieEngineVector3.create(width, bristle, length),
-      AutoMovieEngineVector3.create(0, bristle / 2, 0),
-      { color: "#c9b48a" },
-    );
-    builder.box(
-      "back",
-      AutoMovieEngineVector3.create(width, BACK, length),
-      AutoMovieEngineVector3.create(0, bristle + BACK / 2, 0),
-      { color: "#7a4a2a" },
-    );
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, bristle + BACK, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: BACK,
-    });
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      direction: "normal",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-      ),
-      extent: null,
-    });
-    return builder.build(MASS);
+    return createGroomingBrushArchetype(params, seed);
   }
   /**
    * The contacts: `grip`, the back's top the palm lies on, facing up; `face`,
@@ -118,38 +58,8 @@ export namespace AutoMovieArchetypeGroomingBrush {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    bristle: "m",
-  };
+  > = GROOMING_BRUSH_UNITS;
 
   /** Each dimension's band, between the two brushes read. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      0.17,
-      0.2,
-      AutoMovieArchetypeGroomingBrushData.SOURCE,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.08,
-      0.085,
-      AutoMovieArchetypeGroomingBrushData.SOURCE,
-    ),
-    bristle: AutoMovieArchetypeBand.metres(
-      0.025,
-      0.03,
-      AutoMovieArchetypeGroomingBrushData.SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = GROOMING_BRUSH_BANDS;
 }
-
-/*
- * The brush's back thickness, metres: authored, neither listing gives it.
- */
-const BACK: number = 0.02;
-
-/*
- * The brush's mass, kilograms: authored, neither listing gives it.
- */
-const MASS: number = 0.2;

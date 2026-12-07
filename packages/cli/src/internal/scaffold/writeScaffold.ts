@@ -1,0 +1,66 @@
+import {
+  type IAutoMovieTemplateScaffoldProps,
+  AutoMovieTemplateScaffold,
+} from "@automovie/template";
+import * as fs from "node:fs";
+import * as path from "node:path";
+
+import { completeScaffoldCatalogs } from "./completeScaffoldCatalogs";
+import { renderScaffoldNextSteps } from "./renderScaffoldNextSteps";
+
+/**
+ * Write a scaffold into a directory and report the written and kept files.
+ *
+ * Without `force`, refuses a nonempty target before writing anything. With it,
+ * replaces only AutoMovie's shipped instructions, keeps every other existing
+ * file and adds only missing catalog entries to an existing
+ * `pnpm-workspace.yaml`. A given workspace file gains its missing catalog
+ * entries first. A failed write stops there and leaves the files already
+ * written.
+ *
+ * @returns The report: written and kept files relative to the target, then
+ * the next steps.
+ */
+export function writeScaffold(
+  directory: string,
+  props: IAutoMovieTemplateScaffoldProps,
+  force: boolean,
+  workspaceFile?: string,
+): string {
+  const files: Record<string, string> = AutoMovieTemplateScaffold.create(props);
+  if (
+    force === false &&
+    fs.existsSync(directory) &&
+    fs.readdirSync(directory).length !== 0
+  )
+    throw new Error(
+      `${directory} is not empty; pass --force to write into it, keeping its existing files except AutoMovie's AGENTS.md and .agents/.`,
+    );
+  if (workspaceFile !== undefined) completeScaffoldCatalogs(workspaceFile);
+  const written: string[] = [];
+  const kept: string[] = [];
+  for (const [relative, content] of Object.entries(files)) {
+    const file: string = path.join(directory, relative);
+    if (
+      AutoMovieTemplateScaffold.isInstruction(relative) === false &&
+      fs.existsSync(file)
+    ) {
+      if (relative === "pnpm-workspace.yaml" && completeScaffoldCatalogs(file))
+        written.push(relative);
+      else kept.push(relative);
+      continue;
+    }
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content, "utf8");
+    written.push(relative);
+  }
+  return (
+    `Scaffolded ${written.length} files into ${directory}\n\n` +
+    written.map((relative: string): string => `  ${relative}`).join("\n") +
+    (kept.length === 0
+      ? ""
+      : `\n\nKept ${kept.length} existing project files\n\n` +
+        kept.map((relative: string): string => `  ${relative}`).join("\n")) +
+    renderScaffoldNextSteps(directory, props.kind)
+  );
+}

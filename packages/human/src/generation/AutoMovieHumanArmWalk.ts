@@ -1,26 +1,17 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmBones,
-  IAutoMovieHumanArmBreadth,
-  IAutoMovieHumanArmFrame,
-  IAutoMovieHumanArmHandControls,
   IAutoMovieHumanArmJointWindows,
   IAutoMovieHumanArmWalk,
-  IAutoMovieHumanSectionSite,
-  IAutoMovieHumanSectionSource,
-  IAutoMovieHumanSiteControls,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
-  IAutoMovieHumanWalkPart,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmBreadth } from "./AutoMovieHumanArmBreadth";
-import { AutoMovieHumanArmFrame } from "./AutoMovieHumanArmFrame";
-import { AutoMovieHumanArmHandControls } from "./AutoMovieHumanArmHandControls";
-import { AutoMovieHumanSiteControls } from "./AutoMovieHumanSiteControls";
-import { AutoMovieHumanSiteDefinition } from "./AutoMovieHumanSiteDefinition";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
+import { HUMAN_ARM_WALK_ORDER } from "../internal/arm/arm-walk/HUMAN_ARM_WALK_ORDER";
+import { HUMAN_ARM_WALK_SITES } from "../internal/arm/arm-walk/HUMAN_ARM_WALK_SITES";
+import { humanArmWalkCreate } from "../internal/arm/arm-walk/humanArmWalkCreate";
+import { humanArmWalkDefine } from "../internal/arm/arm-walk/humanArmWalkDefine";
+import { humanArmWalkPrepare } from "../internal/arm/arm-walk/humanArmWalkPrepare";
 
 /**
  * One arm with its palm as one walk over the humerus, the forearm and the third
@@ -57,21 +48,13 @@ export namespace AutoMovieHumanArmWalk {
    * The published sites, from the shoulder to the knuckles; a caller may give
    * fewer while a law is owed.
    */
-  export const SITES: readonly string[] = [
-    "deltoid",
-    "biceps",
-    "elbow",
-    "forearm",
-    "wrist",
-    "crease",
-    "knuckles",
-  ];
+  export const SITES = HUMAN_ARM_WALK_SITES;
 
   /**
    * Control points and ring phases of every section, a multiple of 4: the
    * trunk's density, over the reference arm's spans.
    */
-  export const ORDER: number = 256;
+  export const ORDER = HUMAN_ARM_WALK_ORDER;
 
   /**
    * Prepare the common scalar/frame laws before either adjoining original is
@@ -110,109 +93,19 @@ export namespace AutoMovieHumanArmWalk {
     measuring?: IAutoMovieHumanArmWalk.IMeasuring,
     connection?: IAutoMovieHumanArmWalk.IShared,
   ): IAutoMovieHumanArmWalk.IPrepared {
-    // A shared frame is one its owner already created successfully.
-    const arranged: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput> =
-      connection !== undefined
-        ? { success: true, value: connection.frame }
-        : AutoMovieHumanArmFrame.create({
-            name,
-            bones,
-            knuckle,
-            reach,
-            sites,
-            joints,
-            gap,
-            crease,
-            radial,
-            order: ORDER,
-          });
-    function fail(detail: string): IAutoMovieHumanArmWalk.IPrepared {
-      return {
-        controls: null,
-        diagnostics: [
-          {
-            producer: `view.${name}`,
-            level: 2,
-            contract: "shoulder source",
-            detail,
-          },
-        ],
-      };
-    }
-    if (!arranged.success) return fail(arranged.reason);
-    const arrangement: IAutoMovieHumanArmFrame.IOutput = arranged.value;
-    const source: IAutoMovieHumanWalkPart.ISource = arrangement.source;
-    const run: number = arrangement.run;
-    const d: number = arrangement.humerus;
-    const handControls: IAutoMovieHumanArmHandControls.IOutput | undefined =
-      connection?.hand ??
-      (source.input.sites.some(
-        (site: IAutoMovieHumanSectionSite): boolean => site.site === "forearm",
-      ) &&
-      source.input.sites.some(
-        (site: IAutoMovieHumanSectionSite): boolean => site.site === "wrist",
-      )
-        ? AutoMovieHumanArmHandControls.create(arrangement)
-        : undefined);
-    if (handControls?.hand.controls === null) return handControls.hand;
-    const connected: IAutoMovieHumanSectionSource =
-      handControls?.connect(source.input) ?? source.input;
-
-    /*
-     * Original callers lacking a hand chart retain their direct whole-source
-     * controls.
-     */
-    function shared(
-      input: IAutoMovieHumanSectionSource,
-    ): IAutoMovieHumanArmWalk.IPrepared {
-      const prepared: IAutoMovieHumanSiteControls.IOutput =
-        AutoMovieHumanSiteControls.prepare(input);
-      if (prepared.controls === null)
-        return { controls: null, diagnostics: prepared.diagnostics };
-      const original: IAutoMovieHumanSiteControls.IControls = prepared.controls;
-      const wrist: IAutoMovieHumanSectionSite | undefined = input.sites.find(
-        (site: IAutoMovieHumanSectionSite): boolean => site.site === "wrist",
-      );
-      const hand: IAutoMovieHumanArmWalk.IHandChart | null =
-        wrist === undefined
-          ? null
-          : {
-              domain: [wrist.station, original.scalars.stations.at(-1)!],
-              stations: [
-                wrist.station,
-                ...original.scalars.stations.filter(
-                  (station: number): boolean => station > wrist.station,
-                ),
-              ],
-            };
-      return {
-        controls: { ...original, hand },
-        diagnostics: prepared.diagnostics,
-      };
-    }
-    const prepareInput: (
-      input: IAutoMovieHumanSectionSource,
-    ) => IAutoMovieHumanArmWalk.IPrepared = handControls?.prepare ?? shared;
-    if (measuring === undefined) return prepareInput(connected);
-    const end: number = source.station(
-      0,
-      (run + measuring.humerus / 2) / (run + d),
+    return humanArmWalkPrepare(
+      name,
+      bones,
+      knuckle,
+      reach,
+      sites,
+      joints,
+      gap,
+      crease,
+      radial,
+      measuring,
+      connection,
     );
-    if (end > source.runs[0]!.end)
-      return fail(
-        "The selected deltoid measuring domain enters the elbow turn",
-      );
-    const normalized: IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult> =
-      AutoMovieHumanArmBreadth.fit(
-        connected,
-        name.endsWith("left") ? "left" : "right",
-        [0, end],
-        measuring.breadth,
-        measuring.lateral,
-      );
-    return !normalized.success
-      ? fail(normalized.reason)
-      : prepareInput(normalized.value.input);
   }
 
   /**
@@ -222,7 +115,7 @@ export namespace AutoMovieHumanArmWalk {
   export function define(
     ...args: IAutoMovieHumanArmWalk.DefineArgs
   ): IAutoMovieHumanSourceDefinition {
-    return AutoMovieHumanSiteDefinition.publish(prepare(...args));
+    return humanArmWalkDefine(...args);
   }
 
   /** Loft the same normalized definition that attachment consumers can retain. */
@@ -238,19 +131,17 @@ export namespace AutoMovieHumanArmWalk {
     radial?: AutoMovieVector3Tuple,
     measuring?: IAutoMovieHumanArmWalk.IMeasuring,
   ): IAutoMovieHumanSourceRealization {
-    return AutoMovieHumanSiteViewPart.loft(
-      define(
-        name,
-        bones,
-        knuckle,
-        reach,
-        sites,
-        joints,
-        gap,
-        crease,
-        radial,
-        measuring,
-      ),
+    return humanArmWalkCreate(
+      name,
+      bones,
+      knuckle,
+      reach,
+      sites,
+      joints,
+      gap,
+      crease,
+      radial,
+      measuring,
     );
   }
 }

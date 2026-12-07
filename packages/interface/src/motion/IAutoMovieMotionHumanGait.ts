@@ -155,8 +155,7 @@ export namespace IAutoMovieMotionHumanGait {
    */
   export interface IMarch extends IAutoMovieMotionHumanGait.IParams {
     /**
-     * The drill regulation (`HUMAN_DRILL_CADENCES`); TC 3-21.5's quick time
-     * (`MARCH`) when absent.
+     * The drill regulation; TC 3-21.5's quick time when absent.
      */
     regulation?: IAutoMovieMotionHumanDrillRegulation.Name;
 

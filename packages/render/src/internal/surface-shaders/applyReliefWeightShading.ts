@@ -1,0 +1,18 @@
+import type * as THREE from "three";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { createReliefWeightShaderPatch } from "./createReliefWeightShaderPatch";
+
+/**
+ * Scale a material's normal-map slopes by each vertex's relief weight (the
+ * mesh's `reliefWeight` attribute, interpolated across the triangle), before
+ * any detail map or overlay blends in, so a relief deepens or flattens across
+ * the surface while the finer detail stays even. The material must carry a
+ * tangent-space `normalMap`, and every mesh drawn with it must carry the
+ * attribute.
+ */
+export function applyReliefWeightShading(material: THREE.Material): void {
+  addRenderShaderPatch(
+    material,
+    createReliefWeightShaderPatch(),
+  );
+}

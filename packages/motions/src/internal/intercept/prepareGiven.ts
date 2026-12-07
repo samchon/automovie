@@ -1,0 +1,116 @@
+import { AutoMovieEngineVector3, AutoMovieEngineRigidTransform, AutoMovieEngineFilmTolerance, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import type { IHumanLimbBeneathGoal } from "../reach-placement/IHumanLimbBeneathGoal";
+import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
+
+import type { IHeld } from "./IHeld";
+import type { IGiven } from "./IGiven";
+import type { IGiveSample } from "./IGiveSample";
+
+/**
+ * Prepare the displaced goal in its holding frame at the response's
+ * landmarks, the meeting first, then the window's end. Each landmark's sample
+ * is read once here; the position curve refines the response between them
+ * without fitting the arm again, sampling the goal only at the points it
+ * tests.
+ */
+export function prepareGiven(
+  context: IAutoMovieMotionHumanActionContext,
+  hand: IHeld,
+  shiftAt: (t: number) => IAutoMovieVector3,
+  times: readonly number[],
+  end: number,
+): IGiven {
+  const hanging: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+    context.body,
+    hand.side,
+  )(context.entry.posture);
+  const natural: (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null =
+    prepareHumanNaturalBend(context, hand.side);
+  function sample(t: number): IGiveSample {
+    const held: IHumanLimbBeneathGoal = hand.beneath.goal(t);
+    const shift: IAutoMovieVector3 = shiftAt(t);
+    return {
+      held,
+      shift,
+      point: AutoMovieEngineVector3.add(
+        held.point,
+        held.frame === undefined
+          ? shift
+          : AutoMovieEngineRigidTransform.prepareLocalDirection(held.frame)(
+              shift,
+            ),
+      ),
+    };
+  }
+  // The response keys' samples, read once: the keys and the refinement
+  // read them from this prepared table.
+  const prepared: readonly IGiveSample[] = times.map(sample);
+  return {
+    keys: times.map((t: number, index: number): IHumanLimbKey => {
+      const { held, point, shift }: IGiveSample = prepared[index]!;
+      const frame: IAutoMovieRigidTransform | undefined = held.frame;
+      // A catch declares no pole of its own at a singular natural bend.
+      const bend: IAutoMovieVector3 =
+        natural(AutoMovieEngineVector3.add(held.world, shift)) ?? hanging;
+      return {
+        type: index === 0 ? "pass" : "stop",
+        time: t,
+        goal: {
+          point,
+          rotation: held.rotation,
+          bend:
+            frame === undefined
+              ? bend
+              : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(bend),
+        },
+        pose: context.entry.pose,
+        ...(frame === undefined ? {} : { frame }),
+      };
+    }),
+    position(): IAutoMovieMotionHumanPreparedCurve {
+      // The landmarks: every response key, then the window's end when no
+      // key falls on it. Between them the refinement samples the goal only
+      // at the seconds it tests.
+      const closed: boolean = times.at(-1) === end;
+      const landmarks: readonly number[] = closed ? times : [...times, end];
+      const table: ReadonlyMap<number, IGiveSample> = new Map(
+        landmarks.map((t: number, index: number): [number, IGiveSample] => [
+          t,
+          prepared[index] ?? sample(t),
+        ]),
+      );
+      const stops: ReadonlySet<number> = new Set(landmarks.slice(1));
+      function point(t: number): IAutoMovieVector3 {
+        return (table.get(t) ?? sample(t)).point;
+      }
+      let curve!: IAutoMovieMotionHumanPreparedCurve;
+      placeHumanKeys({
+        times: landmarks,
+        error: (keys: readonly number[]): ((t: number) => number) => {
+          curve = prepareHumanCurve({
+            type: "vector",
+            keys: keys.map(
+              (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
+                type: stops.has(time) ? "stop" : "pass",
+                time,
+                value: point(time),
+              }),
+            ),
+          });
+          const read: (t: number) => IAutoMovieVector3 =
+            prepareReadPreparedVector(curve);
+          return (t: number): number =>
+            AutoMovieEngineVector3.distance(read(t), point(t)) /
+            AutoMovieEngineFilmTolerance.REFINEMENT;
+        },
+      });
+      return curve;
+    },
+  };
+}

@@ -1,6 +1,6 @@
 import type { IAutoMovieSolidJoin } from "@automovie/interface";
 
-import { AutoMovieEngineSolidJoin } from "./AutoMovieEngineSolidJoin";
+import { solidDiffCreate } from "../internal/solid-join/solidDiffCreate";
 
 /**
  * The solid diff: a lofted cutter subtracted from its base, with a G2 rim blend
@@ -35,6 +35,6 @@ export namespace AutoMovieEngineSolidDiff {
   export function create(
     input: IAutoMovieSolidJoin.IInput,
   ): IAutoMovieSolidJoin.IResult {
-    return AutoMovieEngineSolidJoin.create(input, "inside");
+    return solidDiffCreate(input);
   }
 }

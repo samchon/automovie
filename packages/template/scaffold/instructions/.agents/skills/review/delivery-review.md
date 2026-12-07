@@ -85,7 +85,7 @@ Record each user request against that candidate, with its review mark when one e
 
 ## Repairs
 
-<!-- @reference `readPublishedReview` in `packages/cli/src/review/AutoMovieCliReview.ts` and the `automovie review` command help. -->
+<!-- @reference `readPublishedReview` in `packages/cli/src/internal/review/reviewPublishedFile.ts` and the `automovie review` command help. -->
 
 Send the repair owner the exact passage, time or frame, failed criterion and observed loss.
 

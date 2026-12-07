@@ -1,15 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSwingData } from "./internal/AutoMovieArchetypeSwingData";
-import { rideSwing } from "./internal/rideSwing";
+import { SWING_BANDS } from "../internal/mounted-fixtures/SWING_BANDS";
+import { SWING_UNITS } from "../internal/mounted-fixtures/SWING_UNITS";
+import { rideSwing } from "../internal/playground-mechanisms/rideSwing";
+
+import { createSwingArchetype } from "../internal/mounted-fixtures/createSwingArchetype";
+import { seatSwingArchetype } from "../internal/mounted-fixtures/seatSwingArchetype";
 
 /** Constructs the swing archetype from its recipe. */
 export namespace AutoMovieArchetypeSwing {
@@ -31,79 +29,13 @@ export namespace AutoMovieArchetypeSwing {
    *   seat that would hang at or above the beam.
    */
   export function create(
-    params: AutoMovieArchetypeSwing.IParams = {},
+    params: AutoMovieArchetypeSwing.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSwing.Affordance,
     AutoMovieArchetypeSwing.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwing.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "swing",
-        AutoMovieArchetypeSwing.UNITS,
-        seed,
-        params,
-      );
-    const {
-      pivot,
-      clearance,
-      seatWidth,
-      grip,
-      mass,
-    }: Record<AutoMovieArchetypeSwing.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeSwing.BANDS,
-    );
-    if (pivot - clearance <= grip)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "swing",
-        axis: "pivot",
-        value: pivot,
-        feasible: {
-          kind: "range",
-          minimum: clearance + grip,
-          maximum: null,
-          unit: "m",
-        },
-        reason: "the seat must hang below the chain grips under the beam",
-        fix: "raise the beam or lower the seat clearance",
-      });
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSwing.Affordance,
-      AutoMovieArchetypeSwing.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "swing",
-      material: "steel",
-      draw,
-    });
-    const span: number = seatWidth + 0.6;
-    for (const side of [-1, 1] as const)
-      builder.rod(
-        side < 0 ? "rightPost" : "leftPost",
-        0.04,
-        AutoMovieEngineVector3.create((side * span) / 2, 0, 0),
-        AutoMovieEngineVector3.create((side * span) / 2, pivot, 0),
-        { color: "#2d6a4f" },
-      );
-    builder.rod(
-      "beam",
-      0.05,
-      AutoMovieEngineVector3.create(-span / 2, pivot, 0),
-      AutoMovieEngineVector3.create(span / 2, pivot, 0),
-      { color: "#2d6a4f" },
-    );
-    builder.affordance({
-      id: "ground",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, 0),
-      ),
-      extent: null,
-      width: span,
-      depth: 2 * pivot,
-    });
-    return builder.build(mass);
+    return createSwingArchetype(params, seed);
   }
 
   /* The swing's dimensions and its hanging seat. */
@@ -155,57 +87,11 @@ export namespace AutoMovieArchetypeSwing {
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    pivot: "m",
-    clearance: "m",
-    seatWidth: "m",
-    seatDepth: "m",
-    grip: "m",
-    mass: "kg",
-  };
+  > = SWING_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    pivot: AutoMovieArchetypeBand.metres(
-      2,
-      2.6,
-      AutoMovieArchetypeSwingData.ESTIMATE,
-      true,
-    ),
-    clearance: AutoMovieArchetypeBand.metres(
-      0.35,
-      0.45,
-      AutoMovieArchetypeSwingData.EN1176,
-      true,
-    ),
-    seatWidth: AutoMovieArchetypeBand.metres(
-      0.28,
-      0.5,
-      AutoMovieArchetypeSwingData.ESTIMATE,
-      true,
-    ),
-    seatDepth: AutoMovieArchetypeBand.metres(
-      0.15,
-      0.22,
-      AutoMovieArchetypeSwingData.ESTIMATE,
-      true,
-    ),
-    // Where a seated rider holds the chains: from just over the thighs to
-    // an adult's seated overhead reach.
-    grip: AutoMovieArchetypeBand.metres(
-      0.3,
-      1.2,
-      AutoMovieArchetypeSwingData.ESTIMATE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      60,
-      150,
-      AutoMovieArchetypeSwingData.ESTIMATE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SWING_BANDS;
 
   /**
    * The seat with its chains as one rigid model whose origin is the pivot: the
@@ -218,73 +104,7 @@ export namespace AutoMovieArchetypeSwing {
   export function seat(
     swing: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
   ): AutoMovieArchetype<SeatAffordance, SeatDimension> {
-    const pivot: number = swing.dimensions.pivot!;
-    const clearance: number = swing.dimensions.clearance!;
-    const seatWidth: number = swing.dimensions.seatWidth!;
-    const seatDepth: number = swing.dimensions.seatDepth!;
-    const grip: number = swing.dimensions.grip!;
-    const draw: AutoMovieArchetypeDrawSession<SeatDimension> =
-      new AutoMovieArchetypeDrawSession(
-        "swingSeat",
-        { length: "m", width: "m", depth: "m", mass: "kg" },
-        undefined,
-        {},
-      );
-    const length: number = draw.derive("length", pivot - clearance);
-    draw.derive("width", seatWidth);
-    draw.derive("depth", seatDepth);
-    // A rubber seat of about 2 kg with its chains: a provisional estimate.
-    const mass: number = draw.derive("mass", 4);
-    const builder: AutoMovieArchetypeBuilder<SeatAffordance, SeatDimension> =
-      new AutoMovieArchetypeBuilder({
-        name: "swing seat",
-        material: "rubber",
-        draw,
-      });
-    builder.box(
-      "seat",
-      AutoMovieEngineVector3.create(seatWidth, 0.03, seatDepth),
-      AutoMovieEngineVector3.create(0, -length - 0.015, 0),
-      { color: "#222222" },
-    );
-    for (const side of [-1, 1] as const) {
-      builder.rod(
-        side < 0 ? "rightChainLink" : "leftChainLink",
-        0.008,
-        AutoMovieEngineVector3.create((side * seatWidth) / 2, 0, 0),
-        AutoMovieEngineVector3.create((side * seatWidth) / 2, -length, 0),
-        { color: "#9a9a9a" },
-      );
-      builder.affordance({
-        id: side < 0 ? "rightChain" : "leftChain",
-        kind: "handle",
-        symmetry: "round",
-        grip: "power",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(
-            (side * seatWidth) / 2,
-            grip - length,
-            0,
-          ),
-          AutoMovieEngineVector3.create(0, 0, -1),
-          AutoMovieEngineVector3.create(0, 1, 0),
-        ),
-        extent: null,
-        length: 0.2,
-        aperture: 0.02,
-      });
-    }
-    builder.affordance({
-      id: "seat",
-      kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, -length, seatDepth / 2),
-      ),
-      extent: null,
-      width: seatWidth,
-      depth: seatDepth,
-    });
-    return builder.build(mass);
+    return seatSwingArchetype(swing);
   }
 
   /* The swing's ride and its contract. */

@@ -1,0 +1,58 @@
+import type { IAutoMovieLoftSectionBoundary, IAutoMovieLoftViewRead, IAutoMovieResult, IAutoMovieViewSectionField } from "@automovie/interface";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
+import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
+
+import { admit } from "./admit";
+import { valid } from "./valid";
+import { copy } from "./copy";
+import { inverse } from "./inverse";
+
+/** Read a bridge's interpolated station jets, returning endpoints exactly. */
+export function read(
+  bridge: IAutoMovieLoftSectionBoundary.IBridge,
+  station: number,
+): IAutoMovieResult<IAutoMovieLoftViewRead.IJets> {
+  const fault: string | null = admit(bridge, station);
+  if (fault !== null) return { success: false, reason: fault };
+  const [a, b]: readonly [
+    IAutoMovieLoftSectionBoundary.IEnd,
+    IAutoMovieLoftSectionBoundary.IEnd,
+  ] = bridge.ends;
+  if (station === a.station) return { success: true, value: copy(a.inputs) };
+  if (station === b.station) return { success: true, value: copy(b.inputs) };
+  const H: number = b.station - a.station;
+  // The second station derivative scales by 1 / H^2, which a span this
+  // narrow cannot hold in binary64.
+  const square: number = H * H;
+  const reciprocal: number = 1 / square;
+  if (overflowsBinary64(reciprocal))
+    return {
+      success: false,
+      reason:
+        "The native continuation's physical second derivative is not representable over this span.",
+    };
+  const u: number = (station - a.station) / H;
+  const rows: number[][] = [0, 1, 2].map((order: number): number[] =>
+    AutoMovieEngineStationHermite.combine(
+      bridge.controls[0],
+      bridge.controls[1],
+      AutoMovieEngineStationHermite.weights(u, H, order as 0 | 1 | 2, true),
+    ),
+  );
+  const values: IAutoMovieViewSectionField.IStationJet[] = Array.from(
+    { length: 8 },
+    (_: unknown, q: number): IAutoMovieViewSectionField.IStationJet =>
+      inverse([rows[0]![q]!, rows[1]![q]!, rows[2]![q]!], q < 4),
+  );
+  const inputs: IAutoMovieLoftViewRead.IJets = {
+    extents: values.slice(0, 4),
+    shoulders: values.slice(4),
+  };
+  return valid(inputs)
+    ? { success: true, value: inputs }
+    : {
+        success: false,
+        reason:
+          "The native continuation's effective scalar2 overflows, underflows or reaches a shoulder boundary.",
+      };
+}

@@ -4,8 +4,9 @@ import type { IAutoMovieDrawingFeature } from "./IAutoMovieDrawingFeature";
  * What a dimension measures, and between which two features.
  *
  * Every derivation resolves both features against the current design and
- * measures between their points. `deriveDrawing` refuses a view in
- * which two dimensions share an id.
+ * measures between their points.
+ * `AutoMovieEngineDrawing.deriveAutoMovieDrawing` refuses a view in which two
+ * dimensions share an id.
  */
 export interface IAutoMovieDrawingDimensionSpec {
   /** Dimension id, unique among the view's dimensions. */

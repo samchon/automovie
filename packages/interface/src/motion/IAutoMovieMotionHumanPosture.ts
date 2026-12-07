@@ -82,6 +82,7 @@ export interface IAutoMovieMotionHumanPosture {
   compression?: number;
 }
 
+/** The limb goals, projection and assembly of a posture. */
 export namespace IAutoMovieMotionHumanPosture {
   /** Inverse-kinematics goals by limb; a limb without one is left free. */
   export type LimbGoals = Partial<

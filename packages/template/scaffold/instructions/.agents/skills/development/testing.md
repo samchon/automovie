@@ -25,6 +25,10 @@ Write each case as an exported `test_*` function in a `test_*.ts` file under `te
 
 Run `pnpm test`, or select files by name with `pnpm test --include <term>` or `--exclude <term>`. A run with no matched case fails, as does an import or test failure. Report the executed cases and totals.
 
+## Type checking
+
+Run at most one `ttsc --watch` (`pnpm run watch`) per repository or workspace, and start it only when none is running. Inside a workspace, run `pnpm run watch` from the workspace root rather than starting separate watches inside member productions.
+
 ## Finishing a change
 
 Finish source work with the production's lint, Evidence and test commands.

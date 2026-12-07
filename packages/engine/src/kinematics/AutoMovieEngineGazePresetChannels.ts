@@ -1,7 +1,5 @@
-import {
-  AutoMovieArkitChannel,
-  AutoMovieExpressionPreset,
-} from "@automovie/interface";
+import type { AutoMovieArkitChannel, AutoMovieExpressionPreset } from "@automovie/interface";
+import { GAZE_PRESET_CHANNELS } from "../internal/gaze-aim/GAZE_PRESET_CHANNELS";
 
 /**
  * The ARKit eye channels each gaze preset expands to, with the factor its
@@ -21,21 +19,4 @@ export const AutoMovieEngineGazePresetChannels: Readonly<
     >,
     readonly (readonly [AutoMovieArkitChannel, number])[]
   >
-> = {
-  lookUp: [
-    ["eyeLookUpLeft", 1],
-    ["eyeLookUpRight", 1],
-  ],
-  lookDown: [
-    ["eyeLookDownLeft", 1],
-    ["eyeLookDownRight", 1],
-  ],
-  lookLeft: [
-    ["eyeLookOutLeft", 1],
-    ["eyeLookInRight", 1],
-  ],
-  lookRight: [
-    ["eyeLookInLeft", 1],
-    ["eyeLookOutRight", 1],
-  ],
-};
+> = GAZE_PRESET_CHANNELS;

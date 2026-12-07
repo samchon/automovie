@@ -1,0 +1,175 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+
+import type { AutoMovieCommand } from "../../command/AutoMovieCommand";
+import { buildProductionPage } from "../build/buildProductionPage";
+import { runCandidateCommand } from "../candidate/runCandidateCommand";
+import { runCaptureCommand } from "../capture/runCaptureCommand";
+import { runInspectCommand } from "../inspect/runInspectCommand";
+import { runMotionTakeCommand } from "../motionTake/runMotionTakeCommand";
+import { runProductionPhysics } from "../physics/runProductionPhysics";
+import { check } from "../production/check/check";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { runRenderCommand } from "../render/runRenderCommand";
+import { runReviewCommand } from "../review/runReviewCommand";
+import { deriveScaffoldProjectName } from "../scaffold/deriveScaffoldProjectName";
+import { promptScaffoldProjectName } from "../scaffold/promptScaffoldProjectName";
+import { selectScaffoldProjectName } from "../scaffold/selectScaffoldProjectName";
+import { writeScaffold } from "../scaffold/writeScaffold";
+import { runProductionTests } from "../testing/runProductionTests";
+import { CLI_USAGE } from "./CLI_USAGE";
+import { describeCliError } from "./describeCliError";
+import { readCliArguments } from "./readCliArguments";
+import { readCliPackageVersion } from "./readCliPackageVersion";
+
+/** Dispatch a CLI invocation and report its exit status. */
+export async function runCliCommand(argv: readonly string[], commandDirectory: string): Promise<number> {
+  /*
+   * The `automovie` CLI entry. `argv` is the full process vector; its first two
+   * positions (executable and script) are skipped.
+   *
+   * - `help` and `version` write to stdout; the version is read from this package's
+   *   `package.json`.
+   * - `create` writes a single production, or with `--workspace` a workspace root,
+   *   into the directory resolved against the working directory. The name is the
+   *   typed `--name`, else derived from the target's basename; for the working
+   *   directory itself the terminal is asked, offering `automovie-examples`,
+   *   which is used without asking when no terminal is attached.
+   * - `add` fills missing scaffold catalog entries in the working directory's
+   *   `pnpm-workspace.yaml` and writes a production into
+   *   `movies/<family>/<directory>`. Its name is `--name` or the npm-safe name
+   *   derived from the directory segment.
+   * - `capture` runs the capture command in the working directory as the
+   *   production, resolving to its status: 1 when a cell was not drawn.
+   * - `inspect` runs the inspect command in the working directory, serving the
+   *   inspector page until the process is interrupted.
+   * - `render` runs the render command in the working directory as the
+   *   production, resolving to 0 once the video is written.
+   * - `review` runs the review command, resolving to 1 when the recorded page
+   *   reported a script error.
+   * - `test` runs the production's tests in the working directory, resolving to
+   *   1 when a test failed.
+   * - `build` bundles the page with the working directory's own Vite, resolving
+   *   to 0 once the bundle is written.
+   *
+   * Resolves to the process exit code, 0 after queuing the requested stdout text
+   * or 1 after queuing a caught error's message and distinct `cause` objects'
+   * messages without stacks. Writing stderr can itself throw. The executable
+   * assigns the result to `process.exitCode` so queued output can drain.
+   * Parameter argv: The full process vector.
+   * Returns: The exit code.
+   */
+  try {
+    const command: AutoMovieCommand = readCliArguments(argv.slice(2));
+    if (command.command === "help") {
+      process.stdout.write(CLI_USAGE);
+      return 0;
+    }
+    if (command.command === "version") {
+      process.stdout.write(`${readCliPackageVersion(commandDirectory)}\n`);
+      return 0;
+    }
+    if (command.command === "capture")
+      return await runCaptureCommand({
+        args: command.args,
+        root: process.cwd(),
+        env: process.env,
+      });
+    if (command.command === "inspect")
+      return await runInspectCommand(
+        { args: command.args, root: process.cwd() },
+        commandDirectory,
+      );
+    if (command.command === "check")
+      return await check({
+        args: command.args,
+        root: process.cwd(),
+        env: process.env,
+      });
+    if (command.command === "render")
+      return await runRenderCommand({
+        args: command.args,
+        root: process.cwd(),
+        env: process.env,
+      });
+    if (command.command === "review")
+      return await runReviewCommand({
+        args: command.args,
+        root: process.cwd(),
+        env: process.env,
+      });
+    if (command.command === "physics") {
+      console.log(await runProductionPhysics(process.cwd(), command.args));
+      return 0;
+    }
+    if (command.command === "candidate") {
+      console.log(
+        await runCandidateCommand({
+          root: process.cwd(),
+          args: command.args,
+        }),
+      );
+      return 0;
+    }
+    if (command.command === "test")
+      return await runProductionTests(process.cwd(), command.args);
+    if (command.command === "build") {
+      // Vite's CommonJS entry warns once per load; the command loads it on purpose.
+      process.env.VITE_CJS_IGNORE_WARNING = "true";
+      return await buildProductionPage({
+        root: process.cwd(),
+        args: command.args,
+        vite: loadProductionDependency(process.cwd(), "vite"),
+      });
+    }
+    if (command.command === "motion-take") {
+      console.log(
+        await runMotionTakeCommand({
+          root: process.cwd(),
+          args: command.args,
+        }),
+      );
+      return 0;
+    }
+    if (command.command === "add") {
+      const root: string = process.cwd();
+      if (!fs.existsSync(path.join(root, "pnpm-workspace.yaml")))
+        throw new Error(
+          `add runs at an AutoMovie workspace root, and ${root} has no pnpm-workspace.yaml; create one with automovie create <directory> --workspace.`,
+        );
+      process.stdout.write(
+        writeScaffold(
+          path.join(root, "movies", command.family, command.directory),
+          {
+            kind: "workspace-production",
+            name: command.name ?? deriveScaffoldProjectName(command.directory),
+          },
+          command.force,
+          path.join(root, "pnpm-workspace.yaml"),
+        ),
+      );
+      return 0;
+    }
+
+    // Create: a typed or derived name, else the terminal's answer for the working directory itself.
+    process.stdout.write(
+      writeScaffold(
+        path.resolve(process.cwd(), command.directory),
+        {
+          kind: command.workspace ? "workspace" : "production",
+          name:
+            selectScaffoldProjectName({
+              directory: command.directory,
+              cwd: process.cwd(),
+              ...(command.name === undefined ? {} : { name: command.name }),
+            }) ?? (await promptScaffoldProjectName()),
+        },
+        command.force,
+      ),
+    );
+    return 0;
+  } catch (error) {
+    process.stderr.write(describeCliError(error));
+    return 1;
+  }
+}

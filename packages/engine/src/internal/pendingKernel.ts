@@ -1,4 +1,4 @@
-/*
+/**
  * The body of a declared kernel that has none yet.
  */
 export function pendingKernel(

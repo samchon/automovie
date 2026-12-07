@@ -39,7 +39,7 @@ export interface IAutoMovieHumanHeadSection {
   /**
    * The neck tube's share of the cranium, in [0, 1]: 1 under the jaw, where the
    * cranium is the neck's tube, falling to 0 as the skull's sizes take over by
-   * the nose's base (`AutoMovieHumanHeadSection`). The face merges onto the
+   * the nose's base. The face merges onto the
    * tube by adding volume in that share.
    */
   tube: number;

@@ -39,7 +39,7 @@ export function skipVanishedEntries(
           if (args.kind !== "entry-point") return undefined;
           const file: string = path.resolve(root, args.path);
           if (fs.existsSync(file)) return undefined;
-          vanished.add(path.parse(file).name);
+          vanished.add(path.basename(file).replace(/(?:\.test)?\.tsx?$/u, ""));
           return { path: file, namespace: NAMESPACE };
         },
       );

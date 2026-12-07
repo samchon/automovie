@@ -11,8 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { crawl } from "../../floor/internal/crawl";
-import { lieDown } from "../../floor/internal/lieDown";
+import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -54,7 +53,7 @@ export function floorCases(
           [{ subject: "a", body: who.body }],
           AutoMovieMotionHumanChain.subject("a").play({
             name: "lieDown",
-            template: lieDown,
+            template: AutoMovieMotionHumanFloor.lieDown,
             params,
           }).node,
         );
@@ -102,7 +101,7 @@ export function floorCases(
           [{ subject: "a", body: who.body }],
           AutoMovieMotionHumanChain.subject("a").play({
             name: "crawl",
-            template: crawl.prepare,
+            template: AutoMovieMotionHumanFloor.crawl,
             params,
           }).node,
         );

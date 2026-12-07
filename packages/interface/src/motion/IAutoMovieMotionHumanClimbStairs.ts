@@ -20,7 +20,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * ascending it lifts beside the riser and follows the line of the nosings,
  * descending it moves forward and lowers once its heel is past the nosing. The
  * pelvis moves between the stances on minimum-jerk progress over the middle of
- * the two feet, half a step behind them over the floor (`climbStairsPelvis`).
+ * the two feet, half a step behind them over the floor.
  * Its height at a stance is the highest from which both legs reach their feet,
  * so the lower foot's leg is straight and the upper one's bent; it changes
  * while a foot swings and holds in double support, and is lowered wherever
@@ -42,7 +42,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * `toeOff<n>` and `treadContact<n>` per step, numbered from 1.
  *
  * An optional `rail` names the bracing hand and a `bar` affordance of the fixed
- * stair prop named in `on` (`climbStairsRail`): the hand closes on the bar as
+ * stair prop named in `on`: the hand closes on the bar as
  * the climb starts, slides along its axis abreast of the pelvis while it bears,
  * and lets go before the final stance. A bar the displayed grip misses is
  * refused. A following walk on the landing turns there.

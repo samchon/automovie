@@ -1,0 +1,17 @@
+import type {
+  IAutoMovieCompileSweepGuideOutput,
+  IAutoMovieSweep,
+} from "@automovie/interface";
+
+import { compileSweepProfile } from "./compileSweepProfile";
+
+/** Compile a guide's wrapped angle and positive radius profile. */
+export function compileSweepGuide(
+  guide: IAutoMovieSweep.IGuide,
+  index: number,
+): IAutoMovieCompileSweepGuideOutput {
+  return {
+    angle: ((guide.angle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI),
+    radius: compileSweepProfile(guide.radii, `sweep guide ${index}`),
+  };
+}

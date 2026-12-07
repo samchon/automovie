@@ -3,8 +3,8 @@ import type { IAutoMovieCaptureFindingDiff } from "./IAutoMovieCaptureFindingDif
 
 /**
  * How one capture compared against an earlier round, cell by cell and finding
- * by finding, as `compareCaptureRounds` writes it to `comparison.json`
- * and the record keeps it.
+ * by finding, as `AutoMovieRenderCapture.compareRounds` writes it to
+ * `comparison.json` and the record keeps it.
  *
  * `.agents/skills/visual-debugging/comparison.md` pairs two cells only when
  * everything but the compared thing agrees, and reports each cell without a

@@ -1,10 +1,11 @@
-import type {
-  AutoMovieHumanSexPair,
-  IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanLegSites,
-} from "@automovie/interface";
+import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
+import { HUMAN_LEG_SITES_ANKLE_ON_MALLEOLUS } from "../internal/calibration/leg-sites/HUMAN_LEG_SITES_ANKLE_ON_MALLEOLUS";
+import { HUMAN_LEG_SITES_CALF_SHARE } from "../internal/calibration/leg-sites/HUMAN_LEG_SITES_CALF_SHARE";
+import { HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH } from "../internal/calibration/leg-sites/HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH";
+import { humanLegSitesAnkle } from "../internal/calibration/leg-sites/humanLegSitesAnkle";
+import { humanLegSitesCalf } from "../internal/calibration/leg-sites/humanLegSitesCalf";
+import { humanLegSitesThighDepth } from "../internal/calibration/leg-sites/humanLegSitesThighDepth";
 
 /**
  * The leg's surveyed sites and depth: where the calf's greatest girth stands,
@@ -28,14 +29,10 @@ import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
  */
 export namespace AutoMovieHumanLegSites {
   /** The calf level's share of the lateral malleolus to mid-patella span, women and men: 0.6414 (SD 0.0345) and 0.6537 (0.0269). */
-  export const CALF_SHARE: AutoMovieHumanSexPair<number> = [0.6414, 0.6537];
+  export const CALF_SHARE = HUMAN_LEG_SITES_CALF_SHARE;
 
   /** Thigh clearance on the proximal thigh girth, women and men, mm: R2 0.66 and 0.74, residual SD 7.0 and 6.4 mm. */
-  export const THIGH_DEPTH_ON_THIGH: IAutoMovieHumanLegSites.ThighDepthOnThigh =
-    [
-      { a: 32.27, b: 0.2183 },
-      { a: 37.12, b: 0.2197 },
-    ];
+  export const THIGH_DEPTH_ON_THIGH = HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH;
 
   /**
    * The calf's greatest girth's height.
@@ -50,11 +47,7 @@ export namespace AutoMovieHumanLegSites {
     malleolus: number,
     patella: number,
   ): number {
-    return (
-      malleolus +
-      CALF_SHARE[measures.sex === AutoMovieHumanSex.Female ? 0 : 1] *
-        (patella - malleolus)
-    );
+    return humanLegSitesCalf(measures, malleolus, patella);
   }
 
   /**
@@ -65,9 +58,7 @@ export namespace AutoMovieHumanLegSites {
    * @returns The thigh's depth, mm.
    */
   export function thighDepth(measures: IAutoMovieHumanBodyMeasures): number {
-    const fit: IThighDepthFit =
-      THIGH_DEPTH_ON_THIGH[measures.sex === AutoMovieHumanSex.Female ? 0 : 1];
-    return fit.a + fit.b * measures.thighCircumference;
+    return humanLegSitesThighDepth(measures);
   }
 
   /**
@@ -77,7 +68,7 @@ export namespace AutoMovieHumanLegSites {
    * `test_human_estimate_sites` reads 1.913 (SD 0.138) on eight legs of four
    * people, 0.0747 (SD 0.0057) of stature.
    */
-  export const ANKLE_ON_MALLEOLUS: number = 1.913;
+  export const ANKLE_ON_MALLEOLUS = HUMAN_LEG_SITES_ANKLE_ON_MALLEOLUS;
 
   /**
    * The ankle's least girth's height.
@@ -86,11 +77,6 @@ export namespace AutoMovieHumanLegSites {
    * @returns The least girth's level above the floor, mm.
    */
   export function ankle(malleolus: number): number {
-    return ANKLE_ON_MALLEOLUS * malleolus;
-  }
-
-  interface IThighDepthFit {
-    readonly a: number;
-    readonly b: number;
+    return humanLegSitesAnkle(malleolus);
   }
 }

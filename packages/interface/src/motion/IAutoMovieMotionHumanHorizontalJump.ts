@@ -1,7 +1,7 @@
 /**
  * A long jump out of a run: the run is cut at the take-off foot's footfall on
  * the board, the jump's own push-off launches at a take-off angle of about 21
- * degrees (`horizontalJump.ANGLE`), the flight is ballistic, and both feet land
+ * degrees, the flight is ballistic, and both feet land
  * in the sand with the heels at the authored distance from the take-off line,
  * absorb and rise.
  *

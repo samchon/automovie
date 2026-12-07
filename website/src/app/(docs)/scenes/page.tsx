@@ -3,9 +3,9 @@ import type { ReactElement } from "react";
 
 import { BakedManifest } from "../../../baked/BakedManifest";
 import ScenesMovie from "../../../movies/ScenesMovie";
-import { SCENES } from "../../../scenes/SCENES";
-import { SceneStatus } from "../../../scenes/package/SceneStatus";
-import type { IScene } from "../../../scenes/structures/IScene";
+import { SCENES } from "@automovie/gallery";
+import type { IScene } from "@automovie/gallery";
+import { SceneStatus } from "@automovie/gallery/compute";
 
 export const metadata: Metadata = {
   title: "Scene studies",

@@ -1,0 +1,50 @@
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import type { IAutoMovieMeasureFeatureEdges } from "@automovie/interface";
+import { measureFeatureEdges } from "./measureFeatureEdges";
+
+// An L prism of height 1: the square [0, 2]^2 without [1, 2]^2, side quads first, then caps.
+function lPrism(): { positions: number[]; indices: number[] } {
+  const profile: [number, number][] = [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2], [0, 1]];
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const quad = (...corners: number[][]): void => {
+    const base: number = positions.length / 3;
+    positions.push(...corners.flat());
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  profile.forEach(([x0, y0]: [number, number], i: number): void => {
+    const [x1, y1]: [number, number] = profile[(i + 1) % profile.length]!;
+    quad([x0, y0, 0], [x1, y1, 0], [x1, y1, 1], [x0, y0, 1]);
+  });
+  for (const [x, y] of [[0, 0], [1, 0], [0, 1]] as [number, number][]) {
+    quad([x, y, 1], [x + 1, y, 1], [x + 1, y + 1, 1], [x, y + 1, 1]);
+    quad([x, y, 0], [x, y + 1, 0], [x + 1, y + 1, 0], [x + 1, y, 0]);
+  }
+  return { positions, indices };
+}
+
+describe("measureFeatureEdges", () => {
+  test("finds the rims and vertical corners of an L prism, with only the reflex corner concave", () => {
+    const measured: IAutoMovieMeasureFeatureEdges.IResult = measureFeatureEdges({ ...lPrism(), reach: 0.05 });
+    const concave = measured.edges.filter((edge) => !edge.convex);
+    // Eight rims at each end, five outer vertical corners and the reflex one at (1, 1).
+    assert.deepEqual([measured.edges.length, concave.length], [22, 1]);
+    assert.ok([concave[0]!.a, concave[0]!.b].every((p) => p.x === 1 && p.y === 1));
+  });
+
+  test("ignores coplanar seams and lists only creases within reach of each triangle", () => {
+    const measured: IAutoMovieMeasureFeatureEdges.IResult = measureFeatureEdges({ ...lPrism(), reach: 0.05 });
+    // The straight seams at (1, 0) and (0, 1) along the sides are not creases.
+    assert.ok(measured.edges.every((edge) => !(edge.a.x === 1 && edge.a.y === 0 && edge.b.x === 1 && edge.b.y === 0)));
+    // Side 4 (from (1, 1) to (1, 2)) touches the reflex corner, so its triangles list it.
+    const reflex: number = measured.edges.findIndex((edge) => !edge.convex);
+    assert.ok(measured.triangles[8]!.includes(reflex) && measured.triangles[9]!.includes(reflex));
+    assert.equal(measured.reach, 0.05);
+  });
+
+  test("refuses a nonpositive reach, incomplete triples and an index out of range", () => {
+    assert.throws(() => measureFeatureEdges({ positions: [], indices: [], reach: 0 }), /reach must be above zero/);
+    assert.throws(() => measureFeatureEdges({ positions: [0, 0], indices: [], reach: 1 }), /complete triples/);
+    assert.throws(() => measureFeatureEdges({ positions: [0, 0, 0], indices: [0, 0, 1], reach: 1 }), /triangle 0 has an index out of range/);
+  });
+});

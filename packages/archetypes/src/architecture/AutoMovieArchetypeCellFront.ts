@@ -1,14 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCellFrontData } from "./internal/AutoMovieArchetypeCellFrontData";
+import { CELL_FRONT_BANDS } from "../internal/mounted-fixtures/CELL_FRONT_BANDS";
+import { CELL_FRONT_UNITS } from "../internal/mounted-fixtures/CELL_FRONT_UNITS";
+
+import { createCellFrontArchetype } from "../internal/mounted-fixtures/createCellFrontArchetype";
 
 /** Constructs the cell front archetype from its recipe. */
 export namespace AutoMovieArchetypeCellFront {
@@ -28,8 +25,7 @@ export namespace AutoMovieArchetypeCellFront {
    * `-X`, each a bar along `+Y` a hand grips through the gaps.
    *
    * @param params The cell's width and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The cell front.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
    *   or a width too narrow for two bars at the drawn centres.
@@ -41,88 +37,7 @@ export namespace AutoMovieArchetypeCellFront {
     AutoMovieArchetypeCellFront.Affordance,
     AutoMovieArchetypeCellFront.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension>(
-        "cellFront",
-        AutoMovieArchetypeCellFront.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeCellFront.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeCellFront.BANDS);
-    // As many bars as fit inside the width at the drawn centres: the first bar's
-    // round section and then one centre per further bar.
-    const width: number = params.width;
-    const narrowest: number = d.spacing + d.diameter;
-    if (width < narrowest)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "cellFront",
-        axis: "width",
-        value: width,
-        feasible: {
-          kind: "range",
-          minimum: narrowest,
-          maximum: null,
-          unit: "m",
-        },
-        reason: `a cell front holds at least two bars at ${d.spacing} m centres, not in ${width} m`,
-        fix: `give the cell's width, at least ${narrowest} m`,
-      });
-    const bars: number = Math.floor((width - d.diameter) / d.spacing) + 1;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeCellFront.Affordance,
-      AutoMovieArchetypeCellFront.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: "cell front",
-      draw,
-    });
-    const span: number = (bars - 1) * d.spacing;
-    for (let k: number = 0; k < bars; k++) {
-      const x: number = -span / 2 + k * d.spacing;
-      builder.rod(
-        `bar-${k + 1}`,
-        d.diameter / 2,
-        AutoMovieEngineVector3.create(x, 0, 0),
-        AutoMovieEngineVector3.create(x, d.height, 0),
-        {
-          color: "#5d6166",
-          surface: "steel",
-        },
-      );
-      builder.affordance({
-        id: `bar${k + 1}`,
-        kind: "bar",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(x, d.height / 2, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
-          AutoMovieEngineVector3.create(0, 1, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: d.diameter,
-        length: d.height,
-      });
-    }
-    for (
-      let y: number = d.brace, k: number = 1;
-      y < d.height;
-      y += d.brace, k++
-    )
-      builder.box(
-        `flat-${k}`,
-        AutoMovieEngineVector3.create(
-          span + d.diameter,
-          ESTIMATES.flat,
-          d.flat,
-        ),
-        AutoMovieEngineVector3.create(0, y, -d.diameter / 2 - d.flat / 2),
-        { color: "#5d6166", surface: "steel" },
-      );
-    return builder.build(d.mass * bars);
+    return createCellFrontArchetype(params, seed);
   }
 
   /**
@@ -157,14 +72,7 @@ export namespace AutoMovieArchetypeCellFront {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    spacing: "m",
-    brace: "m",
-    flat: "m",
-    mass: "kg",
-  };
+  > = CELL_FRONT_UNITS;
 
   /**
    * The parameters: the cell's width, and any free dimension fixed to a value
@@ -192,49 +100,6 @@ export namespace AutoMovieArchetypeCellFront {
   };
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      8 * AutoMovieArchetypeUnits.FOOT,
-      8 * AutoMovieArchetypeUnits.FOOT,
-      AutoMovieArchetypeCellFrontData.CEILING,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      (7 / 8) * AutoMovieArchetypeUnits.INCH,
-      (7 / 8) * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCellFrontData.GRILLE,
-    ),
-    spacing: AutoMovieArchetypeBand.metres(
-      4 * AutoMovieArchetypeUnits.INCH,
-      4 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCellFrontData.GRILLE,
-    ),
-    brace: AutoMovieArchetypeBand.metres(
-      12 * AutoMovieArchetypeUnits.INCH,
-      12 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCellFrontData.GRILLE,
-    ),
-    flat: AutoMovieArchetypeBand.metres(
-      (3 / 16) * AutoMovieArchetypeUnits.INCH,
-      (3 / 16) * AutoMovieArchetypeUnits.INCH,
-      'Minnesota Rule 2900.0600 subp. 13: grillage bars with "lateral bar supports 3/16 inch thick" (https://www.revisor.mn.gov/rules/2900.0600/)',
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      6,
-      9,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
-}
-
-/*
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `flat`, a horizontal flat bar's width across the
- * grille; the grip contacts are the round bars only.
- */
-const ESTIMATES: Readonly<IEstimates> = { flat: 0.05 };
-
-interface IEstimates {
-  flat: number;
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    CELL_FRONT_BANDS;
 }

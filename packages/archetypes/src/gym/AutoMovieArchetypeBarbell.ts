@@ -1,12 +1,16 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBarbellData } from "./internal/AutoMovieArchetypeBarbellData";
+import { BARBELL_BANDS } from "../internal/load-models/BARBELL_BANDS";
+import { BARBELL_BETWEEN } from "../internal/load-models/BARBELL_BETWEEN";
+import { BARBELL_DISC } from "../internal/load-models/BARBELL_DISC";
+import { BARBELL_HAND } from "../internal/load-models/BARBELL_HAND";
+import { BARBELL_SHOULDER } from "../internal/load-models/BARBELL_SHOULDER";
+import { BARBELL_SLEEVE } from "../internal/load-models/BARBELL_SLEEVE";
+import { BARBELL_THICK } from "../internal/load-models/BARBELL_THICK";
+import { BARBELL_UNITS } from "../internal/load-models/BARBELL_UNITS";
+
+import { createBarbellArchetype } from "../internal/load-models/createBarbellArchetype";
 
 /** Constructs the barbell archetype from its recipe. */
 export namespace AutoMovieArchetypeBarbell {
@@ -61,8 +65,7 @@ export namespace AutoMovieArchetypeBarbell {
    * `grip` apart.
    *
    * @param params The kind, any dimension the author fixes, and the load.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The barbell.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
@@ -73,102 +76,7 @@ export namespace AutoMovieArchetypeBarbell {
     AutoMovieArchetypeBarbell.Affordance,
     AutoMovieArchetypeBarbell.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarbell.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarbell.Dimension>(
-        "barbell",
-        AutoMovieArchetypeBarbell.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeBarbell.Kind = params.kind;
-    const d: Partial<Record<AutoMovieArchetypeBarbell.Dimension, number>> =
-      draw.dimensions(
-        AutoMovieArchetypeBarbell.BANDS[kind],
-        AutoMovieArchetypeBarbell.BANDS,
-      );
-    const half: number = d.length! / 2;
-    const collar: number = AutoMovieArchetypeBarbell.BETWEEN / 2;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeBarbell.Affordance,
-      AutoMovieArchetypeBarbell.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: kind === "mens" ? "men's barbell" : "women's barbell",
-      draw,
-    });
-    function along(
-      x: number,
-    ): ReturnType<typeof AutoMovieEngineVector3.create> {
-      return AutoMovieEngineVector3.create(x, 0, 0);
-    }
-
-    // The shaft is laid in pieces, one centred on each hand's place, so the
-    // collider nearest a grip is the shaft a hand closes on and never a disc.
-    const hand: number = d.grip! / 2;
-    const inner: number = Math.max(0, hand - AutoMovieArchetypeBarbell.HAND);
-    const outer: number = Math.min(
-      collar,
-      hand + AutoMovieArchetypeBarbell.HAND,
-    );
-    function shaft(id: string, from: number, to: number): void {
-      if (to - from > 1e-6)
-        builder.rod(id, d.diameter! / 2, along(from), along(to), {
-          color: "#b8bcc2",
-        });
-    }
-    shaft("shaft-middle", -inner, inner);
-    for (const side of [1, -1] as const) {
-      const name: string = side === 1 ? "left" : "right";
-      shaft(
-        `shaft-grip-${name}`,
-        Math.min(side * inner, side * outer),
-        Math.max(side * inner, side * outer),
-      );
-      shaft(
-        `shaft-end-${name}`,
-        Math.min(side * outer, side * collar),
-        Math.max(side * outer, side * collar),
-      );
-      builder.rod(
-        `sleeve-${name}`,
-        AutoMovieArchetypeBarbell.SLEEVE / 2,
-        along(side * collar),
-        along(side * half),
-        { color: "#b8bcc2" },
-      );
-      if (d.load! > 0)
-        builder.rod(
-          `discs-${name}`,
-          AutoMovieArchetypeBarbell.DISC / 2,
-          along(side * (collar + AutoMovieArchetypeBarbell.SHOULDER)),
-          along(
-            side *
-              Math.min(
-                half,
-                collar +
-                  AutoMovieArchetypeBarbell.SHOULDER +
-                  d.load! * AutoMovieArchetypeBarbell.THICK,
-              ),
-          ),
-          { color: "#2c2f33" },
-        );
-      builder.affordance({
-        id: side === 1 ? "gripLeft" : "gripRight",
-        kind: "handle",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          along((side * d.grip!) / 2),
-          AutoMovieEngineVector3.create(0, 0, -1),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: d.diameter!,
-        length: AutoMovieArchetypeBarbell.HAND,
-      });
-    }
-    return builder.build(d.mass! + 2 * d.load!);
+    return createBarbellArchetype(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */
@@ -178,87 +86,40 @@ export namespace AutoMovieArchetypeBarbell {
    * The distance between the inner collars, metres (IWF, the rules on the
    * barbell).
    */
-  export const BETWEEN: number = 1.31;
+  export const BETWEEN: number = BARBELL_BETWEEN;
 
   /** A sleeve's diameter, metres (IWF, the rules on the barbell). */
-  export const SLEEVE: number = 0.05;
+  export const SLEEVE: number = BARBELL_SLEEVE;
 
   /** The largest disc's diameter, metres (IWF, the rules on the barbell). */
-  export const DISC: number = 0.45;
+  export const DISC: number = BARBELL_DISC;
 
   /**
    * The inner collar's width, which the first disc sits against, metres (IWF,
    * the rules on the barbell: 30 mm).
    */
-  export const SHOULDER: number = 0.03;
+  export const SHOULDER: number = BARBELL_SHOULDER;
 
   /**
    * A disc stack's thickness per kilogram of load on its side, metres. An
    * estimate, not read at a source: a 25 kg competition disc is about 67 mm
    * thick.
    */
-  export const THICK: number = 0.0027;
+  export const THICK: number = BARBELL_THICK;
 
   /**
    * The run of the shaft one hand takes, metres. An estimate, not read at a
    * source.
    */
-  export const HAND: number = 0.12;
+  export const HAND: number = BARBELL_HAND;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    mass: "kg",
-    grip: "m",
-    load: "kg",
-  };
+  > = BARBELL_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    mens: {
-      length: AutoMovieArchetypeBand.metres(
-        2.2,
-        2.2,
-        AutoMovieArchetypeBarbellData.IWF,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.028,
-        0.028,
-        AutoMovieArchetypeBarbellData.IWF,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        20,
-        20,
-        AutoMovieArchetypeBarbellData.IWF,
-      ),
-      grip: AutoMovieArchetypeBarbellData.GRIP,
-      load: AutoMovieArchetypeBarbellData.LOAD,
-    },
-    womens: {
-      length: AutoMovieArchetypeBand.metres(
-        2.01,
-        2.01,
-        AutoMovieArchetypeBarbellData.IWF,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.025,
-        0.025,
-        AutoMovieArchetypeBarbellData.IWF,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        15,
-        15,
-        AutoMovieArchetypeBarbellData.IWF,
-      ),
-      grip: AutoMovieArchetypeBarbellData.GRIP,
-      load: AutoMovieArchetypeBarbellData.LOAD,
-    },
-  };
+  > = BARBELL_BANDS;
 }

@@ -292,9 +292,9 @@ export namespace AutoMovieEngineSchedulePlace {
    * of its own subject that set the cursor. That action is cut where the part
    * starts (the laws' cancel tables say whether it may be), so what follows
    * starts from the part's end, not from the cut action's uncut one.
-   * Parameter walk: The walk.
-   * Parameter first: The part's leading intent.
-   * Returns: The reader of where the sequence goes on, film seconds.
+   * @param walk The walk.
+   * @param first The part's leading intent.
+   * @returns The reader of where the sequence goes on, film seconds.
    */
   function prepareResume(
     walk: IAutoMovieScheduleWalk.IWalk,

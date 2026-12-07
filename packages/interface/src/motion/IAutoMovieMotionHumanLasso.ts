@@ -38,6 +38,7 @@ export interface IAutoMovieMotionHumanLasso {
    */
   dally?: IAutoMovieMotionHumanLasso.IDally;
 }
+/** The target and the dally of a lasso throw. */
 export namespace IAutoMovieMotionHumanLasso {
   /** A roping target: an animal prop's contact. */
   export interface ITarget {

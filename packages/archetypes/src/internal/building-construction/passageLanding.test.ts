@@ -1,0 +1,47 @@
+import { AutoMovieEngineQuaternion, AutoMovieEngineTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovie/interface";
+
+import { assert, test } from "../../../../../test/src/support/unit";
+import { passageLanding } from "./passageLanding";
+
+const TURN = AutoMovieEngineQuaternion.prepareAxisAngle(AutoMovieEngineVector3.create(0, 1, 0))(90);
+
+function at(x: number, y: number, z: number): IAutoMovieTransform {
+  return { ...AutoMovieEngineTransform.identity(), translation: AutoMovieEngineVector3.create(x, y, z), rotation: TURN };
+}
+
+const ANCHORS: Record<string, IAutoMovieTransform> = {
+  "plaza/east": at(5, 0, 1),
+  "hall/door/clear/left": at(2, 0.5, -1),
+  "hall/door/clear/right": at(2, 0.5, 1),
+  "hall/door/clear/head": at(2, 2.6, -1),
+};
+
+const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
+  id: "street/bridge",
+  seed: undefined,
+  frame: AutoMovieEngineTransform.identity(),
+  anchor: (name: string): IAutoMovieTransform => {
+    const anchor: IAutoMovieTransform | undefined = ANCHORS[name];
+    if (anchor === undefined) throw new Error(`no anchor ${name}`);
+    return anchor;
+  },
+};
+
+test("lands a bare endpoint on its anchor", (): void => {
+  assert.deepEqual(passageLanding(CONTEXT, "plaza/east", 1, undefined), ANCHORS["plaza/east"]);
+});
+
+test("lands an opening endpoint at its clear section's sill midpoint, keeping the left frame's rotation", (): void => {
+  const landing: IAutoMovieTransform = passageLanding(CONTEXT, { opening: "hall/door" }, 2, 2.1);
+  assert.deepEqual(landing.translation, { x: 2, y: 0.5, z: 0 });
+  assert.deepEqual(landing.rotation, TURN);
+});
+
+test("refuses a passage wider or taller than the clear section", (): void => {
+  assert.throws(
+    () => passageLanding(CONTEXT, { opening: "hall/door" }, 2.01, undefined),
+    /^Error: passage "street\/bridge" does not fit the clear section of opening "hall\/door"$/,
+  );
+  assert.throws(() => passageLanding(CONTEXT, { opening: "hall/door" }, 1, 2.2), /does not fit the clear section/);
+});

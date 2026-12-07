@@ -30,6 +30,7 @@ export interface IAutoMovieMotionHumanPlaceOverHead {
   side?: AutoMovieHumanSide;
 }
 
+/** The loop measure and the reach of an over-head placement. */
 export namespace IAutoMovieMotionHumanPlaceOverHead {
   /** A held loop with fixed aperture geometry. */
   export interface IMeasure extends IAutoMovieMotionHumanPlaceOverHead {

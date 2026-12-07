@@ -1,8 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { HandToolDraw } from "./internal/HandToolDraw";
+import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
+
+import { createLadleArchetype } from "../internal/hand-tool-geometry/createLadleArchetype";
 
 /** Constructs a steel ladle proxy with a pinch grip and a rounded bowl contact. */
 export namespace AutoMovieArchetypeLadle {
@@ -21,55 +20,15 @@ export namespace AutoMovieArchetypeLadle {
    */
   export function create(
     params: Pick<
-      HandToolDraw.IParams,
+      IHandToolDrawParams,
       "id" | "length" | "gripDiameter" | "mass" | "bowl"
-    > = {},
+    > | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeLadle.Affordance,
     AutoMovieArchetypeLadle.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof HandToolDraw.prepare<AutoMovieArchetypeLadle.Affordance>
-    > = HandToolDraw.prepare<AutoMovieArchetypeLadle.Affordance>(
-      "ladle",
-      params,
-      seed,
-    );
-    const length: number = d.length!;
-    const radius: number = d.gripDiameter! / 2;
-
-    const handle: number = length - d.bowl!;
-    HandToolDraw.handle(builder, handle, radius, {
-      steel: true,
-      precision: true,
-    });
-
-    // A ladle's bowl beyond its handle, its opening toward +Z.
-    builder.ball(
-      "bowl",
-      d.bowl! / 2,
-      AutoMovieEngineVector3.create(0, length - d.bowl! / 2, 0),
-      {
-        color: "#b9bcc0",
-        surface: "steel",
-      },
-    );
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      direction: "normal",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, length - d.bowl! / 2, d.bowl! / 2),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass!, { rests: "steel" });
+    return createLadleArchetype(params, seed);
   }
 
   /** Precision handle `grip` and positive-Z bowl `face`. */

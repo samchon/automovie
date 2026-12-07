@@ -34,6 +34,8 @@ Derive a support fit from the contact points, the rig's segment lengths and join
 
 Prepare the offset inverse(hand) · object at grip closure, constant until release. For placement, derive the hand goal from the object's target pose and that offset. At each sample, read the held object's world pose from the holding hand's displayed pose and the offset.
 
+When support and a fixed grip share a key, check both on the same fitted pose. Verify grip position, orientation and clearance before [planning a path](evaluation.md#solving-at-keys).
+
 ## Searches
 
 A primitive that must search, such as a whole-body fit at a support key, measures each trial after the joint limits apply. Otherwise it settles on a pose the body cannot take.

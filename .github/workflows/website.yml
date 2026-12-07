@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/website.yml"
       - "config/**"
+      - "gallery/**"
       - "website/**"
       # The site bundles these packages from source, so a change to one of
       # them is built into the site in the pull request that makes it.
@@ -18,6 +19,7 @@ on:
     paths:
       - ".github/workflows/website.yml"
       - "config/**"
+      - "gallery/**"
       - "website/**"
       - "packages/**"
       - "package.json"
@@ -83,9 +85,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: website/.bake-cache/results
-          key: website-bake-v2-${{ hashFiles('packages/*/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: website-bake-v2-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            website-bake-v2-${{ hashFiles('packages/*/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-
+            website-bake-v2-${{ hashFiles('packages/*/src/**', 'gallery/src/**', 'website/src/**', 'pnpm-lock.yaml') }}-
             website-bake-v2-
 
       # The queue stops inside this backstop so the save step still runs after
@@ -104,8 +106,10 @@ jobs:
           key: ${{ steps.gallery-cache.outputs.cache-primary-key }}
 
       - name: Export website
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: pnpm --filter @automovie/website build:export
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
 
       # The built pages are opened in a headless browser, because only the
       # browser bundle shows a package source the bundler compiled wrongly,

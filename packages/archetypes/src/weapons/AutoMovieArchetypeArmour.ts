@@ -4,20 +4,24 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import "../core/index";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { ARMOUR_BANDS } from "../internal/costume-fittings/ARMOUR_BANDS";
+import { ARMOUR_GLANCE } from "../internal/costume-fittings/ARMOUR_GLANCE";
+import { ARMOUR_MODELS } from "../internal/costume-fittings/ARMOUR_MODELS";
+import { ARMOUR_UNITS } from "../internal/costume-fittings/ARMOUR_UNITS";
 import { AutoMovieArchetypeCostumeCuirass } from "./AutoMovieArchetypeCostumeCuirass";
 import { AutoMovieArchetypeCostumeGauntlet } from "./AutoMovieArchetypeCostumeGauntlet";
 import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGreave";
 import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
-import { ArmourRecipe } from "./internal/ArmourRecipe";
-import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "./internal/assembleCostumeArmour";
+import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "../internal/costume-fittings/assembleCostumeArmour";
+
+import { createArmourArchetype } from "../internal/seeded-parameters/createArmourArchetype";
+import { boneArmourArchetype } from "../internal/costume-fittings/boneArmourArchetype";
 
 /** Creates catalogue armour pieces and binds separate pieces to a wearer. */
 export namespace AutoMovieArchetypeArmour {
@@ -203,126 +207,7 @@ export namespace AutoMovieArchetypeArmour {
     params: AutoMovieArchetypeArmour.IParams,
     seed?: number,
   ): AutoMovieArchetype<Affordance, Dimension> {
-    const kind: AutoMovieArchetypeArmour.Kind = params.kind;
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeArmour.Kind,
-        (
-          params: AutoMovieArchetypeArmour.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<Affordance, Dimension>
-      >
-    > = {
-      openHelmet: (p, s) =>
-        AutoMovieArchetypeCostumeHelmet.create(
-          {
-            ...p,
-            kind: "openHelmet",
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
-              "met26453",
-              "met25388",
-              "met23232",
-              "met26508",
-              "met26512",
-              "met21972",
-            ] as const),
-          },
-          s,
-        ),
-      closedHelmet: (p, s) =>
-        AutoMovieArchetypeCostumeHelmet.create(
-          {
-            ...p,
-            kind: "closedHelmet",
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
-              "met26453",
-              "met25388",
-              "met23232",
-              "met26508",
-              "met26512",
-              "met21972",
-            ] as const),
-          },
-          s,
-        ),
-      brimmedHelmet: (p, s) =>
-        AutoMovieArchetypeCostumeHelmet.create(
-          {
-            ...p,
-            kind: "brimmedHelmet",
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
-              "met26453",
-              "met25388",
-              "met23232",
-              "met26508",
-              "met26512",
-              "met21972",
-            ] as const),
-          },
-          s,
-        ),
-      cuirass: (p, s) =>
-        AutoMovieArchetypeCostumeCuirass.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
-              "met22359",
-              "met23084",
-            ] as const),
-          },
-          s,
-        ),
-      mail: (p, s) =>
-        AutoMovieArchetypeCostumeMail.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
-              "met34324",
-              "met22415",
-              "met633538",
-              "met27635",
-            ] as const),
-          },
-          s,
-        ),
-      gauntlet: (p, s) =>
-        AutoMovieArchetypeCostumeGauntlet.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
-              "met23255",
-              "met23256",
-              "met23199",
-            ] as const),
-          },
-          s,
-        ),
-      vambrace: (p, s) =>
-        AutoMovieArchetypeCostumeVambrace.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
-              "met24896",
-              "met35850",
-            ] as const),
-          },
-          s,
-        ),
-      greave: (p, s) =>
-        AutoMovieArchetypeCostumeGreave.create(
-          {
-            ...p,
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
-              "met22970",
-              "met22276",
-            ] as const),
-          },
-          s,
-        ),
-    };
-    return variants[kind](params, seed);
+    return createArmourArchetype(params, seed);
   }
 
   /**
@@ -399,7 +284,7 @@ export namespace AutoMovieArchetypeArmour {
   /** Uses metres for lengths and kilograms for mass in bands and records. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ArmourRecipe.UNITS;
+  > = ARMOUR_UNITS;
 
   /**
    * Each kind's read pieces whole, the default first, as the Metropolitan
@@ -429,7 +314,7 @@ export namespace AutoMovieArchetypeArmour {
     [K in Kind]: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = ArmourRecipe.MODELS;
+  }> = ARMOUR_MODELS;
 
   /**
    * A plate piece's glance angle, degrees from the plate's normal, a
@@ -452,7 +337,7 @@ export namespace AutoMovieArchetypeArmour {
    * (author-hosted primary PDF,
    * https://www.researchgate.net/profile/Pawel-Zochowski/publication/320288999_NUMERICAL_ANALYSIS_OF_ENGLISH_BOWS_USED_IN_BATTLE_OF_CRECY/links/59ef29ae458515ec0c7a1284/NUMERICAL-ANALYSIS-OF-ENGLISH-BOWS-USED-IN-BATTLE-OF-CRECY.pdf).
    */
-  export const GLANCE: number = ArmourRecipe.GLANCE;
+  export const GLANCE: number = ARMOUR_GLANCE;
 
   /**
    * The band of each free dimension a piece's record leaves, by kind: the
@@ -461,7 +346,7 @@ export namespace AutoMovieArchetypeArmour {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = ArmourRecipe.BANDS;
+  > = ARMOUR_BANDS;
 
   /**
    * Chooses the covered bone by kind, using the left side for omitted limb
@@ -469,18 +354,8 @@ export namespace AutoMovieArchetypeArmour {
    */
   export function bone(
     kind: Kind,
-    side: "left" | "right" = "left",
+    side: "left" | "right" | undefined = undefined,
   ): AutoMovieHumanoidBone {
-    if (
-      kind === "openHelmet" ||
-      kind === "closedHelmet" ||
-      kind === "brimmedHelmet"
-    )
-      return "head";
-    if (kind === "cuirass" || kind === "mail") return "chest";
-    if (kind === "gauntlet") return side === "left" ? "leftHand" : "rightHand";
-    if (kind === "vambrace")
-      return side === "left" ? "leftLowerArm" : "rightLowerArm";
-    return side === "left" ? "leftLowerLeg" : "rightLowerLeg";
+    return boneArmourArchetype(kind, side);
   }
 }

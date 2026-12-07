@@ -1,0 +1,37 @@
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+
+import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
+import type { IGroomingPropDrawKindModels } from "./IGroomingPropDrawKindModels";
+import type { GroomingPropDrawFigures } from "./GroomingPropDrawFigures";
+
+/**
+ * Recorded Alltub widths and paired razor lengths and masses. Each kind uses
+ * its first row when model and seed are omitted.
+ *
+ * @see https://www.alltub.com/wp-content/uploads/2024/04/ft-tubes-lamines-en.pdf
+ * @see https://www.edwinjagger.co.uk/edwin-jagger-grey-chrome-mach-3-razor.html
+ * @see https://www.toolsofmen.com/?p=46812
+ */
+export const GROOMING_PROP_DRAW_MODELS: Readonly<{
+  [K in GroomingPropDrawKind]?: Readonly<Record<IGroomingPropDrawKindModels[K], GroomingPropDrawFigures>>;
+}> = {
+  tube: {
+    alltub13_5: { width: 0.0135 },
+    alltub19: { width: 0.019 },
+    alltub22: { width: 0.022 },
+    alltub25: { width: 0.025 },
+    alltub28: { width: 0.028 },
+    alltub30: { width: 0.03 },
+    alltub35: { width: 0.035 },
+    alltub38: { width: 0.038 },
+    alltub40: { width: 0.04 },
+    alltub50: { width: 0.05 },
+  },
+  razor: {
+    edwinJagger: { length: 0.129, mass: 0.087 },
+    gilletteMach3: {
+      length: 5.4 * AutoMovieArchetypeUnits.INCH,
+      mass: 0.035,
+    },
+  },
+};

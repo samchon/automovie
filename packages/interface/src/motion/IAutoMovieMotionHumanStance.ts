@@ -8,31 +8,19 @@ import type { IAutoMovieMotionHumanStand } from "./IAutoMovieMotionHumanStand";
  *
  * A planted posture computes no balance. A named rest or hold that fixes
  * parameter values is a preset, data spread into the law's parameters beside
- * the hold: `AutoMovieMotionHumanStance.ARMS_CROSSED`, `HANDS_ON_HIPS`,
- * `HANDS_IN_POCKETS`, `PARADE_REST`, `HANDS_CLASPED`, `HANDS_BEHIND_HEAD` and
- * `THINKING`, `REST_SIDE`, `CHIN_REST` and `ELBOW_SUPPORT` (`IRestPreset`),
- * `SQUAT_SIT` and `TAKE_COVER` (`ICrouchPreset`) and `MOUNTAIN_POSE`
- * (`IStandPreset`); a preset adds no method.
- *
- * A method here is a method of `AutoMovieMotionHumanChain` when its name is in
- * `AutoMovieMotionHumanActionName`. Any other member is a registered law or
- * row: pass it in `laws: [...]` to the performance, taking it from
- * `AutoMovieMotionHumanStance` or from the row namespace of the family, and
- * append it with `chain.registered("<name>", params)`. A member that is a
- * function, a reader or a layer says so in its own comment.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
+ * the hold: the named rests (`IRestPreset`), such as arms crossed, hands on
+ * the hips, parade rest or the thinker; the squat sit and taking cover
+ * (`ICrouchPreset`); and the mountain pose (`IStandPreset`). A preset adds no
+ * method.
  */
 
 /** The parameter types of the Stance methods. */
 export namespace IAutoMovieMotionHumanStance {
   /**
    * The places of both hands that a named rest fixes: the `left` and `right` of
-   * `rest`. Spread into `rest`'s parameters with the hold; the preset constants
-   * of `AutoMovieMotionHumanStance` (`ARMS_CROSSED`, `HANDS_ON_HIPS`,
-   * `HANDS_IN_POCKETS`, `PARADE_REST`, `HANDS_CLASPED`, `HANDS_BEHIND_HEAD` and
-   * `THINKING`) are its data and the rows of the same names read them.
+   * `rest`. Spread into `rest`'s parameters with the hold; each named rest,
+   * such as arms crossed, hands on the hips or in the pockets, parade rest,
+   * hands clasped in front or behind the head, or the thinker, is its data.
    */
   export type IRestPreset = Pick<
     IAutoMovieMotionHumanRest.IParams,
@@ -41,17 +29,15 @@ export namespace IAutoMovieMotionHumanStance {
 
   /**
    * The hold that a named stand fixes: the `hold` of `stand`, in seconds.
-   * Spread into `stand`'s parameters;
-   * `AutoMovieMotionHumanStance.MOUNTAIN_POSE` is its data and the
-   * `mountainPose` row reads it.
+   * Spread into `stand`'s parameters; the mountain pose is its data.
    */
   export type IStandPreset = Pick<IAutoMovieMotionHumanStand.IParams, "hold">;
 
   /**
    * The depth, heel position and hold that a named crouch fixes: the `depth`,
    * `heels` and `hold` of `crouch`. Spread into `crouch`'s parameters;
-   * `AutoMovieMotionHumanStance.SQUAT_SIT` and `TAKE_COVER` are its data and
-   * the rows of the same names read them.
+   * the squat sit and taking cover are its data, and
+   * `AutoMovieMotionHumanStandingTransitions.squatSit` reads the squat sit.
    */
   export type ICrouchPreset = Pick<
     IAutoMovieMotionHumanCrouch.IParams,

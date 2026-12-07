@@ -9,7 +9,7 @@ import type { IAutoMovieMotionHumanAuditMeasure } from "./IAutoMovieMotionHumanA
  * and collision-free the result looks. The reading takes the displayed pose's
  * clinical joint angles at each grid instant and measures each joint against
  * the humanoid range table the pose gate enforces (`AutoMovieEngineDefaultHumanoidRom`), by
- * the gate's own scan (`scanJointRom`): an angle outside its interval
+ * the gate's own scan: an angle outside its interval
  * overshoots by its distance to the nearer bound, an angle on an axis the joint
  * does not have by its whole magnitude, and a ball joint's combined flexion and
  * abduction by what it exceeds the swing cone. A joint the table does not list

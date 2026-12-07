@@ -1,12 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePolearmData } from "./internal/AutoMovieArchetypePolearmData";
+
+import { createPolearmArchetype } from "../internal/stage-prop-geometry/createPolearmArchetype";
+import { POLEARM_HEAD_THICKNESS } from "../internal/stage-prop-geometry/POLEARM_HEAD_THICKNESS";
+import { POLEARM_LANCE_LENGTH } from "../internal/stage-prop-geometry/POLEARM_LANCE_LENGTH";
+import { POLEARM_UNITS } from "../internal/stage-prop-geometry/POLEARM_UNITS";
+import { POLEARM_BANDS } from "../internal/stage-prop-geometry/POLEARM_BANDS";
+import { POLEARM_MODELS } from "../internal/stage-prop-geometry/POLEARM_MODELS";
 
 /** Constructs the polearm archetype from its recipe. */
 export namespace AutoMovieArchetypePolearm {
@@ -40,119 +41,7 @@ export namespace AutoMovieArchetypePolearm {
     AutoMovieArchetypePolearm.Affordance,
     AutoMovieArchetypePolearm.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePolearm.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypePolearm.Dimension>(
-        "polearm",
-        AutoMovieArchetypePolearm.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypePolearm.Kind = params.kind;
-    // A spear's head is one catalogued spearhead whole; a lance's shaft is the read lance's overall length less its head.
-    const model: ICreateModel = draw.model<AutoMovieArchetypePolearm.Model>(
-      "model",
-      params.model,
-      AutoMovieArchetypePolearm.MODELS[kind],
-    );
-    const drawn: Partial<Record<AutoMovieArchetypePolearm.Dimension, number>> =
-      {
-        ...draw.dimensions(
-          AutoMovieArchetypePolearm.BANDS[kind],
-          AutoMovieArchetypePolearm.BANDS,
-        ),
-        ...model.figures,
-      };
-    const d: Partial<Record<AutoMovieArchetypePolearm.Dimension, number>> =
-      kind === "lance"
-        ? {
-            ...drawn,
-            length: AutoMovieArchetypePolearm.LANCE_LENGTH - drawn.headLength!,
-          }
-        : drawn;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypePolearm.Affordance,
-      AutoMovieArchetypePolearm.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: kind === "staff" ? "wood" : "composite",
-      acoustic: kind === "staff" ? "wood" : "metal",
-      id: params.id,
-      name: kind,
-      draw,
-    });
-    const length: number = d.length!;
-    const head: number = d.headLength ?? 0;
-    // The head carries its read mass as its share of the whole; the shaft carries the rest.
-    const share: number = kind === "staff" ? 0 : d.headMass! / d.mass!;
-    builder.rod(
-      "shaft",
-      d.diameter! / 2,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, length, 0),
-      {
-        color: "#b98d5b",
-        ...(kind === "staff" ? {} : { share: 1 - share }),
-      },
-    );
-    builder.affordance({
-      id: "shaft",
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, length / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "two-hand",
-      aperture: d.diameter!,
-      length,
-    });
-    if (kind === "lance")
-      builder.affordance({
-        id: "grip",
-        kind: "handle",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, length / 2, 0),
-          AutoMovieEngineVector3.create(0, 0, -1),
-          AutoMovieEngineVector3.create(0, 1, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: d.diameter!,
-      });
-    if (kind !== "staff")
-      builder.box(
-        "head",
-        AutoMovieEngineVector3.create(
-          d.headWidth! * AutoMovieArchetypePolearm.HEAD_THICKNESS,
-          head,
-          d.headWidth!,
-        ),
-        AutoMovieEngineVector3.create(0, length + head / 2, 0),
-        { color: "#c9ccd1", share },
-      );
-    builder.affordance({
-      id: "tip",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, length + head, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "butt",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass!);
+    return createPolearmArchetype(params, seed);
   }
 
   /**
@@ -169,13 +58,13 @@ export namespace AutoMovieArchetypePolearm {
    * that no act reads, since the head's read mass, not its volume, places the
    * balance.
    */
-  export const HEAD_THICKNESS: number = 0.25;
+  export const HEAD_THICKNESS: number = POLEARM_HEAD_THICKNESS;
 
   /**
    * The read lance's overall length, metres: the Pattern 1894's 2.76 m (Royal
    * Armouries).
    */
-  export const LANCE_LENGTH: number = 2.76;
+  export const LANCE_LENGTH: number = POLEARM_LANCE_LENGTH;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -219,12 +108,7 @@ export namespace AutoMovieArchetypePolearm {
     [K in Kind]?: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = {
-    spear: {
-      met1989: { headLength: 0.54, headWidth: 0.048, headMass: 0.444 },
-      walesIron: { headLength: 0.362, headWidth: 0.0333, headMass: 0.1417 },
-    },
-  };
+  }> = POLEARM_MODELS;
 
   /**
    * The affordance ids:
@@ -259,14 +143,7 @@ export namespace AutoMovieArchetypePolearm {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    headLength: "m",
-    headWidth: "m",
-    headMass: "kg",
-    diameter: "m",
-    mass: "kg",
-  };
+  > = POLEARM_UNITS;
 
   /**
    * The parameters: the kind, a spear's head, and any free dimension fixed to a
@@ -296,86 +173,5 @@ export namespace AutoMovieArchetypePolearm {
   /** The band of each free dimension a head leaves, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    staff: {
-      length: AutoMovieArchetypeBand.metres(
-        1.8,
-        2.7,
-        AutoMovieArchetypePolearmData.STAFF,
-        true,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.03,
-        0.035,
-        "a staff's thickness, not read at a source",
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1,
-        1.8,
-        "an ash staff of these sizes at about 700 kg per cubic metre, not read at a source",
-        true,
-      ),
-    },
-    spear: {
-      length: AutoMovieArchetypeBand.metres(
-        2,
-        3,
-        AutoMovieArchetypePolearmData.SPEAR,
-        true,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.016,
-        0.0235,
-        AutoMovieArchetypePolearmData.SOCKETS,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1.8144,
-        2.5798,
-        AutoMovieArchetypePolearmData.SPEAR_MASS,
-      ),
-    },
-    lance: {
-      headLength: AutoMovieArchetypeBand.metres(
-        0.207,
-        0.277,
-        AutoMovieArchetypePolearmData.LANCE_HEADS,
-        true,
-      ),
-      headWidth: AutoMovieArchetypeBand.metres(
-        0.015,
-        0.015,
-        `${AutoMovieArchetypePolearmData.LANCE_HEAD}, applied to the Pattern 1894`,
-        true,
-      ),
-      headMass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.18,
-        0.18,
-        `${AutoMovieArchetypePolearmData.LANCE_HEAD}, applied to the Pattern 1894`,
-        true,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.03,
-        0.04,
-        AutoMovieArchetypePolearmData.POWER,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        2.19,
-        2.19,
-        AutoMovieArchetypePolearmData.LANCE,
-      ),
-    },
-  };
-
-  interface ICreateModel {
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypePolearm.Dimension, number>>
-    >;
-  }
+  > = POLEARM_BANDS;
 }

@@ -1,0 +1,1 @@
+export const QUANTITY_CELL_UNION_APPROXIMATION: string = "a logical volume stated as convex cells is the union of them, and this is the sum of the cells: overlapping cells are counted once each. A volume stated as a closed boundary shell is measured exactly, and a space that declares itself faceted is reported as a gap of its own";

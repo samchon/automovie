@@ -1,14 +1,15 @@
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 
-/*
+/**
  * Inspect the coarse dog rides at their faster experimental point speeds.
- * Returns: Trot and transverse-gallop subjects from the canonical pet cohort.
+ *
+ * @returns Trot and transverse-gallop subjects from the canonical pet cohort.
  */
 export function archetypeCaptureDogGaits(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   const dog: ReturnType<typeof AutoMovieArchetypeDog.create> =
     AutoMovieArchetypeDog.create(
@@ -25,12 +26,12 @@ export function archetypeCaptureDogGaits(): Readonly<
       },
       43,
     );
-  const subjects: Record<string, archetypeCaptureCatalog.ISubject> = {};
+  const subjects: Record<string, IArchetypeCaptureSubject> = {};
   for (const [gait, speed] of [
     ["trot", 2.69],
     ["gallop", 4.34],
   ] as const)
-    subjects[`ride-dog-${gait}`] = archetypeCaptureSubject.moving(
+    subjects[`ride-dog-${gait}`] = createMovingArchetypeCaptureSubject(
       "dog",
       AutoMovieArchetypeQuadruped.ride(
         dog,

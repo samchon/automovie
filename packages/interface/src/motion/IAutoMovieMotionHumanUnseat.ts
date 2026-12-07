@@ -61,6 +61,7 @@ export interface IAutoMovieMotionHumanUnseat {
   /** Seconds lying after the landing; one when absent. */
   lie?: number;
 }
+/** The falls of an unseating. */
 export namespace IAutoMovieMotionHumanUnseat {
   /**
    * How a rider leaves the saddle:

@@ -5,7 +5,7 @@ import type { IAutoMovieMotionHumanFreedomChoiceFreedomWrapped } from "./IAutoMo
  * The values of the freedoms a law leaves a held thing's grasp or pose, chosen
  * by what the fitted body makes of them: the one shared chooser of a held
  * tool's pose and of a kept grip on a handle
- * (`pushSled`).
+ * (the sled push).
  *
  * A law states a pose by values (a roll about a tool's line, a lean inside a
  * cone, a turn about a round handle, a place along its grip band) and judges

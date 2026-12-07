@@ -1,0 +1,191 @@
+import type {
+  IAutoMovieClip,
+  IAutoMovieConstraintViolation,
+  IAutoMovieLight,
+  IAutoMovieModel,
+  IAutoMoviePerformShotProps,
+  IAutoMoviePracticalLightBinding,
+  IAutoMovieSceneNode,
+  IAutoMovieTransform,
+  IAutoMovieViolationCollector,
+} from "@automovie/interface";
+
+import { appendLightMotionsArtifact } from "../shot-artifacts/appendLightMotionsArtifact";
+import { admitPracticalLightBinding } from "./admitPracticalLightBinding";
+import { compilePracticalLightClip } from "./compilePracticalLightClip";
+import type { IPracticalLightBake } from "./IPracticalLightBake";
+import type { IPracticalLightPlan } from "./IPracticalLightPlan";
+import type { IPracticalLightRefused } from "./IPracticalLightRefused";
+import type { IPracticalPropGroup } from "./IPracticalPropGroup";
+import { preparePracticalLightTimes } from "./preparePracticalLightTimes";
+import { samplePracticalPropWorlds } from "./samplePracticalPropWorlds";
+import { selectPracticalPropClips } from "./selectPracticalPropClips";
+import { selectPracticalPropWorlds } from "./selectPracticalPropWorlds";
+
+/**
+ * Resolve practical bindings against the staged scene and models and bake them
+ * after the shot's object clips are assembled. Generated clips are appended
+ * after authored light clips in binding order. The ordinary light gate checks
+ * the merged population, including collisions with authored channels, and
+ * findings on generated clips carry their source binding path. A binding an
+ * admitted flame cue names gets that flame's flicker on its intensity track,
+ * keyed on the flame's grid within the binding's `on` interval.
+ */
+export function compilePerformShotPracticalLights(
+  props: IAutoMoviePerformShotProps,
+  objectMotions: readonly IAutoMovieClip[],
+  lightMotions: IAutoMovieClip[] | undefined,
+  out: IAutoMovieViolationCollector,
+): IAutoMovieClip[] | undefined {
+  if (props.practicalLights === undefined || props.practicalLights.length === 0)
+    return lightMotions;
+
+  const scene: typeof props.staged.scene = props.staged.scene;
+  const lights: Map<string, IAutoMovieLight> = new Map(
+    scene.lights.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
+      light.id,
+      light,
+    ]),
+  );
+  const nodes: Map<string, IAutoMovieSceneNode> = new Map(
+    scene.nodes.map(
+      (node: IAutoMovieSceneNode): [string, IAutoMovieSceneNode] => [
+        node.id,
+        node,
+      ],
+    ),
+  );
+  const models: Map<string, IAutoMovieModel> = new Map(
+    (props.models ?? []).map(
+      (model: IAutoMovieModel): [string, IAutoMovieModel] => [model.id, model],
+    ),
+  );
+  const clips: IAutoMovieClip[] = [...(lightMotions ?? [])];
+  const sources: Map<number, string> = new Map();
+
+  // 1. Admit every binding against the staged scene, in source order.
+  const admissions: (IPracticalLightPlan | IPracticalLightRefused)[] =
+    props.practicalLights.map(
+      (
+        binding: IAutoMoviePracticalLightBinding,
+        index: number,
+      ): IPracticalLightPlan | IPracticalLightRefused =>
+        admitPracticalLightBinding(binding, index, {
+          lights,
+          nodes,
+          models,
+          flames: props.flames,
+          duration: props.performance.duration,
+        }),
+    );
+
+  // 2. Group the admitted bindings by prop and select each prop's clips once.
+  const groups: Map<IAutoMovieSceneNode, IPracticalPropGroup> = new Map();
+  for (const admission of admissions) {
+    if (!admission.success) continue;
+    const group: IPracticalPropGroup | undefined = groups.get(admission.prop);
+    if (group !== undefined) group.plans.push(admission);
+    else
+      groups.set(admission.prop, {
+        clips: selectPracticalPropClips(admission.prop, objectMotions),
+        plans: [admission],
+      });
+  }
+
+  // 3. Admit each binding's seconds, then sample each prop once at every
+  // second of the union of its bindings' seconds.
+  const bakes: (IPracticalLightBake | IPracticalLightRefused)[] = [];
+  for (const [prop, group] of groups) {
+    const timed: [IPracticalLightPlan, number[]][] = [];
+    const seconds: number[] = [];
+    for (const plan of group.plans) {
+      try {
+        const own: number[] = preparePracticalLightTimes(
+          plan.input,
+          group.clips.length !== 0,
+        );
+        timed.push([plan, own]);
+        seconds.push(...own);
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        bakes[plan.index] = {
+          success: false,
+          refusals: [
+            { path: plan.path, expected: error.message, value: plan.binding },
+          ],
+        };
+      }
+    }
+    if (timed.length === 0) continue;
+    const union: number[] = [...new Set(seconds)].sort(
+      (a: number, b: number): number => a - b,
+    );
+    let sampled: IAutoMovieTransform[];
+    try {
+      sampled = samplePracticalPropWorlds(prop, group.clips, union);
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      for (const [plan] of timed)
+        bakes[plan.index] = {
+          success: false,
+          refusals: [
+            { path: plan.path, expected: error.message, value: plan.binding },
+          ],
+        };
+      continue;
+    }
+    for (const [plan, own] of timed)
+      bakes[plan.index] = {
+        success: true,
+        times: own,
+        worlds: selectPracticalPropWorlds(union, sampled, own),
+      };
+  }
+
+  // 4. File findings and bake clips in source order.
+  for (const admission of admissions) {
+    if (!admission.success) {
+      for (const item of admission.refusals)
+        out.push("type", item.path, item.expected, item.value);
+      continue;
+    }
+    const bake: IPracticalLightBake | IPracticalLightRefused =
+      bakes[admission.index]!;
+    if (!bake.success) {
+      for (const item of bake.refusals)
+        out.push("type", item.path, item.expected, item.value);
+      continue;
+    }
+    sources.set(clips.length, admission.path);
+    clips.push(
+      compilePracticalLightClip(admission.input, bake.times, bake.worlds),
+    );
+  }
+
+  const findings: IAutoMovieConstraintViolation[] = [];
+  appendLightMotionsArtifact(
+    clips,
+    "$input.lightMotions",
+    new Map(
+      scene.lights.map(
+        (light: IAutoMovieLight): [string, IAutoMovieLight["type"]] => [
+          light.id,
+          light.type,
+        ],
+      ),
+    ),
+    findings,
+  );
+  for (const finding of findings) {
+    const address: RegExpExecArray | null =
+      /^\$input\.lightMotions\[(\d+)\]/.exec(finding.path);
+    const source: string | undefined =
+      address === null ? undefined : sources.get(Number(address[1]));
+    out.items.push(
+      source === undefined || address === null
+        ? finding
+        : { ...finding, path: source + finding.path.slice(address[0].length) },
+    );
+  }
+  return clips;
+}

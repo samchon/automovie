@@ -1,0 +1,133 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import {
+  prepareStandPosture,
+} from "../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
+import { preparePoseBones } from "../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
+
+/**
+ * A typed synthetic audit motion for a unit test of one audit check: one person
+ * holding the quiet stance at the origin facing +Z (`stand.posture`), the whole
+ * body displaced at each second by `shift`, under one action that spans the
+ * motion and declares the given contacts. Nothing else is read, so a check's
+ * reading follows from the displacement in closed form.
+ *
+ * @param body The person's body.
+ * @param options The displacement, the contacts and the motion's length.
+ * @returns The motion, the person's subject `a`.
+ */
+export function auditStanceMotion(
+  body: IAutoMovieMotionHumanBody,
+  options: auditStanceMotion.IOptions = {},
+): IAutoMovieMotionHumanAuditMotion {
+  const posture = prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
+  const still = preparePoseBones(body)(
+    prepareResolveHumanPosture(body)(posture).pose,
+  );
+  const bones = options.pose?.(still) ?? still;
+  const duration = options.duration ?? 1;
+  const { shift, support, water } = options;
+  return {
+    end: duration,
+    bones: () => (seconds: number) => {
+      if (shift === undefined) return bones;
+      const by = shift(seconds);
+      return bones.map((bone) =>
+        bone === undefined
+          ? undefined
+          : {
+              ...bone,
+              worldPosition: AutoMovieEngineVector3.add(bone.worldPosition, by),
+            },
+      );
+    },
+    segments: () => [
+      {
+        name: "stand",
+        offset: 0,
+        entryTime: 0,
+        end: duration,
+        ...(options.physical === true ? { physical: true } : {}),
+        plan: { end: duration, contacts: options.contacts ?? [] },
+      },
+    ],
+    ...(support === undefined
+      ? {}
+      : {
+          support:
+            (on: IAutoMovieMotionHumanContactWindow.ISupport) => (t: number) =>
+              support(on, t),
+        }),
+    ...(water === undefined
+      ? {}
+      : { water: (subject: string) => (t: number) => water(subject, t) }),
+  };
+}
+
+/** Companion types and contacts of {@link auditStanceMotion}. */
+export namespace auditStanceMotion {
+  /** How the stance is displaced and what its action declares. */
+  export interface IOptions {
+    /** The motion's length, seconds; 1 when absent. */
+    duration?: number;
+
+    /** The whole body's displacement at a second, metres; none when absent. */
+    shift?: (seconds: number) => IAutoMovieVector3;
+
+    /**
+     * A change to the still stance's bones before the displacement; none when
+     * absent.
+     */
+    pose?: (still: IAutoMovieResolvedBones) => IAutoMovieResolvedBones;
+
+    /** The action's contact windows, shares of the motion; none when absent. */
+    contacts?: readonly IAutoMovieMotionHumanContactWindow[];
+
+    /** Whether the audit judges the action's balance; false when absent. */
+    physical?: boolean;
+
+    /** Whether water carries the person at a second; never when absent. */
+    water?: (subject: string, seconds: number) => boolean;
+
+    /** The frame of a support at a second; every support fixed when absent. */
+    support?: (
+      support: IAutoMovieMotionHumanContactWindow.ISupport,
+      seconds: number,
+    ) => IAutoMovieRigidTransform;
+  }
+
+  /**
+   * Both feet planted over the whole action.
+   *
+   * @param support What they are planted on; the world floor when absent.
+   * @param load Each foot's declared share of the weight; none when absent.
+   * @returns The two windows, left first.
+   */
+  export function plants(
+    support: IAutoMovieMotionHumanContactWindow.ISupport = { kind: "ground" },
+    load?: readonly [number, number],
+  ): IAutoMovieMotionHumanContactWindow[] {
+    return (["leftFoot", "rightFoot"] as const).map(
+      (
+        part: "leftFoot" | "rightFoot",
+        i: number,
+      ): IAutoMovieMotionHumanContactWindow => ({
+        part,
+        kind: "plant",
+        start: 0,
+        end: 1,
+        support,
+        ...(load === undefined ? {} : { load: load[i]! }),
+      }),
+    );
+  }
+}

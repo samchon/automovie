@@ -1,4 +1,4 @@
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
+import { ArchetypeRegistry } from "@automovie/gallery";
 import { formatArchetypeLabel } from "../formatArchetypeLabel";
 import type { IGalleryCatalogue } from "../structures/IGalleryCatalogue";
 

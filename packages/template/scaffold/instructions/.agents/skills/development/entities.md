@@ -12,7 +12,7 @@ Compose crowd bodies through the group capability.
 
 A person has no modeled surface of its own. Clothing, a face and a build beyond the body facts stay out.
 
-Attach worn and held equipment as objects fitted to the wearer under [rigging](../3d-modeling/rigging.md#binding). Hang a sheath or scabbard with `AutoMovieMotionHumanDress.hangSheath` from `@automovie/motions`.
+Attach worn and held equipment as objects fitted to the wearer under [rigging](../3d-modeling/rigging.md#binding). Place a hip carrier with `AutoMovieMotionProp.hang` and seat its blade with `AutoMovieMotionProp.sheathe` from `@automovie/motions`.
 
 ### Objects
 

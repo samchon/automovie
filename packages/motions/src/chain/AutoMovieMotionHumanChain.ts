@@ -1,10 +1,11 @@
-import { AutoMovieEngineChain } from "@automovie/engine";
 import type {
   IAutoMovieChain,
   IAutoMovieComposition,
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
+import { emptyHumanActionChain } from "../internal/human-action-chain/emptyHumanActionChain";
+import { joinHumanActionChains } from "../internal/human-action-chain/joinHumanActionChains";
 import { AutoMovieMotionHumanChainCore } from "./AutoMovieMotionHumanChainCore";
 
 /**
@@ -26,10 +27,7 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainCore {
    * @returns The chain.
    */
   public static subject(subject: string): AutoMovieMotionHumanChain {
-    return new AutoMovieMotionHumanChain(subject, {
-      type: "sequence",
-      parts: [],
-    });
+    return new AutoMovieMotionHumanChain(subject, emptyHumanActionChain());
   }
 
   /**
@@ -48,46 +46,14 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainCore {
       >;
     },
   ): IAutoMovieChain {
-    const cast: readonly string[] = parts.map(
-      (part: AutoMovieMotionHumanChain.IPart<Params[number]>): string =>
-        part.chain.subject,
+    return joinHumanActionChains<Params>(
+      parts,
+      (
+        subject: string,
+        playing: IAutoMovieMotionHumanPlaying<Params[number]>,
+      ): IAutoMovieComposition =>
+        AutoMovieMotionHumanChain.subject(subject).play(playing).node,
     );
-    if (
-      cast.some(
-        (subject: string, i: number): boolean =>
-          cast
-            .slice(0, i)
-            .some((before: string): boolean => before === subject),
-      )
-    )
-      throw new Error(
-        `one person takes two parts of an act: ${cast.join(", ")}`,
-      );
-    return new AutoMovieEngineChain({
-      type: "sequence",
-      parts: [
-        {
-          type: "parallel",
-          parts: parts.map(
-            (
-              part: AutoMovieMotionHumanChain.IPart<Params[number]>,
-            ): IAutoMovieComposition => part.chain.node,
-          ),
-        },
-        {
-          type: "parallel",
-          parts: parts.map(
-            (
-              part: AutoMovieMotionHumanChain.IPart<Params[number]>,
-              index: number,
-            ): IAutoMovieComposition =>
-              AutoMovieMotionHumanChain.subject(cast[index]!).play(
-                part.playing,
-              ).node,
-          ),
-        },
-      ],
-    });
   }
 }
 

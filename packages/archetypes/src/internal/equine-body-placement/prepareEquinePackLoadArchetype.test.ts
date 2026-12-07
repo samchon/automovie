@@ -1,0 +1,64 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import type { AutoMovieArchetypeEquinePackLoad } from "../../animals/AutoMovieArchetypeEquinePackLoad";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import { prepareEquinePackLoadArchetype } from "./prepareEquinePackLoadArchetype";
+
+describe("prepareEquinePackLoadArchetype", (): void => {
+  const horse = AutoMovieArchetypeHorse.create({ tack: "pack" }, 77);
+  const pad = horse.affordance("leftLoad");
+  const width: number = pad.width ?? Number.NaN;
+  const depth: number = pad.depth ?? Number.NaN;
+  const load: AutoMovieArchetypeEquinePackLoad.ILoad = { length: width / 2, height: depth / 2, thickness: 0.2, mass: 30 };
+
+  test("builds a box per side, its inner face's centre on its origin", (): void => {
+    const prepared = prepareEquinePackLoadArchetype(horse, load);
+    for (const side of ["leftLoad", "rightLoad"] satisfies AutoMovieArchetypeEquinePackLoad.Side[]) {
+      const model = prepared.models[side];
+      assert.equal(model.parts.length, 1);
+      const box = model.parts[0];
+      assert.ok(box !== undefined && box.transform !== null && box.geometry.type === "primitive" && box.geometry.shape.type === "box");
+      assert.ok(AutoMovieEngineVector3.distance(box.transform.translation, { x: 0, y: 0.1, z: 0 }) <= 1e-12);
+      assert.equal(model.properties.mass, 30);
+    }
+  });
+
+  test("carries each box on its load contact through the ride", (): void => {
+    const prepared = prepareEquinePackLoadArchetype(horse, load);
+    const ride = AutoMovieArchetypeRide.along(horse, {
+      start: { x: 0, z: 0, heading: 0 },
+      startSpeed: 0,
+      cruise: 1,
+      endSpeed: 0,
+      acceleration: 1,
+      deceleration: 1,
+      legs: [{ kind: "straight", length: 4 }],
+    });
+    for (const t of [0, 1.3, ride.duration]) {
+      const sample = ride.at(t);
+      const at = prepared.at(sample);
+      assert.deepEqual(at.leftLoad, AutoMovieArchetypeFrame.compose(sample.placement, sample.archetype.affordance("leftLoad").frame));
+      assert.deepEqual(at.rightLoad, AutoMovieArchetypeFrame.compose(sample.placement, sample.archetype.affordance("rightLoad").frame));
+    }
+  });
+
+  test("refuses a load that is not positive or does not fit the pad", (): void => {
+    for (const each of [
+      { ...load, length: 0 },
+      { ...load, height: -1 },
+      { ...load, thickness: 0 },
+      { ...load, mass: 0 },
+      { ...load, length: width + 0.01 },
+      { ...load, height: depth + 0.01 },
+    ])
+      assert.throws((): unknown => prepareEquinePackLoadArchetype(horse, each), AutoMovieArchetypeRefusal);
+  });
+
+  test("refuses a horse under no pack saddle", (): void => {
+    assert.throws((): unknown => prepareEquinePackLoadArchetype(AutoMovieArchetypeHorse.create({ tack: "saddle" }, 77), load), AutoMovieArchetypeRefusal);
+  });
+});

@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanFootFrame,
 } from "@automovie/interface";
 
-import { AutoMovieHumanMonotoneCubic } from "../lofting/AutoMovieHumanMonotoneCubic";
+import { humanFootCrestForefootKnots } from "../internal/foot/foot-crest-forefoot/humanFootCrestForefootKnots";
+import { humanFootCrestForefootPrepareAcross } from "../internal/foot/foot-crest-forefoot/humanFootCrestForefootPrepareAcross";
+import { humanFootCrestForefootPrepareDepth } from "../internal/foot/foot-crest-forefoot/humanFootCrestForefootPrepareDepth";
 
 /**
  * The instep's crest over the forefoot: the dorsal profile of the foot from the
@@ -22,10 +24,7 @@ export namespace AutoMovieHumanFootCrestForefoot {
   export function knots(
     frame: IAutoMovieHumanFootFrame.IFrame,
   ): AutoMovieVector3Tuple[] {
-    return KNOTS.map(
-      (q: readonly [number, number, number]): AutoMovieVector3Tuple =>
-        frame.at(q[0], q[1], q[2] * frame.L),
-    );
+    return humanFootCrestForefootKnots(frame);
   }
 
   /**
@@ -36,12 +35,7 @@ export namespace AutoMovieHumanFootCrestForefoot {
    * @returns The height by distance from the rearmost point, in foot lengths.
    */
   export function prepareDepth(): (a: number) => number {
-    return AutoMovieHumanMonotoneCubic.prepareInterpolate(
-      KNOTS.map((q: readonly [number, number, number]): [number, number] => [
-        q[0],
-        q[2],
-      ]),
-    );
+    return humanFootCrestForefootPrepareDepth();
   }
 
   /**
@@ -52,25 +46,6 @@ export namespace AutoMovieHumanFootCrestForefoot {
    * @returns The across place by distance from the rearmost point, in foot lengths.
    */
   export function prepareAcross(): (a: number) => number {
-    return AutoMovieHumanMonotoneCubic.prepareInterpolate(
-      KNOTS.map((q: readonly [number, number, number]): [number, number] => [
-        q[0],
-        q[1],
-      ]),
-    );
+    return humanFootCrestForefootPrepareAcross();
   }
 }
-
-/*
- * The region's knots, front first: `[a, u, y / L]`. Reference median.
- */
-const KNOTS: readonly (readonly [number, number, number])[] = [
-  [0.86, 0.19, 0.1],
-  [0.8, 0.19, 0.121],
-  [0.75, 0.195, 0.146],
-  [0.7, 0.26, 0.164],
-  [0.65, 0.2965, 0.187],
-  [0.6, 0.3, 0.21],
-  [0.55, 0.3245, 0.233],
-  [0.5, 0.37, 0.258],
-];

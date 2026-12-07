@@ -3,6 +3,14 @@ import type {
   IAutoMovieHumanNailPlate,
 } from "@automovie/interface";
 
+import { HUMAN_NAIL_PLATE_LENGTH_SHARE } from "../internal/digit/nail-plate/HUMAN_NAIL_PLATE_LENGTH_SHARE";
+import { HUMAN_NAIL_PLATE_LIFT_SHARE } from "../internal/digit/nail-plate/HUMAN_NAIL_PLATE_LIFT_SHARE";
+import { HUMAN_NAIL_PLATE_SAG_SHARE } from "../internal/digit/nail-plate/HUMAN_NAIL_PLATE_SAG_SHARE";
+import { HUMAN_NAIL_PLATE_WIDTH_SHARE } from "../internal/digit/nail-plate/HUMAN_NAIL_PLATE_WIDTH_SHARE";
+import { humanNailPlateAcross } from "../internal/digit/nail-plate/humanNailPlateAcross";
+import { humanNailPlatePoint } from "../internal/digit/nail-plate/humanNailPlatePoint";
+import { humanNailPlateSize } from "../internal/digit/nail-plate/humanNailPlateSize";
+
 /**
  * The nail plate: a thin curved plate on the dorsal side of the distal
  * phalanx, its own piece in its own frame.
@@ -37,16 +45,16 @@ import type {
  */
 export namespace AutoMovieHumanNailPlate {
   /** Plate length over the distal phalanx's length: a convention (adult nails run about half). */
-  export const LENGTH_SHARE: number = 0.55;
+  export const LENGTH_SHARE = HUMAN_NAIL_PLATE_LENGTH_SHARE;
 
   /** Plate width over the section's full width at the root: a convention. */
-  export const WIDTH_SHARE: number = 0.8;
+  export const WIDTH_SHARE = HUMAN_NAIL_PLATE_WIDTH_SHARE;
 
   /** Transverse rise over the plate's width: a convention. */
-  export const SAG_SHARE: number = 0.1;
+  export const SAG_SHARE = HUMAN_NAIL_PLATE_SAG_SHARE;
 
   /** Free-edge lift over the plate's length: a convention. */
-  export const LIFT_SHARE: number = 0.05;
+  export const LIFT_SHARE = HUMAN_NAIL_PLATE_LIFT_SHARE;
 
   /**
    * The plate's dimensions.
@@ -56,9 +64,7 @@ export namespace AutoMovieHumanNailPlate {
   export function size(
     input: IAutoMovieHumanNailPlate.IInput,
   ): IAutoMovieHumanNailPlate.ISize {
-    const length: number = LENGTH_SHARE * input.phalanx;
-    const width: number = WIDTH_SHARE * input.width;
-    return { length, width, sag: SAG_SHARE * width, lift: LIFT_SHARE * length };
+    return humanNailPlateSize(input);
   }
 
   /**
@@ -69,15 +75,7 @@ export namespace AutoMovieHumanNailPlate {
   export function across(
     input: IAutoMovieHumanNailPlate.IInput,
   ): AutoMovieVector3Tuple {
-    const a: [number, number, number] = input.normal;
-    const b: [number, number, number] = input.along;
-    const c: [number, number, number] = [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
-    const l: number = Math.hypot(c[0], c[1], c[2]) || 1;
-    return [c[0] / l, c[1] / l, c[2] / l];
+    return humanNailPlateAcross(input);
   }
 
   /**
@@ -92,15 +90,6 @@ export namespace AutoMovieHumanNailPlate {
     u: number,
     v: number,
   ): AutoMovieVector3Tuple {
-    const s: IAutoMovieHumanNailPlate.ISize = size(input);
-    const e: [number, number, number] = across(input);
-    const rise: number = s.sag * (1 - v * v) + s.lift * u * u;
-    return [0, 1, 2].map(
-      (k: number): number =>
-        input.origin[k]! +
-        s.length * u * input.along[k]! +
-        (s.width / 2) * v * e[k]! +
-        rise * input.normal[k]!,
-    ) as [number, number, number];
+    return humanNailPlatePoint(input, u, v);
   }
 }

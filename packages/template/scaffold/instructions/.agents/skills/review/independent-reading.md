@@ -6,7 +6,7 @@ An independent reader is a [separate context](../story/workflow/routes.md#separa
 
 Give the reviewer the task, recipient and annotation-free body before parents, contracts or earlier verdicts. Keep Evidence answers with the answerer. Withhold opening-state comments until the first reading is recorded.
 
-Read every declared unit, in disjoint chunks when needed. Lock the first response and concrete losses. Include a quotation and locator from the body for every unit, even where it reads clearly.
+Read every declared unit, splitting a body that exceeds one read into disjoint chunks. Lock the first response and concrete losses. Include a quotation and locator from the body for every unit, even where it reads clearly.
 
 Read each layer as its recipient:
 

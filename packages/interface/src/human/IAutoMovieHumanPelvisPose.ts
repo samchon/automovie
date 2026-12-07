@@ -6,22 +6,24 @@
 export interface IAutoMovieHumanPelvisPose {
   /**
    * Sagittal tilt: positive anterior (top of the pelvis forward), negative
-   * posterior. Schema constraints: Minimum: -90; Maximum: 90; retained by
-   * Human's schema refinement.
+   * posterior.
+   *
+   * Accepted range [-90, 90].
    */
   tilt?: number;
 
   /**
    * Frontal obliquity: positive raises the left iliac crest, negative the
-   * right. Schema constraints: Minimum: -90; Maximum: 90; retained by Human's
-   * schema refinement.
+   * right.
+   *
+   * Accepted range [-90, 90].
    */
   obliquity?: number;
 
   /**
    * Transverse rotation: positive turns the front toward the person's left.
-   * Schema constraints: Minimum: -180; Maximum: 180; retained by Human's schema
-   * refinement.
+   *
+   * Accepted range [-180, 180].
    */
   rotation?: number;
 }

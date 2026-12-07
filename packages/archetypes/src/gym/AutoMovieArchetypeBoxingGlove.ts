@@ -1,13 +1,12 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBoxingGloveData } from "./internal/AutoMovieArchetypeBoxingGloveData";
+
+import { BOXING_GLOVE_BANDS } from "../internal/training-apparatus/BOXING_GLOVE_BANDS";
+import { BOXING_GLOVE_CUFF } from "../internal/training-apparatus/BOXING_GLOVE_CUFF";
+import { BOXING_GLOVE_UNITS } from "../internal/training-apparatus/BOXING_GLOVE_UNITS";
+import { BOXING_GLOVE_WEIGHTS } from "../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
+import { createBoxingGloveArchetype } from "../internal/training-apparatus/createBoxingGloveArchetype";
 
 /** Constructs the boxing glove archetype from its recipe. */
 export namespace AutoMovieArchetypeBoxingGlove {
@@ -29,85 +28,13 @@ export namespace AutoMovieArchetypeBoxingGlove {
    *   fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeBoxingGlove.IParams = {},
+    params: AutoMovieArchetypeBoxingGlove.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBoxingGlove.Affordance,
     AutoMovieArchetypeBoxingGlove.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoxingGlove.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoxingGlove.Dimension>(
-        "boxingGlove",
-        AutoMovieArchetypeBoxingGlove.UNITS,
-        seed,
-        params,
-      );
-    const weight: ICreateWeight =
-      draw.model<AutoMovieArchetypeBoxingGlove.Weight>(
-        "weight",
-        params.weight,
-        AutoMovieArchetypeBoxingGlove.WEIGHTS,
-      );
-    const d: Record<AutoMovieArchetypeBoxingGlove.Dimension, number> = {
-      ...draw.dimensions(AutoMovieArchetypeBoxingGlove.BANDS),
-      mass: weight.figures.mass!,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeBoxingGlove.Affordance,
-      AutoMovieArchetypeBoxingGlove.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "soft",
-      id: params.id,
-      name: `boxing glove ${weight.name}`,
-      draw,
-    });
-    builder.box(
-      "fist",
-      AutoMovieEngineVector3.create(d.width, d.height, d.length),
-      AutoMovieEngineVector3.create(0, d.height / 2, d.length / 2),
-      {
-        color: "#b3262d",
-      },
-    );
-    builder.box(
-      "cuff",
-      AutoMovieEngineVector3.create(
-        d.width * AutoMovieArchetypeBoxingGlove.CUFF,
-        d.height * AutoMovieArchetypeBoxingGlove.CUFF,
-        d.cuff,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        (d.height * AutoMovieArchetypeBoxingGlove.CUFF) / 2,
-        -d.cuff / 2,
-      ),
-      { color: "#b3262d" },
-    );
-    builder.affordance({
-      id: "wear",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height / 2, d.length / 2),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      direction: "normal",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height / 2, d.length),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: d.width,
-      depth: d.height,
-    });
-    return builder.build(d.mass);
+    return createBoxingGloveArchetype(params, seed);
   }
 
   /**
@@ -115,7 +42,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * as IBA Appendix 11's side view draws it: a construction proportion read off
    * the figure, which places no contact.
    */
-  export const CUFF: number = 0.75;
+  export const CUFF: number = BOXING_GLOVE_CUFF;
 
   /**
    * The affordance ids:
@@ -139,13 +66,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    height: "m",
-    width: "m",
-    cuff: "m",
-    mass: "kg",
-  };
+  > = BOXING_GLOVE_UNITS;
 
   /** The glove weights the rules set. */
   export type Weight = "8oz" | "10oz" | "12oz";
@@ -156,11 +77,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
    */
   export const WEIGHTS: Readonly<
     Record<Weight, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "8oz": { mass: 8 * AutoMovieArchetypeUnits.OUNCE },
-    "10oz": { mass: 10 * AutoMovieArchetypeUnits.OUNCE },
-    "12oz": { mass: 12 * AutoMovieArchetypeUnits.OUNCE },
-  };
+  > = BOXING_GLOVE_WEIGHTS;
 
   /**
    * The parameters: the weight, and any free dimension fixed to a value inside
@@ -179,34 +96,5 @@ export namespace AutoMovieArchetypeBoxingGlove {
   /** The band of each free dimension. */
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "mass">, IAutoMovieArchetypeBand>
-  > = {
-    length: AutoMovieArchetypeBand.metres(
-      0.2,
-      0.2,
-      `${AutoMovieArchetypeBoxingGloveData.IBA}, Appendix 11: the glove 20 cm long`,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.14,
-      0.16,
-      `${AutoMovieArchetypeBoxingGloveData.IBA}, Appendix 11: 14 to 16 cm`,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.125,
-      0.135,
-      "Iron Body Fitness 12 oz training glove, 12.5 cm high and 13.5 cm deep, as a search result gives the retailer's listing; not read",
-      true,
-    ),
-    cuff: AutoMovieArchetypeBand.metres(
-      0.08,
-      0.1,
-      `${AutoMovieArchetypeBoxingGloveData.IBA}, Appendix 11: the cuff 8 to 10 cm`,
-    ),
-  };
-
-  interface ICreateWeight {
-    name: AutoMovieArchetypeBoxingGlove.Weight | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeBoxingGlove.Dimension, number>>
-    >;
-  }
+  > = BOXING_GLOVE_BANDS;
 }

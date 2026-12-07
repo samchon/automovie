@@ -1,0 +1,27 @@
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { rootsCubicBernstein64 } from "./rootsCubicBernstein64";
+
+describe("rootsCubicBernstein64", () => {
+  test("finds the root of a degree-elevated line", () => {
+    // f(t) = 2t - 1 has Bernstein coefficients f(i / 3).
+    const roots = rootsCubicBernstein64([-1, -1 / 3, 1 / 3, 1]);
+    assert.equal(roots.length, 1);
+    assert.ok(Math.abs(roots[0]! - 0.5) < 1e-15);
+  });
+
+  test("finds the three roots of (t - 1/4)(t - 1/2)(t - 3/4)", () => {
+    // Its power form t^3 - 1.5 t^2 + 0.6875 t - 0.09375 has Bernstein
+    // coefficients d, d + c/3, d + 2c/3 + b/3, a + b + c + d.
+    const [a, b, c, d] = [1, -1.5, 0.6875, -0.09375];
+    const roots = rootsCubicBernstein64([d, d + c / 3, d + (2 * c) / 3 + b / 3, a + b + c + d]);
+    assert.equal(roots.length, 3);
+    [0.25, 0.5, 0.75].forEach((r, i) => assert.ok(Math.abs(roots[i]! - r) < 1e-12));
+  });
+
+  test("reports end roots and nothing for a zero or rootless cubic", () => {
+    assert.deepEqual(rootsCubicBernstein64([0, 1, 1, 1]), [0]);
+    assert.deepEqual(rootsCubicBernstein64([1, 1, 1, 0]), [1]);
+    assert.deepEqual(rootsCubicBernstein64([1, 1, 1, 1]), []);
+    assert.deepEqual(rootsCubicBernstein64([0, 0, 0, 0]), []);
+  });
+});

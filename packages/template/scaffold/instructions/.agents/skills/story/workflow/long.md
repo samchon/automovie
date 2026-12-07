@@ -25,7 +25,7 @@ The author finishes the whole body while its stage is disabled, inspects it unde
 
 The [evidence answerer](../answers.md) enables the stage through [evidence configuration](../../evidence/configuration.md), writes the answers and returns the gaps it cannot answer truthfully. The author fills them.
 
-Close the Evidence stage under [route completion](routes.md#completion) before independent review.
+Close the Evidence stage by setting it to `"complete"` under [route completion](routes.md#completion) before independent review.
 
 ### 3. Review
 

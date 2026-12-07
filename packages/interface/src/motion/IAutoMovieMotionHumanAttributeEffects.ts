@@ -1,7 +1,7 @@
 import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
 
 /**
- * The shape of the attribute effect table (`HUMAN_ATTRIBUTE_EFFECTS`): what
+ * The shape of the attribute effect table: what
  * each group attribute moves, each effect read between its value at the
  * attribute's 0 and at its 1.
  */
@@ -16,7 +16,7 @@ export interface IAutoMovieMotionHumanAttributeEffects {
   morale: IAutoMovieMotionHumanAttributeEffects.IMorale;
 }
 
-/** Contracts used by HUMAN_ATTRIBUTE_EFFECTS. */
+/** The effects of each group attribute. */
 export namespace IAutoMovieMotionHumanAttributeEffects {
   /** One effect: its value at the attribute's 0 and at its 1. */
   export interface IEffect {
@@ -34,7 +34,7 @@ export namespace IAutoMovieMotionHumanAttributeEffects {
 
     /**
      * The share of members locked to a beat: 0.62 at discipline 0, all at 1 (a
-     * drilled troop) (`HUMAN_ATTRIBUTE_EFFECTS`; Nessler and Gilliland 2009).
+     * drilled troop; Nessler and Gilliland 2009).
      */
     lock: IAutoMovieMotionHumanAttributeEffects.IEffect;
 
@@ -56,7 +56,7 @@ export namespace IAutoMovieMotionHumanAttributeEffects {
   export interface IFatigue {
     /**
      * The factor on a gait's speed: 1 fresh at fatigue 0 to 0.8 exhausted at 1,
-     * the `weary` manner's pace (`motionManner.PRESETS`).
+     * the `weary` manner's pace.
      */
     pace: IAutoMovieMotionHumanAttributeEffects.IEffect;
   }

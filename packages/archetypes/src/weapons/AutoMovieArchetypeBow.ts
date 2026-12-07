@@ -1,12 +1,22 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import { BOW_BANDS } from "../internal/archery-geometry/BOW_BANDS";
+import { BOW_BRACE } from "../internal/stage-prop-geometry/BOW_BRACE";
+import { BOW_BRACES } from "../internal/stage-prop-geometry/BOW_BRACES";
+import { BOW_CROSSBOW } from "../internal/stage-prop-geometry/BOW_CROSSBOW";
+import { BOW_DRAW_LENGTH } from "../internal/stage-prop-geometry/BOW_DRAW_LENGTH";
+import { BOW_KOOI } from "../internal/stage-prop-geometry/BOW_KOOI";
+import { BOW_MODELS } from "../internal/stage-prop-geometry/BOW_MODELS";
+import { BOW_STRING } from "../internal/stage-prop-geometry/BOW_STRING";
+import { BOW_UNITS } from "../internal/stage-prop-geometry/BOW_UNITS";
+import { BOW_WEIGHTS } from "../internal/stage-prop-geometry/BOW_WEIGHTS";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
-import { BowRecipe } from "./internal/BowRecipe";
-import { bowLimbs } from "./internal/bowLimbs";
+import { bowLimbs } from "../internal/stage-prop-geometry/bowLimbs";
+
+import { createBowArchetype } from "../internal/seeded-parameters/createBowArchetype";
+import { launchSpeedBowArchetype } from "../internal/stage-prop-geometry/launchSpeedBowArchetype";
 
 /** Constructs the bow archetype from its recipe. */
 export namespace AutoMovieArchetypeBow {
@@ -63,27 +73,7 @@ export namespace AutoMovieArchetypeBow {
     AutoMovieArchetypeBow.Affordance,
     AutoMovieArchetypeBow.Dimension
   > {
-    const kind: AutoMovieArchetypeBow.Kind = params.kind;
-    // Each variant admits the saved parameters with its own draw, so the table
-    // holds its producers as dispatch methods.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeBow.Kind,
-        IArchetypeDispatch<
-          Omit<AutoMovieArchetypeBow.IParams, "kind">,
-          AutoMovieArchetype<
-            AutoMovieArchetypeBow.Affordance,
-            AutoMovieArchetypeBow.Dimension
-          >
-        >
-      >
-    > = {
-      longbow: { build: AutoMovieArchetypeStageHandBowProp.create },
-      recurve: { build: AutoMovieArchetypeStageHandBowProp.create },
-      horseBow: { build: AutoMovieArchetypeStageHandBowProp.create },
-      crossbow: { build: AutoMovieArchetypeStageStockBowProp.create },
-    };
-    return variants[kind].build(params, seed);
+    return createBowArchetype(params, seed);
   }
 
   /* The bow's companion types, constants, bands and rules. */
@@ -132,13 +122,13 @@ export namespace AutoMovieArchetypeBow {
    * Practice of Archery,
    * https://gutenberg.org/cache/epub/41643/pg41643-images.html).
    */
-  export const BRACE: number = BowRecipe.BRACE;
+  export const BRACE: number = BOW_BRACE;
 
   /**
    * The string's radius, metres: half the Mary Rose arrow nocks' median 3 mm
    * width, the slot the string fills.
    */
-  export const STRING: number = BowRecipe.STRING;
+  export const STRING: number = BOW_STRING;
   /**
    * The draw length each kind's draw force is stated at, metres, from the grip
    * to the drawn nock: the longbow approximations' read 30 in, the recurve
@@ -146,17 +136,17 @@ export namespace AutoMovieArchetypeBow {
    */
   export const DRAW_LENGTH: Readonly<
     Record<Exclude<Kind, "crossbow">, number>
-  > = BowRecipe.DRAW_LENGTH;
+  > = BOW_DRAW_LENGTH;
 
   /**
    * The affordance ids:
    *
    * - `grip`: the bow's centre, taken from `+Z` with the stave along `+X`; a
    *   crossbow's stock contact beside the trigger.
-   * - `string`: the nocking point, drawn back along `+Z` from brace to the kind's
-   *   draw length.
-   * - `nock`: the nocking point, facing `+Z`, where an arrow's nock sits and the
-   *   drawing hand takes the string; it rides `string`.
+   * - `string`: the nocking point, drawn back along `+Z` from brace to the
+   *   kind's draw length.
+   * - `nock`: the nocking point, facing `+Z`, where an arrow's nock sits and
+   *   the drawing hand takes the string; it rides `string`.
    * - `rest`: the stave's `-X` side at the grip, square to the string
    *   `nockHeight` below the nocking point, where the arrow's shaft lies.
    * - `upperLimb`, `lowerLimb`: each limb's turn about the grip, following
@@ -164,9 +154,9 @@ export namespace AutoMovieArchetypeBow {
    *   its centre.
    * - `foreEnd`, `rail`: a crossbow's supporting hand contact and fixed
    *   forward-facing presentation mark.
-   * - `butt`, `trigger`, `stirrup`, `crank`: a crossbow's stock end, its trigger
-   *   under the stock, the stirrup ahead of its fore-end, and the cranequin's
-   *   crank the string follows.
+   * - `butt`, `trigger`, `stirrup`, `crank`: a crossbow's stock end, its
+   *   trigger under the stock, the stirrup ahead of its fore-end, and the
+   *   cranequin's crank the string follows.
    */
   export type Affordance =
     | "grip"
@@ -205,7 +195,7 @@ export namespace AutoMovieArchetypeBow {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BowRecipe.UNITS;
+  > = BOW_UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -255,7 +245,7 @@ export namespace AutoMovieArchetypeBow {
     [K in Kind]: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = BowRecipe.MODELS;
+  }> = BOW_MODELS;
 
   /**
    * A recurve model's brace band, the maker's for its length on a 25 in Grand
@@ -268,7 +258,7 @@ export namespace AutoMovieArchetypeBow {
         Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>
       >
     >
-  > = BowRecipe.BRACES;
+  > = BOW_BRACES;
 
   /**
    * A horse bow's draw weights as forces at 31 in, both makers' pages: "15 to
@@ -281,7 +271,7 @@ export namespace AutoMovieArchetypeBow {
         Readonly<Record<Weight, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = BowRecipe.WEIGHTS;
+  > = BOW_WEIGHTS;
 
   /**
    * The parameters: the kind, the model and a horse bow's draw weight, and any
@@ -317,7 +307,7 @@ export namespace AutoMovieArchetypeBow {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = BowRecipe.BANDS;
+  > = BOW_BANDS;
 
   /**
    * The crossbow's places along its stock and its spanning gear, metres,
@@ -346,7 +336,7 @@ export namespace AutoMovieArchetypeBow {
    * (makers list munition crossbows only), and German museum and research
    * catalogues of hunting crossbows ("Jagdarmbrust Zuggewicht").
    */
-  export const CROSSBOW: Readonly<ICrossbow> = BowRecipe.CROSSBOW;
+  export const CROSSBOW: Readonly<ICrossbow> = BOW_CROSSBOW;
 
   /**
    * Reference numbers for the provisional launch model (Kooi, On the Mechanics
@@ -362,7 +352,7 @@ export namespace AutoMovieArchetypeBow {
    * assets; launchSpeed does not reproduce native q or a measured force-draw
    * curve.
    */
-  export const KOOI: Readonly<IKooi> = BowRecipe.KOOI;
+  export const KOOI: Readonly<IKooi> = BOW_KOOI;
 
   /**
    * Each limb's turn against the string's travel, the table `upperLimb` and
@@ -379,7 +369,7 @@ export namespace AutoMovieArchetypeBow {
 
   /**
    * The provisional launch speed at a string travel, metres per second:
-   * `bowLaunchSpeed`, under the explicit stroke-factor reinterpretation
+   * under the explicit stroke-factor reinterpretation
    * documented by KOOI. It refuses an unread draw weight and does not
    * reconstruct a measured force-draw curve.
    */
@@ -388,112 +378,7 @@ export namespace AutoMovieArchetypeBow {
     mass: number,
     travel: number,
   ): number {
-    if (mass <= 0)
-      refuse(
-        "mass",
-        mass,
-        "an arrow needs positive mass",
-        "give the arrow's mass in kilograms above zero",
-      );
-    const draw: number | undefined = bow.dimensions.draw;
-    if (draw === undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: bow.archetype,
-        axis: "draw",
-        value: bow.name,
-        reason: `no source read gives the ${bow.name}'s draw weight, so its stored energy is unknown`,
-        fix: "launch from a bow whose draw weight is read",
-      });
-    if (draw <= 0)
-      refuse(
-        "draw",
-        draw,
-        "the bow needs a positive draw force",
-        "give a sourced positive draw weight in newtons",
-      );
-    const stroke: number | undefined = bow.affordance("string").travel;
-    if (stroke === undefined || stroke <= 0)
-      refuse(
-        "string",
-        stroke,
-        "the bow needs a positive string stroke",
-        "declare the string's positive travel in metres",
-      );
-    if (travel < 0 || travel > stroke)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: bow.archetype,
-        axis: "travel",
-        value: travel,
-        feasible: { kind: "range", minimum: 0, maximum: stroke, unit: "m" },
-        reason: "a launch needs string travel inside the bow's stroke",
-        fix: "give a travel from brace through the declared full draw",
-      });
-
-    // A longbow's and a crossbow's straight limbs take the straight-end bow's factor, a crossbow's provisionally.
-    const q: number =
-      bow.name === "longbow" || bow.name === "crossbow"
-        ? BowRecipe.KOOI.straight
-        : BowRecipe.KOOI.recurve;
-    if (travel === 0) return 0;
-    const share: number = travel / stroke;
-    const force: number = q * draw;
-    const full: number = force * stroke;
-    const fraction: number = share ** (1 / q);
-    const stored: number = full * fraction;
-    const virtual: number =
-      (BowRecipe.KOOI.arrow * (1 - BowRecipe.KOOI.efficiency)) /
-      BowRecipe.KOOI.efficiency;
-    const squared: number = (2 * stored) / (mass + virtual);
-
-    // A subnormal intermediate can lose precision even if a later factor
-    // recovers its range. The least normal binary64 value is 2 to the -1022.
-    const normal: number = 2 ** -1022;
-    const result: number =
-      force >= normal &&
-      full >= normal &&
-      fraction >= normal &&
-      stored >= normal &&
-      squared >= normal &&
-      Math.abs(squared) !== Infinity
-        ? Math.sqrt(squared)
-        : Math.exp(
-            (Math.log(2 * q) +
-              Math.log(draw) +
-              Math.log(stroke) -
-              Math.log(mass + virtual)) /
-              2 +
-              (Math.log(travel) - Math.log(stroke)) / (2 * q),
-          );
-    if (result < 0 || Math.abs(result) === Infinity)
-      refuse(
-        "speed",
-        result,
-        "the sampled speed is outside the representable range",
-        "use animation values with a representable speed",
-      );
-    return result;
-
-    /*
-     * Keep invalid physical inputs in the public structured refusal contract.
-     */
-    function refuse(
-      axis: string,
-      value: number | undefined,
-      reason: string,
-      fix: string,
-    ): never {
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: bow.archetype,
-        axis,
-        value,
-        reason,
-        feasible: null,
-        fix,
-      });
-    }
+    return launchSpeedBowArchetype(bow, mass, travel);
   }
 
   /** The crossbow's stock places and spanning gear, the shape of `CROSSBOW`. */

@@ -1,0 +1,26 @@
+import { prepareFirstAfter } from "../keyframes/keyframeSearch/prepareFirstAfter";
+import type { IHeldFormationSegment } from "./IHeldFormationSegment";
+
+export function prepareHeldFormationSegments<State>(
+  segments: readonly IHeldFormationSegment<State>[],
+  identity: State,
+): (t: number) => State {
+  // A cue can pass only after every preceding cue has passed. The prefix
+  // completion times preserve that priority even for overlapping cues.
+  let end = -Infinity;
+  const times = segments.map((segment): number => {
+    end = Math.max(end, segment.start, segment.end);
+    return end;
+  });
+  const after = prepareFirstAfter(
+    times.length,
+    (index) => times[index]!,
+  );
+  return (t): State => {
+    if (segments.length === 0 || t < segments[0]!.start) return identity;
+    const index = after(t);
+    const segment = segments[index];
+    if (segment !== undefined && t >= segment.start) return segment.read(t);
+    return segments[index - 1]!.retained;
+  };
+}

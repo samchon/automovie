@@ -1,9 +1,9 @@
-/** Contracts used by HumanLoad.lean. */
+/** The contracts of the lean a carried load asks. */
 export namespace IAutoMovieMotionHumanLoad {
   /**
    * The backward lean that balances a carried load, degrees about the base,
    * positive forward; null when the load's moment exceeds the body's own at a
-   * right angle, which no lean balances. Input props of HumanLoad.lean. The
+   * right angle, which no lean balances. The
    * body's mass and centre height, and the load's mass and its distance ahead
    * of the centre.
    */

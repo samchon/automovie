@@ -1,4 +1,5 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieJointPose } from "./IAutoMovieJointPose";
 
 /**
@@ -20,10 +21,28 @@ export interface IAutoMovieArticulatedRigReader<Bone extends string> {
    * @throws {RangeError} For a link the rig lacks.
    */
   demand(only?: readonly Bone[]): IAutoMovieArticulatedRigReader.IDemand;
+
+  /**
+   * Prepare a contiguous spherical path from an already admitted parent frame.
+   *
+   * Angular admission and composition follow {@link demand}. The caller supplies
+   * the unchanged parent frame and uses default travel for the enclosing pose.
+   * A missing, empty or unsupported path returns `undefined`.
+   */
+  prepareSphericalPath?(
+    parent: Bone,
+    links: readonly Bone[],
+  ): IAutoMovieArticulatedRigReader.ISphericalPath | undefined;
 }
 
 /** Companion types of {@link IAutoMovieArticulatedRigReader}. */
 export namespace IAutoMovieArticulatedRigReader {
+  /** Read a spherical path's terminal frame from its admitted parent, in metres. */
+  export type ISphericalPath = (
+    parent: IAutoMovieRigidTransform,
+    joints: readonly (Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist"> | undefined)[],
+  ) => IAutoMovieRigidTransform;
+
   /** The reader of one demand of links. */
   export interface IDemand {
     /**

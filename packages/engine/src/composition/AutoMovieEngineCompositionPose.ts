@@ -11,7 +11,7 @@ import type {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { prepareFitPhysicalWholeBodyTarget } from "../physics/internal/prepareFitPhysicalWholeBodyTarget";
+import { prepareFitPhysicalWholeBodyTarget } from "../internal/physical-contact-tracking/prepareFitPhysicalWholeBodyTarget";
 
 /** Public operations for Auto Movie Engine Composition Pose. */
 export namespace AutoMovieEngineCompositionPose {
@@ -260,7 +260,7 @@ export namespace AutoMovieEngineCompositionPose {
     const weight: number = input.approachWeight ?? 0.05;
     return (t: number): IAutoMovieResolveRelationalGoal.IResult => {
       const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(t);
-      if (!(start <= t && t < end))
+      if (t < start || t >= end)
       return {
         targets: prior,
         point: null,

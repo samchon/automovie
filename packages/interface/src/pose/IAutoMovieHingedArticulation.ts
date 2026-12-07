@@ -2,8 +2,8 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieSwivelSeed } from "./IAutoMovieSwivelSeed";
 
 /**
- * The articulation `hingedArmArticulation` chose for an arm reach, with its
- * range-of-motion cost.
+ * The articulation `AutoMovieEngineKinematics.prepareHingedArmArticulation`
+ * chose for an arm reach, with its range-of-motion cost.
  *
  * Every candidate the solver scores lands the hand on the reachable shell
  * toward the target, so the choice among them is legality first and then the
@@ -31,8 +31,9 @@ export interface IAutoMovieHingedArticulation extends IAutoMovieSwivelSeed {
    * it were clean.
    *
    * `Infinity` when the scorer found a violation with no measurable overshoot,
-   * which {@link jointRomOvershoot} reserves for a non-finite angle: unusable
-   * rather than free, so a malformed candidate can never win the selection.
+   * which {@link AutoMovieEngineKinematics.prepareJointRomOvershoot} reserves
+   * for a non-finite angle: unusable rather than free, so a malformed candidate
+   * can never win the selection.
    */
   overshoot: number;
 

@@ -36,29 +36,29 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineSpace } from "../space";
-import { readSurfaceGround } from "../space/internal/readSurfaceGround";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineFraming } from "./AutoMovieEngineFraming";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
-import type { Environments } from "./internal/Environments";
-import type { GeometryEntry } from "./internal/GeometryEntry";
-import type { IPlanPoint } from "./internal/IPlanPoint";
-import type { IRegistryRecord } from "./internal/IRegistryRecord";
-import type { Props } from "./internal/Props";
-import { createPropPassageBlocker } from "./internal/createPropPassageBlocker";
-import { elementFrame } from "./internal/elementFrame";
-import { facePlane } from "./internal/facePlane";
-import { gateArticulation } from "./internal/gateArticulation";
-import { gateImportedAppearance } from "./internal/gateImportedAppearance";
-import { indexBy } from "./internal/indexBy";
-import { locatedEnvironment } from "./internal/locatedEnvironment";
-import { preparePropSupportProbes } from "./internal/preparePropSupportProbes";
-import { reportDuplicates } from "./internal/reportDuplicates";
-import { transformOf } from "./internal/transformOf";
-import { validatePlacement } from "./internal/validatePlacement";
-import { validatePropPlacementGeometry } from "./internal/validatePropPlacementGeometry";
-import { validatePropSupportCycles } from "./internal/validatePropSupportCycles";
+import type { Environments } from "../internal/prop-staging/Environments";
+import type { GeometryEntry } from "../internal/prop-staging/GeometryEntry";
+import type { IPlanPoint } from "../internal/prop-staging/IPlanPoint";
+import type { IRegistryRecord } from "../internal/prop-staging/IRegistryRecord";
+import type { Props } from "../internal/prop-staging/Props";
+import { createPropPassageBlocker } from "../internal/prop-staging/createPropPassageBlocker";
+import { elementFrame } from "../internal/prop-staging/elementFrame";
+import { facePlane } from "../internal/prop-staging/facePlane";
+import { gateArticulation } from "../internal/prop-staging/gateArticulation";
+import { gateImportedAppearance } from "../internal/prop-staging/gateImportedAppearance";
+import { indexBy } from "../internal/prop-staging/indexBy";
+import { locatedEnvironment } from "../internal/prop-staging/locatedEnvironment";
+import { preparePropSupportProbes } from "../internal/prop-staging/preparePropSupportProbes";
+import { reportDuplicates } from "../internal/prop-staging/reportDuplicates";
+import { transformOf } from "../internal/prop-staging/transformOf";
+import { validatePlacement } from "../internal/prop-staging/validatePlacement";
+import { validatePropPlacementGeometry } from "../internal/prop-staging/validatePropPlacementGeometry";
+import { validatePropSupportCycles } from "../internal/prop-staging/validatePropSupportCycles";
 
 /** Forge props and measure their anchors, bounds, supports and placements. */
 export namespace AutoMovieEngineProp {
@@ -264,7 +264,7 @@ export namespace AutoMovieEngineProp {
         return AutoMovieEngineTransform.of(
           {
             x: anchor.x,
-            y: readSurfaceGround.prepareSurfaceGround(entry.surface)(
+            y: prepareSurfaceGround(entry.surface)(
               anchor.x,
               anchor.z,
             ),
@@ -287,9 +287,9 @@ export namespace AutoMovieEngineProp {
    * reported by neither this query nor the validator, because a passage nothing
    * measures cannot be proven blocked and guessing where the hole is would be
    * worse than saying nothing. A model present in the record but without
-   * measurable vertices instead receives builtPlacedPartBoxes' degenerate box
-   * at the staged fill element's world origin; this query preserves that
-   * fallback.
+   * measurable vertices instead receives
+   * AutoMovieEngineBuiltEnvironment.placedPartBoxes' degenerate box at the
+   * staged fill element's world origin; this query preserves that fallback.
    *
    * A connector is swept from its own route: each segment's box widens by half
    * the usable width horizontally and rises by the clear height, which is the
@@ -370,8 +370,8 @@ export namespace AutoMovieEngineProp {
    * prop citing an external appearance keeps its registered deterministic
    * proxy; this engine query does not open imported asset bytes. An explicit
    * footprint states the use volume when the proxy is too crude. If no part
-   * carries a vertex, builtPlacedPartBoxes returns a zero box at the staged
-   * piece's world origin.
+   * carries a vertex, AutoMovieEngineBuiltEnvironment.placedPartBoxes returns a
+   * zero box at the staged piece's world origin.
    *
    * @param props.prop The prop's registry entry.
    * @param props.piece The set piece that stages it.
@@ -394,9 +394,10 @@ export namespace AutoMovieEngineProp {
    *
    * Each of the box's eight corners must lie in some space of the subtree, read
    * through `builtSpaceContainsPoint`, the same per-space rule
-   * `builtEnvironmentContainsPoint` folds. The corners may lie in different
-   * child spaces, and because only corners are tested, a box whose corners are
-   * inside a non-convex space while its middle crosses a notch is accepted.
+   * `AutoMovieEngineBuiltEnvironment.prepareEnvironmentContainsPoint` folds.
+   * The corners may lie in different child spaces, and because only corners are
+   * tested, a box whose corners are inside a non-convex space while its middle
+   * crosses a notch is accepted.
    *
    * A subtree that states no volume at all locates nothing, so it excludes
    * nothing and the answer is `true`: a purely semantic container such as "the
@@ -580,7 +581,7 @@ export namespace AutoMovieEngineProp {
   export function preparePropSupportGap(
     face: IAutoMoviePropSupportFace,
   ): (bounds: IAutoMoviePropBox) => number | null {
-    const ground: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
+    const ground: (x: number, z: number) => number = prepareSurfaceGround(
       face.height,
     );
     const probes = preparePropSupportProbes(face);

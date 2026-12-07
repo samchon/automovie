@@ -1,0 +1,134 @@
+import { AutoMovieEngineRenderNode } from "@automovie/engine";
+import type { IAutoMovieModel, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicTrack, IAutoMovieTransform } from "@automovie/interface";
+import * as THREE from "three";
+
+import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
+import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/IAutoMovieRenderPrepareSurfaceGraphicsProps";
+import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/IAutoMovieRenderSurfaceGraphicsObject";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { prepare } from "./prepare";
+import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
+
+const identity: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
+
+function kiosk(kind: "surface" | "handle"): IAutoMovieModel {
+  return {
+    id: "kiosk",
+    name: null,
+    origin: "generated",
+    parts: [],
+    skeleton: null,
+    body: null,
+    materials: [],
+    asset: null,
+    affordances: [{ id: "screen", kind, frame: { ...identity, translation: { x: 0, y: 1, z: 0 } }, extent: null, width: 2, depth: 1 }],
+  };
+}
+
+const plain: IAutoMovieSurfaceGraphic = { emission: { kind: "emissive", luminance: 100 }, background: { r: 0, g: 0, b: 0, a: null, hex: null }, layers: [] };
+const fed: IAutoMovieSurfaceGraphic = { ...plain, layers: [{ kind: "feed", camera: "lobby", pixels: 32, x: 0, y: 0, width: 1, height: 1 }] };
+
+function setup(keys: IAutoMovieSurfaceGraphicTrack.IKey[], model: IAutoMovieModel = kiosk("surface")): [IAutoMovieRenderPrepareSurfaceGraphicsProps, IAutoMovieRenderModelObject] {
+  const prop: IAutoMovieRenderModelObject = { object: new THREE.Group(), bones: new Map(), parts: new Map() };
+  return [
+    {
+      shot: { surfaceGraphics: [{ node: "booth", surface: "screen", keys }], duration: 2 },
+      scene: { nodes: [{ id: "booth", model: "kiosk", transform: identity, motion: null, pose: null }] },
+      models: [model],
+      resolveNode: (id: string): IAutoMovieRenderModelObject | undefined => (id === "booth" ? prop : undefined),
+    },
+    prop,
+  ];
+}
+
+function keyGroups(prop: IAutoMovieRenderModelObject): THREE.Object3D[] {
+  const [root] = prop.object.children;
+  const [lifted] = root?.children ?? [];
+  return lifted?.children ?? [];
+}
+
+function renderer(onRender: (target: THREE.WebGLRenderTarget | null) => void): IAutoMovieRenderFilmResponseRenderer {
+  let target: THREE.WebGLRenderTarget | null = null;
+  return {
+    render: (): void => onRender(target),
+    getRenderTarget: (): THREE.WebGLRenderTarget | null => target,
+    setRenderTarget: (next: THREE.WebGLRenderTarget | null): void => {
+      target = next;
+    },
+    toneMapping: THREE.NoToneMapping,
+    toneMappingExposure: 1,
+    autoClear: true,
+    shadowMap: { autoUpdate: true },
+  };
+}
+
+describe("prepare", (): void => {
+  test("mounts one tagged root per track at the surface frame, its keys lifted and hidden", async (): Promise<void> => {
+    const [props, prop] = setup([{ time: 0, graphic: plain }, { time: 1, graphic: plain }]);
+    await prepare(props);
+    const [root] = prop.object.children;
+    assert.ok(root !== undefined);
+    assert.deepEqual(
+      [root.name, root.userData[SURFACE_GRAPHIC_KEY], root.position.toArray()],
+      [AutoMovieEngineRenderNode.autoMovieSurfaceGraphicNodeName("booth", "screen"), true, [0, 1, 0]],
+    );
+    assert.equal(root.children[0]?.position.y, 0.0005);
+    assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [false, false]);
+  });
+
+  test("shows the key in force at each time inside the shot and refuses times outside it", async (): Promise<void> => {
+    const [props, prop] = setup([{ time: 0, graphic: plain }, { time: 1, graphic: plain }]);
+    const graphics: IAutoMovieRenderSurfaceGraphicsObject = await prepare(props);
+    graphics.apply(0.5);
+    assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [true, false]);
+    graphics.apply(1.5);
+    assert.deepEqual(keyGroups(prop).map((group: THREE.Object3D): boolean => group.visible), [false, true]);
+    assert.throws((): void => graphics.apply(2), RangeError);
+    assert.throws((): void => graphics.apply(-0.25), RangeError);
+  });
+
+  test("refuses a track whose affordance is not a sized surface, and an image nothing can load", async (): Promise<void> => {
+    const [handle, prop] = setup([{ time: 0, graphic: plain }], kiosk("handle"));
+    await assert.rejects(prepare(handle), /names no sized "surface" affordance of model "kiosk"/u);
+    assert.equal(prop.object.children.length, 0);
+    const [unloadable] = setup([{ time: 0, graphic: { ...plain, layers: [{ kind: "image", asset: "poster.png", fit: "stretch", x: 0, y: 0, width: 1, height: 1 }] } }]);
+    await assert.rejects(prepare(unloadable), /neither carried by model "kiosk" nor loadable without an image loader/u);
+  });
+
+  test("draws a shown feed through its camera at the target's aspect and puts back the target and aspect", async (): Promise<void> => {
+    const [props] = setup([{ time: 0, graphic: fed }]);
+    const graphics: IAutoMovieRenderSurfaceGraphicsObject = await prepare(props);
+    const lobby: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, 0.5);
+    const drawn: [number, number][] = [];
+    const host: IAutoMovieRenderFilmResponseRenderer = renderer((target: THREE.WebGLRenderTarget | null): void => {
+      assert.ok(target !== null);
+      drawn.push([lobby.aspect, target.width / target.height]);
+    });
+    // Hidden keys draw nothing.
+    graphics.renderFeeds(host, new THREE.Scene(), (): THREE.Camera => lobby);
+    assert.equal(drawn.length, 0);
+    graphics.apply(0);
+    graphics.renderFeeds(host, new THREE.Scene(), (id: string): THREE.Camera | undefined => (id === "lobby" ? lobby : undefined));
+    assert.equal(drawn.length, 1);
+    assert.equal(drawn[0][0], drawn[0][1]);
+    assert.deepEqual([lobby.aspect, host.getRenderTarget()], [0.5, null]);
+  });
+
+  test("refuses an unbuilt feed camera and still restores the render target", async (): Promise<void> => {
+    const [props] = setup([{ time: 0, graphic: fed }]);
+    const graphics: IAutoMovieRenderSurfaceGraphicsObject = await prepare(props);
+    graphics.apply(0);
+    const host: IAutoMovieRenderFilmResponseRenderer = renderer((): void => {});
+    assert.throws((): void => graphics.renderFeeds(host, new THREE.Scene(), (): undefined => undefined), /Surface feed camera "lobby" is not built/u);
+    assert.equal(host.getRenderTarget(), null);
+  });
+
+  test("unmounts every root once on dispose", async (): Promise<void> => {
+    const [props, prop] = setup([{ time: 0, graphic: plain }]);
+    const graphics: IAutoMovieRenderSurfaceGraphicsObject = await prepare(props);
+    graphics.dispose();
+    graphics.dispose();
+    assert.equal(prop.object.children.length, 0);
+  });
+});

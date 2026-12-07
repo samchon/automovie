@@ -1,10 +1,10 @@
+import { MOTION_SOLO_TRIALS } from "../motions/MOTION_SOLO_TRIALS";
 import { MotionUsage } from "../motions/MotionUsage";
 import { MotionReference } from "../motions/package/MotionReference";
 import type { IMotionReference } from "../motions/structures/IMotionReference";
-import { SCENES } from "../scenes/SCENES";
-import { SceneTake } from "../scenes/SceneTake";
-import { SceneStatus } from "../scenes/package/SceneStatus";
-import type { IScene } from "../scenes/structures/IScene";
+import { SCENES, SceneTake } from "@automovie/gallery";
+import type { IScene } from "@automovie/gallery";
+import { SceneStatus } from "@automovie/gallery/compute";
 import type { IBakeJob } from "./IBakeJob";
 
 /**
@@ -59,5 +59,24 @@ export namespace BakeJobs {
       });
     }
     return [...scenes, ...motions];
+  }
+
+  /**
+   * Whether a job's refusal leaves its page to play the act's first scene.
+   *
+   * A trial copied from a scene opens standing, so an act that declares another
+   * entry base refuses it on `base`. An authored trial sets its own entry, and
+   * its refusal stays a refusal.
+   *
+   * @param job The refused job.
+   * @param kind The refusal's kind.
+   * @returns Whether the refusal is the act's entry requirement.
+   */
+  export function needsScene(job: IBakeJob, kind: string): boolean {
+    return (
+      job.kind === "motion" &&
+      kind === "base" &&
+      !MOTION_SOLO_TRIALS.has(job.id)
+    );
   }
 }

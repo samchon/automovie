@@ -1,0 +1,227 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionContactFreedomSlab, IAutoMovieMotionFrameTargetSegment, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustodyWear, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanSlipRing, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { SLIP_RING_SEAT } from "./SLIP_RING_SEAT";
+import { SLIP_RING_LINE_UP } from "./SLIP_RING_LINE_UP";
+import { fingerFrame } from "./slip-ring/fingerFrame";
+import { fingerOf } from "./slip-ring/fingerOf";
+import type { IFinger } from "./slip-ring/IFinger";
+import { ringRoll } from "./slip-ring/ringRoll";
+import { underside } from "./slip-ring/underside";
+
+/**
+ * Slip a ring onto a partner's finger.
+ *
+ * The partner presents the hand first (`presentHand`); this action reads it
+ * live. The dresser's other hand takes the partner's forearm first, its palm
+ * laid under the forearm halfway along it (`AutoMovieMotionHumanReach.arm` on
+ * a segment of the partner's forearm), and lets go only once the ring hand is
+ * back: the non-dominant hand leads and lags the dominant one (Guiard 1987, J
+ * Motor Behav 19:486). The ring hand lays the ring on the finger
+ * (`AutoMovieMotionHumanCustody.place`, a wear on a point of the partner's
+ * proximal phalanx): its `wear` socket comes onto the phalanx a third of the
+ * way from its base (`SLIP_RING_SEAT`), arriving along the finger from
+ * beyond its tip (the straight last stretch runs from `SLIP_RING_LINE_UP`
+ * past the fingertip to the seat), and its roll about the finger is left free
+ * so the arm's fit chooses it. From `strokeEnd` the ring is worn on the
+ * partner's phalanx and the grip ends, so custody passes without a gap.
+ *
+ * Events: `ready` and `strokeStart` as the ring lines up beyond the fingertip,
+ * `strokeEnd` as it is seated and worn, `relax` as the ring hand leaves;
+ * `strokeEnd` is decisive.
+ *
+ * Refusals: `participant` on `partner` for the performer itself, and on
+ * `finger` for a finger the partner's rig lacks; the place's and the reach's
+ * refusals of a ring not held and a hand beyond reach.
+ */
+export function slipRing(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
+): IAutoMovieMotionHumanPrepared {
+  const params: IAutoMovieMotionHumanSlipRing = context.params;
+  if (params.partner === context.subject)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "partner",
+      value: params.partner,
+      reason: "a ring is slipped onto another performer's finger",
+      fix: "name another performer as the partner",
+    });
+  const side: AutoMovieHumanSide = params.side ?? "right";
+  const steady: AutoMovieHumanSide = side === "right" ? "left" : "right";
+  const hand: AutoMovieHumanSide = params.hand ?? "left";
+  const finger: IAutoMovieMotionHumanSlipRing.Finger = params.finger ?? "ring";
+  const left: boolean = hand === "left";
+  const { base, tip: fingertipSite }: IFinger = fingerOf(left, finger);
+  if (
+    context.performer(params.partner).body.bones[
+      AutoMovieEngineBoneIndex[base]
+    ] === undefined
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "finger",
+      value: finger,
+      reason: `the partner's rig has no ${base} bone to wear a ring on`,
+      fix: "name a finger the partner's rig has",
+    });
+
+  // The seat on the phalanx and the fingertip the ring threads on from.
+  const seat: IAutoMovieMotionFrameTargetSegment = {
+    type: "segment",
+    entity: params.partner,
+    link: base,
+    share: SLIP_RING_SEAT,
+  };
+  const tip: IAutoMovieMotionFrameTargetSite = {
+    type: "site",
+    entity: params.partner,
+    site: fingertipSite,
+  };
+  const seated: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: seat },
+  )(0);
+  const fingertip: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: tip },
+  )(0).position;
+  const axial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    fingertip,
+    seated.position,
+  );
+  const setback: number =
+    AutoMovieEngineVector3.length(axial) + SLIP_RING_LINE_UP;
+  const aligned: IAutoMovieMotionFrameTargetWorld = {
+    type: "world",
+    transform: {
+      position: seated.position,
+      rotation: fingerFrame(axial, seated.rotation),
+    },
+  };
+  const destination: IAutoMovieMotionHumanCustodyWear = {
+    type: "wear",
+    on: seat,
+    offset: AutoMovieMotionHumanFrame.prepareRelative(context, {
+      target: aligned,
+      in: seat,
+    })(0),
+  };
+  // The steadying palm under the partner's forearm, halfway along it.
+  const segment: IAutoMovieMotionFrameTargetSegment = {
+    type: "segment",
+    entity: params.partner,
+    link: left ? "leftLowerArm" : "rightLowerArm",
+    share: 0.5,
+  };
+  const forearm: IAutoMovieMotionFrameTargetSegment = {
+    ...segment,
+    face: underside(
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: segment })(0)
+        .rotation,
+    ),
+  };
+
+  const ringReach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
+    limb: side === "left" ? "leftArm" : "rightArm",
+    side,
+    target: seat,
+    effector: { type: "held", prop: params.prop, site: "wear" },
+  })(0).travel;
+  const freedom: IAutoMovieMotionContactFreedomSlab | undefined = ringRoll(
+    context,
+    side,
+  );
+  const steadyReach: number = AutoMovieMotionHumanReach.prepareMeasure(
+    context,
+    {
+      limb: steady === "left" ? "leftArm" : "rightArm",
+      side: steady,
+      target: forearm,
+    },
+  )(0).travel;
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        {
+          name: "lead",
+          length: { type: "transport", reach: steadyReach },
+          event: false,
+        },
+        {
+          name: "approach",
+          length: { type: "transport", reach: ringReach },
+          event: false,
+        },
+        {
+          name: "strokeStart",
+          length: { type: "transport", reach: setback },
+        },
+        {
+          name: "strokeEnd",
+          length: AutoMovieMotionHumanPhases.pause("beat"),
+        },
+        { name: "relax", length: { type: "transport", reach: ringReach } },
+        {
+          name: "release",
+          length: { type: "transport", reach: steadyReach },
+          event: false,
+        },
+      ],
+      names: { strokeStart: "ready" },
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    family: "slipRing",
+    interrupts: {},
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side: steady,
+        shape: "flat",
+        stages: [
+          {
+            type: "goal",
+            goal: {
+              effector: { type: "hand", side: steady, surface: "palm" },
+              target: forearm,
+              align: "contact",
+              freedom: {
+                type: "slab",
+                normal: (steady === "left"
+                  ? context.body.surfaces.sockets.palmLeft
+                  : context.body.surfaces.sockets.palmRight
+                ).normal,
+              },
+            },
+            start: "approach",
+            end: "release",
+          },
+        ],
+        start: "start",
+        back: "end",
+      }),
+      AutoMovieMotionHumanCustody.place(context, {
+        phases,
+        prop: params.prop,
+        side,
+        target: destination,
+        via: "wear",
+        setback,
+        retreat: setback,
+        ...(freedom === undefined ? {} : { freedom }),
+        start: "approach",
+        time: "strokeEnd",
+        end: "release",
+      }),
+    ],
+    decisive: "strokeEnd",
+  });
+}

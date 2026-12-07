@@ -1,6 +1,7 @@
 /**
- * Data contracts of `checkExposureContinuity`, which compares each
- * cut's exposure with the previous cut of the same screenplay scene.
+ * Data contracts of `AutoMovieEngineExposure.checkAutoMovieExposureContinuity`,
+ * which compares each cut's exposure with the previous cut of the same
+ * screenplay scene.
  */
 export namespace IAutoMovieCheckExposureContinuity {
   /** The film's cuts in playing order, and the allowed jump. */

@@ -4,7 +4,7 @@ import type { IAutoMovieSampleProceduralSurfaceObject } from "./IAutoMovieSample
 import type { IAutoMovieSampleProceduralSurfacePiece } from "./IAutoMovieSampleProceduralSurfacePiece";
 
 /**
- * Input and result of `sampleProceduralSurfaceImplementation`, the engine's CPU
+ * Input and result of the procedural surface sampler, the engine's CPU
  * reference of a procedural surface, which the renderer's fragment shader
  * mirrors.
  */

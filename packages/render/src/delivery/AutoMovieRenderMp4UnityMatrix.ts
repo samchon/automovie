@@ -1,5 +1,7 @@
 import type { IAutoMovieProductionVideoProbe } from "@automovie/interface";
 
+import { MP4_UNITY_MATRIX } from "../internal/encoded-media/MP4_UNITY_MATRIX";
+
 /**
  * The ISO base media unity display matrix, in the file's own 16.16 and 2.30
  * fixed-point terms.
@@ -11,4 +13,4 @@ import type { IAutoMovieProductionVideoProbe } from "@automovie/interface";
  */
 export const AutoMovieRenderMp4UnityMatrix: Readonly<
   IAutoMovieProductionVideoProbe["trackMatrix"]
-> = [65_536, 0, 0, 0, 65_536, 0, 0, 0, 1_073_741_824];
+> = MP4_UNITY_MATRIX;

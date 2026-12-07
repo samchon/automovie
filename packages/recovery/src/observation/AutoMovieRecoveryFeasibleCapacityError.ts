@@ -1,3 +1,5 @@
+import { describeRecoveryFeasibleCapacityError } from "../internal/camera-constraints/describeRecoveryFeasibleCapacityError";
+
 /**
  * Identifies a bounded camera fit whose valid population exceeds its admitted
  * resident entries, direction entries or direction work. Scene orchestration
@@ -9,7 +11,7 @@ export class AutoMovieRecoveryFeasibleCapacityError extends Error {
     /** The resident or direction resource whose capacity was exceeded. */
     public readonly reason: "resident" | "direction-entries" | "direction-work",
   ) {
-    super(`camera-feasible-capacity: ${reason}`);
+    super(describeRecoveryFeasibleCapacityError(reason));
     this.name = "RecoveryFeasibleCapacityError";
   }
 }

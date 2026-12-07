@@ -7,10 +7,10 @@ import type { IAutoMovieMotionHumanWeaponPresent } from "./IAutoMovieMotionHuman
  * export name.
  */
 export interface IAutoMovieMotionHumanLexiconWeaponFirearmParams {
-  /** Present a firearm: `HumanWeaponPresent.present` under its firearm name. */
+  /** Present a firearm, the weapon-present law under its firearm name. */
   present: IAutoMovieMotionHumanWeaponPresent.IPresent;
 
-  /** Fire one shot: `HumanWeaponPresent.fire` under its firearm name. */
+  /** Fire one shot, the weapon-fire law under its firearm name. */
   fire: IAutoMovieMotionHumanWeaponPresent.IWield;
 
   /**

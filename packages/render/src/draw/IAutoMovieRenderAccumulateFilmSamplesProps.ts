@@ -40,6 +40,7 @@ export interface IAutoMovieRenderAccumulateFilmSamplesProps {
   ) => void;
 }
 
+/** The film sample the accumulation hands to `around`. */
 export namespace IAutoMovieRenderAccumulateFilmSamplesProps {
   /** One film sample about to be drawn, as `around` receives it. */
   export interface IPreparedFilmSample {

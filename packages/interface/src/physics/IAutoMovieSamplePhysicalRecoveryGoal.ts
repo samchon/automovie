@@ -9,11 +9,11 @@ export namespace IAutoMovieSamplePhysicalRecoveryGoal {
    *
    * Swing start/end and seconds share local seconds; point is world metres,
    * velocity world m/s and height nonnegative metres.
-   * samplePhysicalRecoveryGoal borrows input and uses the swing's X/Z endpoints
-   * with the authored point.y and velocity.y; it allocates the sampled point
-   * and velocity. The caller supplies a positive swing duration and admitted
-   * placements. Progress clamps to [0,1]; horizontal authored point/velocity
-   * components do not drive this trajectory.
+   * AutoMovieEnginePhysics.prepareSamplePhysicalRecoveryGoal borrows input and
+   * uses the swing's X/Z endpoints with the authored point.y and velocity.y; it
+   * allocates the sampled point and velocity. The caller supplies a positive
+   * swing duration and admitted placements. Progress clamps to [0,1];
+   * horizontal authored point/velocity components do not drive this trajectory.
    */
   export interface IInput {
     /** Existing support swing, with explicit start and end. */
@@ -43,11 +43,12 @@ export namespace IAutoMovieSamplePhysicalRecoveryGoal {
    *
    * Point is world metres and velocity world m/s; X/Z follow quintic endpoint
    * interpolation, Y adds a clearance h 16 (p (1 - p))^2, at rest at both ends,
-   * to the authored vertical baseline. samplePhysicalRecoveryGoal allocates
-   * both vectors; neither is a measurement of a native body or a landing
-   * receipt. Outside the swing the horizontal rate and added clearance rate are
-   * zero, while the authored vertical velocity remains. The caller owns
-   * admission of the swing and baseline.
+   * to the authored vertical baseline.
+   * AutoMovieEnginePhysics.prepareSamplePhysicalRecoveryGoal allocates both
+   * vectors; neither is a measurement of a native body or a landing receipt.
+   * Outside the swing the horizontal rate and added clearance rate are zero,
+   * while the authored vertical velocity remains. The caller owns admission of
+   * the swing and baseline.
    */
   export interface IResult {
     /**

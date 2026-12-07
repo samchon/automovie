@@ -1,0 +1,88 @@
+import { AutoMovieEngineGravity } from "@automovie/engine";
+import type { IAutoMovieMotionFixture } from "@automovie/interface";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
+
+import { fixtureEntities } from "../../../../../../test/src/support/motions/fixtureEntities";
+import { swing } from "./swing";
+
+describe("swing", () => {
+  test("turns every half period after the epoch, one increment wider per pumped half swing", () => {
+    const { plan } = run(props());
+    assert.equal(plan.instants.length, 6);
+    for (const [i, { name, time }] of plan.instants.entries()) {
+      assert.equal(name, `turn${i + 1}`);
+      assert.ok(Math.abs(time - (1 + (i + 1) * HALF)) < 1e-12, name);
+      assert.ok(Math.abs(plan.pose(time).travels.hanger! - TURNS[i]!) < 1e-9, name);
+    }
+    assert.equal(plan.start, 1);
+    assert.ok(Math.abs(plan.end - (1 + 6 * HALF)) < 1e-12);
+    assert.ok(Math.abs(plan.cycles[0]!.period(2) - 2 * HALF) < 1e-12);
+  });
+
+  test("stands still at each inner turning point", () => {
+    const { plan } = run(props());
+    const h: number = 1e-4;
+    for (const { name, time } of plan.instants.slice(0, -1)) {
+      const rate: number =
+        (plan.pose(time + h).travels.hanger! - plan.pose(time - h).travels.hanger!) / (2 * h);
+      assert.ok(Math.abs(rate) < 1e-3, `${name}: ${rate}`);
+    }
+  });
+
+  test("holds the release angle before the epoch and the last turn after the end", () => {
+    const { plan } = run(props());
+    assert.equal(plan.pose(0).travels.hanger, 20);
+    assert.ok(Math.abs(plan.pose(plan.end + 5).travels.hanger! - 32) < 1e-9);
+  });
+
+  test("refuses an empty pendulum, a start past 60 degrees, an increment of 15 degrees, more pumps than half swings and a fixed hanger", () => {
+    for (const [change, axis, minimum, maximum] of [
+      [{ length: 0 }, "length", 0, null],
+      [{ start: -60 }, "start", -60, 60],
+      [{ increment: 15 }, "increment", 0, 15],
+      [{ pumps: 7 }, "pumps", 0, 6],
+    ] as const) {
+      const refused = swing({ ...props(), ...change });
+      assert.equal(refused.success, false, axis);
+      if (refused.success) continue;
+      assert.equal(refused.axis, axis);
+      assert.deepEqual(
+        refused.feasible?.type === "range" ? [refused.feasible.minimum, refused.feasible.maximum] : null,
+        [minimum, maximum],
+      );
+    }
+    const fixed = swing({ ...props(), hanger: "frame" });
+    assert.equal(fixed.success, false);
+    if (!fixed.success) assert.equal(fixed.axis, "hanger");
+  });
+});
+
+type Link = "frame" | "hanger";
+
+const LENGTH: number = 2;
+/** Half a small-angle period of a 2 m pendulum. */
+const HALF: number = Math.PI * Math.sqrt(LENGTH / AutoMovieEngineGravity.STANDARD);
+/** The turning angles of four 3-degree pumps from 20 degrees, then two free half swings. */
+const TURNS: readonly number[] = [-23, 26, -29, 32, -32, 32];
+
+/** A 2 m seat released at 20 degrees at 1 s, pumped 3 degrees over the first four of six half swings. */
+function props(): IAutoMovieMotionFixture.ISwingProps<Link> {
+  return {
+    entity: fixtureEntities.swing(),
+    placement: fixtureEntities.ORIGIN,
+    hanger: "hanger",
+    length: LENGTH,
+    start: 20,
+    epoch: 1,
+    halves: 6,
+    pumps: 4,
+    increment: 3,
+  };
+}
+
+/** The admitted swing. */
+function run(input: IAutoMovieMotionFixture.ISwingProps<Link>): IAutoMovieMotionFixture.ISuccess<Link> {
+  const result = swing(input);
+  if (!result.success) throw new Error(`${result.axis}: ${result.reason}`);
+  return result;
+}

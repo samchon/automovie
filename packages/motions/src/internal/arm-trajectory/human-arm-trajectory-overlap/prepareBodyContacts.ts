@@ -1,0 +1,130 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanArmGeometry, IAutoMoviePhysicalShapePairContact } from "@automovie/interface";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
+import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
+import type { IHumanArmPartContact } from "../clearance/IHumanArmPartContact";
+import { emptyHumanArmTrajectoryBox } from "../clearance/emptyHumanArmTrajectoryBox";
+import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
+import { readHumanArmExcessBucket } from "../solver/readHumanArmExcessBucket";
+
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { BodyContacts } from "./BodyContacts";
+import type { IFixedBodyPart } from "./IFixedBodyPart";
+import { includeBodyBox } from "./includeBodyBox";
+import type { IBodyContactAt } from "./IBodyContactAt";
+import { partOf } from "./partOf";
+import type { IMovingBodyPart } from "./IMovingBodyPart";
+import { note } from "./note";
+import { noteExact } from "./noteExact";
+
+/** Prepare the audit's solid constraint in addition to both probe directions. */
+export function prepareBodyContacts(
+  context: IHumanArmTrajectoryModelContext,
+  arm: number,
+): (waypoint: number) => BodyContacts {
+  type Shape = IAutoMovieMotionHumanArmGeometry.IShape;
+  const frames: readonly IAutoMovieMotionHumanArmGeometry.IFrame[] =
+    context.frames[arm]!;
+  const parts: readonly (readonly IHumanArmPartContact[])[] =
+    context.partContacts?.[arm] ?? [];
+  if (parts.length === 0) return () => () => {};
+  return (k: number): BodyContacts => {
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = frames[k]!;
+    const fixedParts: (IFixedBodyPart | undefined)[] = [];
+    frame.shapes.forEach((shape: Shape, index: number): void => {
+      if ((parts[shape.part]?.length ?? 0) === 0) return;
+      const part: IFixedBodyPart = (fixedParts[shape.part] ??= {
+        shape,
+        index,
+        box: emptyHumanArmTrajectoryBox(),
+        shapeBoxes: [],
+      });
+      const box: HumanArmTrajectoryBox = humanArmTrajectoryShapeBox(shape);
+      part.shapeBoxes.push(box);
+      includeBodyBox(part.box, box);
+    });
+    const movingParts: (number[] | undefined)[] = [];
+    let next: number = 0;
+    for (const { part, shapes } of frame.colliders) {
+      const indices: number[] = (movingParts[part] ??= []);
+      for (const _ of shapes) indices.push(next++);
+    }
+    const pairs: readonly IBodyContactAt[] = fixedParts.flatMap((fixed, part) => {
+      if (fixed === undefined) return [];
+      return parts[part]!.flatMap((pair) => {
+        const moving: readonly number[] | undefined = movingParts[pair.part];
+        if (moving === undefined || moving.length === 0) return [];
+        const resting: boolean =
+          context.lying(arm, k, partOf(pair.owner), fixed.shape.bone) ||
+          (pair.owner === "lower" && frame.resting.includes(part));
+        return [{
+          fixed,
+          moving,
+          pair,
+          bucket: readHumanArmExcessBucket(arm, pair.owner),
+          allowance: pair.reference + (resting ? 0 : HUMAN_ARM_TRAJECTORY_DEPTH),
+        }];
+      });
+    });
+    return (mine, shapeBounds, out, excess): void => {
+      const boxes: (IMovingBodyPart | undefined)[] = [];
+      for (const { fixed, moving, pair, bucket, allowance } of pairs) {
+        const index: number = moving[0]!;
+        const shape: Shape = mine[index]!;
+        let placed: IMovingBodyPart | undefined = boxes[index];
+        if (placed === undefined) {
+          const shapeBoxes: readonly HumanArmTrajectoryBox[] = moving.map(
+            shapeBounds,
+          );
+          const box: HumanArmTrajectoryBox = emptyHumanArmTrajectoryBox();
+          for (const bound of shapeBoxes) includeBodyBox(box, bound);
+          placed = { box, shapeBoxes };
+          boxes[index] = placed;
+        }
+        const gap: number = humanArmTrajectoryBoxGap(fixed.box, placed.box);
+        // Disjoint part boxes already bound the signed clearance. For the
+        // pairs left, the solver uses the same least contact as the audit.
+        if (gap > 0) {
+          note(excess, bucket, -1000 * (gap + allowance));
+          continue;
+        }
+        const contact: IAutoMoviePhysicalShapePairContact | undefined =
+          pair.fixedFirst
+            ? pair.read(
+                fixed.shape.pose,
+                shape.pose,
+                fixed.shapeBoxes,
+                placed.shapeBoxes,
+                0,
+              )
+            : pair.read(
+                shape.pose,
+                fixed.shape.pose,
+                placed.shapeBoxes,
+                fixed.shapeBoxes,
+                0,
+              );
+        if (contact === undefined) {
+          note(excess, bucket, -1000 * allowance);
+          continue;
+        }
+        const short: number = -1000 * (contact.distance + allowance);
+        noteExact(excess, bucket, short, contact.distance);
+        out.push({
+          corner: frame.body.length + fixed.index,
+          point: pair.fixedFirst ? contact.pointB : contact.pointA,
+          direction: pair.fixedFirst
+            ? contact.normal
+            : AutoMovieEngineVector3.scale(contact.normal, -1),
+          shape,
+          index,
+          owner: pair.owner,
+          bone: fixed.shape.bone,
+          short,
+          rested: false,
+        });
+      }
+    };
+  };
+}

@@ -10,9 +10,10 @@ import type { IAutoMovieFormationDesign } from "./IAutoMovieFormationDesign";
  * own eased progress, so a re-form bends on the curve its author declared and
  * not on a second one.
  *
- * After the cue ends, `sampleFormationMotion` keeps the reform with `progress`
- * at 1, and later cues that declare no layout carry it unchanged, so a unit
- * stays re-formed until another cue names a layout.
+ * After the cue ends,
+ * `AutoMovieEnginePopulationFormation.prepareSampleFormationMotion` keeps the
+ * reform with `progress` at 1, and later cues that declare no layout carry it
+ * unchanged, so a unit stays re-formed until another cue names a layout.
  */
 export interface IAutoMovieFormationReform {
   /** The arrangement the unit is in when the cue ends, in the unit's own frame. */

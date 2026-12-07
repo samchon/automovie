@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
- * One hard target in a complete softBodyBoundarySample, resolved at an absolute
+ * One hard target in a complete boundary sample, resolved at an absolute
  * step.
  */
 export interface IAutoMovieSoftBodyResolvedAnchor {

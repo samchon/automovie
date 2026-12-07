@@ -3,7 +3,18 @@ import type {
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
+import { addBernsteinScalar } from "../internal/bernstein-polynomials/addBernsteinScalar";
+import { addBernsteinVector } from "../internal/bernstein-polynomials/addBernsteinVector";
+import { binomialCoefficient } from "../internal/bernstein-polynomials/binomialCoefficient";
+import { differentiateBernsteinScalar } from "../internal/bernstein-polynomials/differentiateBernsteinScalar";
+import { differentiateBernsteinVector } from "../internal/bernstein-polynomials/differentiateBernsteinVector";
+import { elevateBernsteinScalar } from "../internal/bernstein-polynomials/elevateBernsteinScalar";
+import { elevateBernsteinVector } from "../internal/bernstein-polynomials/elevateBernsteinVector";
+import { evaluateBernsteinScalar } from "../internal/bernstein-polynomials/evaluateBernsteinScalar";
+import { evaluateBernsteinVector } from "../internal/bernstein-polynomials/evaluateBernsteinVector";
+import { multiplyBernsteinScalar } from "../internal/bernstein-polynomials/multiplyBernsteinScalar";
+import { multiplyBernsteinVector } from "../internal/bernstein-polynomials/multiplyBernsteinVector";
+import { scaleBernsteinVector } from "../internal/bernstein-polynomials/scaleBernsteinVector";
 
 /**
  * Bernstein coefficient algebra in binary64 with explicit degree. Coefficient
@@ -24,42 +35,14 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
    * finite representability of the multiplicative factors.
    */
   export function choose(n: number, k: number): number {
-    let v: number = 1;
-    for (let i: number = 1; i <= k; i++) v *= (n - i + 1) / i;
-    return v;
+    return binomialCoefficient(n, k);
   }
   /**
    * Evaluate scalar Bernstein coefficients, preserving supplied coefficients at
    * t=0 and t=1.
    */
   export function scalar(c: readonly number[], t: number): number {
-    if (t === 0) return c[0]!;
-    if (t === 1) return c.at(-1)!;
-    if (c.length === 1) return c[0]!;
-    if (c.length === 2) {
-      const first: number = c[0]!,
-        second: number = c[1]!;
-      return first + t * (second - first);
-    }
-    if (c.length === 3 || c.length === 4) {
-      let first: number = c[0]!,
-        second: number = c[1]!,
-        third: number = c[2]!;
-      if (c.length === 4) {
-        const fourth: number = c[3]!;
-        first = first + t * (second - first);
-        second = second + t * (third - second);
-        third = third + t * (fourth - third);
-      }
-      first = first + t * (second - first);
-      second = second + t * (third - second);
-      return first + t * (second - first);
-    }
-    const row: number[] = [...c];
-    for (let length: number = row.length; length > 1; length--)
-      for (let i: number = 0; i + 1 < length; i++)
-        row[i] = row[i]! + t * (row[i + 1]! - row[i]!);
-    return row[0]!;
+    return evaluateBernsteinScalar(c, t);
   }
   /**
    * Evaluate nonempty vector Bernstein coefficients with copied exact
@@ -69,17 +52,7 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
     c: readonly AutoMovieVector3Tuple[],
     t: number,
   ): AutoMovieVector3Tuple {
-    if (t === 0) return AutoMovieEngineCurveMath64.clone(c[0]!);
-    if (t === 1) return AutoMovieEngineCurveMath64.clone(c.at(-1)!);
-    let row: AutoMovieVector3Tuple[] = c.map(AutoMovieEngineCurveMath64.clone);
-    while (row.length > 1)
-      row = row
-        .slice(0, -1)
-        .map(
-          (a: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-            AutoMovieEngineCurveMath64.mix(a, row[i + 1]!, t),
-        );
-    return row[0]!;
+    return evaluateBernsteinVector(c, t);
   }
   /**
    * Differentiate vector coefficients and apply the caller chart-scale factor.
@@ -90,23 +63,11 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
     c: readonly AutoMovieVector3Tuple[],
     scale: number = 1,
   ): AutoMovieBernsteinPolynomial64 {
-    return c
-      .slice(1)
-      .map(
-        (p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-          AutoMovieEngineCurveMath64.scale(AutoMovieEngineCurveMath64.sub(p, c[i]!), (c.length - 1) * scale),
-      );
+    return differentiateBernsteinVector(c, scale);
   }
   /** Differentiate scalar coefficients; a constant returns the zero constant. */
   export function dScalar(c: readonly number[], scale: number = 1): number[] {
-    return c.length === 1
-      ? [0]
-      : c
-          .slice(1)
-          .map(
-            (p: number, i: number): number =>
-              (p - c[i]!) * (c.length - 1) * scale,
-          );
+    return differentiateBernsteinScalar(c, scale);
   }
   /**
    * Raise scalar degree without changing its polynomial; a requested reduction
@@ -116,72 +77,28 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
     c: readonly number[],
     degree: number,
   ): number[] {
-    if (degree < c.length - 1)
-      throw new Error("Degree reduction is not an elevation");
-    let out: number[] = [...c];
-    while (out.length <= degree) {
-      const n: number = out.length;
-      out = Array.from({ length: n + 1 }, (_: unknown, i: number): number =>
-        i === 0
-          ? out[0]!
-          : i === n
-            ? out[n - 1]!
-            : (i / n) * out[i - 1]! + (1 - i / n) * out[i]!,
-      );
-    }
-    return out;
+    return elevateBernsteinScalar(c, degree);
   }
   /** Raise each vector coordinate to one common Bernstein degree. */
   export function elevate(
     c: readonly AutoMovieVector3Tuple[],
     degree: number,
   ): AutoMovieBernsteinPolynomial64 {
-    const axes: number[][] = [0, 1, 2].map((k: number): number[] =>
-      elevateScalar(
-        c.map((p: AutoMovieVector3Tuple): number => p[k]!),
-        degree,
-      ),
-    );
-    return axes[0]!.map(
-      (_: number, i: number): AutoMovieVector3Tuple =>
-        axes.map((a: number[]): number => a[i]!) as AutoMovieVector3Tuple,
-    );
+    return elevateBernsteinVector(c, degree);
   }
   /** Multiply scalar Bernstein polynomials using binomial-weighted convolution. */
   export function product(
     a: readonly number[],
     b: readonly number[],
   ): number[] {
-    const m: number = a.length - 1,
-      n: number = b.length - 1;
-    return Array.from(
-      { length: m + n + 1 },
-      (_: unknown, k: number): number => {
-        let sum: number = 0;
-        for (let i: number = Math.max(0, k - n); i <= Math.min(m, k); i++)
-          sum +=
-            ((choose(m, i) * choose(n, k - i)) / choose(m + n, k)) *
-            a[i]! *
-            b[k - i]!;
-        return sum;
-      },
-    );
+    return multiplyBernsteinScalar(a, b);
   }
   /** Multiply each vector coordinate by a scalar Bernstein polynomial. */
   export function productV(
     a: readonly number[],
     b: readonly AutoMovieVector3Tuple[],
   ): AutoMovieBernsteinPolynomial64 {
-    const axes: number[][] = [0, 1, 2].map((k: number): number[] =>
-      product(
-        a,
-        b.map((p: AutoMovieVector3Tuple): number => p[k]!),
-      ),
-    );
-    return axes[0]!.map(
-      (_: number, i: number): AutoMovieVector3Tuple =>
-        axes.map((p: number[]): number => p[i]!) as AutoMovieVector3Tuple,
-    );
+    return multiplyBernsteinVector(a, b);
   }
   /** Elevate to a common degree, then add the scaled vector polynomial. */
   export function add(
@@ -189,15 +106,7 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
     b: readonly AutoMovieVector3Tuple[],
     factor: number = 1,
   ): AutoMovieBernsteinPolynomial64 {
-    const degree: number = Math.max(a.length, b.length) - 1,
-      x: AutoMovieBernsteinPolynomial64 = elevate(a, degree),
-      y: AutoMovieBernsteinPolynomial64 = elevate(b, degree);
-    return x.map((p: AutoMovieVector3Tuple, i: number): AutoMovieVector3Tuple =>
-      AutoMovieEngineCurveMath64.add(
-        p,
-        AutoMovieEngineCurveMath64.scale(y[i]!, factor),
-      ),
-    );
+    return addBernsteinVector(a, b, factor);
   }
   /** Elevate to a common degree, then add the scaled scalar polynomial. */
   export function addS(
@@ -205,10 +114,7 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
     b: readonly number[],
     factor: number = 1,
   ): number[] {
-    const degree: number = Math.max(a.length, b.length) - 1,
-      x: number[] = elevateScalar(a, degree),
-      y: number[] = elevateScalar(b, degree);
-    return x.map((p: number, i: number): number => p + factor * y[i]!);
+    return addBernsteinScalar(a, b, factor);
   }
   /**
    * Multiply every vector coefficient by the same scalar without changing
@@ -218,8 +124,6 @@ export namespace AutoMovieEngineBernsteinAlgebra64 {
     a: readonly AutoMovieVector3Tuple[],
     factor: number,
   ): AutoMovieBernsteinPolynomial64 {
-    return a.map((p: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-      AutoMovieEngineCurveMath64.scale(p, factor),
-    );
+    return scaleBernsteinVector(a, factor);
   }
 }

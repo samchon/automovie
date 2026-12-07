@@ -1,0 +1,49 @@
+import type { IAutoMovieFamily, IAutoMovieLoftChain, IAutoMovieLoftSectionConnect, IAutoMovieResult } from "@automovie/interface";
+
+import { capture } from "./capture";
+import { bounds } from "./bounds";
+import { connect } from "./connect";
+import type { Layer } from "./Layer";
+
+/**
+ * Connect every layer span touching a section source by an explicit law.
+ *
+ * Returns the chain unchanged when no span changes. Throws when an endpoint
+ * cannot be captured.
+ */
+export function finish(chain: IAutoMovieLoftChain): IAutoMovieLoftChain {
+  let spans: IAutoMovieLoftSectionConnect.ISpan[] =
+    chain.sectionSpans?.slice() ?? [];
+  let changed: boolean = false;
+  for (let index: number = 0; index + 1 < chain.layers.length; index++) {
+    const a: Layer = chain.layers[index]!;
+    const b: Layer = chain.layers[index + 1]!;
+    if (a.sectionSource === undefined && b.sectionSource === undefined)
+      continue;
+    const first: IAutoMovieResult<IAutoMovieFamily> = capture(chain, a.y);
+    const last: IAutoMovieResult<IAutoMovieFamily> = capture(chain, b.y);
+    if (!first.success) throw new Error(first.reason);
+    if (!last.success) throw new Error(last.reason);
+    const law: IAutoMovieResult<IAutoMovieLoftSectionConnect.ISpan> = connect(
+      first.value,
+      a,
+      last.value,
+      b,
+    );
+    if (!law.success) throw new Error(law.reason);
+    spans = spans.filter(
+      (old: IAutoMovieLoftSectionConnect.ISpan): boolean => {
+        const [low, high]: readonly [number, number] = bounds(old);
+        if (low === a.y && high === b.y) return false;
+        if (low < b.y && high > a.y)
+          throw new Error(
+            "A changed native boundary overlaps an existing composed span without re-expression.",
+          );
+        return true;
+      },
+    );
+    spans.push(law.value);
+    changed = true;
+  }
+  return changed ? { ...chain, sectionSpans: spans } : chain;
+}

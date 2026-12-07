@@ -1,0 +1,16 @@
+import type { AutoMovieMotionInvertebrate } from "../../../legged/AutoMovieMotionInvertebrate";
+import { prepareStride } from "./prepareStride";
+
+/** Use the same half-stride handoff for tripod and tetrapod groups. */
+export function prepareAlternatingStride(
+  props:
+    | AutoMovieMotionInvertebrate.ITripod
+    | AutoMovieMotionInvertebrate.ITetrapod,
+): AutoMovieMotionInvertebrate.IStrideResult {
+  return prepareStride(props, {
+    pairs: props.pairs,
+    duty: 0.5,
+    lag: 0.5,
+    opposition: 0.5,
+  });
+}

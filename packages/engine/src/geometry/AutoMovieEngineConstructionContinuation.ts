@@ -1,19 +1,10 @@
 import type {
-  IAutoMovieFamily,
   IAutoMovieLoftChain,
-  IAutoMovieLoftSectionFrame,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
-import { AutoMovieEngineLoftAdmissionError } from "./AutoMovieEngineLoftAdmissionError";
-import { AutoMovieEngineLoftChain } from "./AutoMovieEngineLoftChain";
-import { AutoMovieEngineLoftCoefficientSource } from "./AutoMovieEngineLoftCoefficientSource";
-import { AutoMovieEngineLoftFrame } from "./AutoMovieEngineLoftFrame";
-import { AutoMovieEngineLoftFrameSource } from "./AutoMovieEngineLoftFrameSource";
-import { AutoMovieEngineLoftSection } from "./AutoMovieEngineLoftSection";
-import { AutoMovieEngineLoftSectionConnect } from "./AutoMovieEngineLoftSectionConnect";
-import { AutoMovieEngineLoftSectionSource } from "./AutoMovieEngineLoftSectionSource";
+import { applyConstructionContinuation } from "../internal/solid-construction/applyConstructionContinuation";
+import { signConstructionContinuation } from "../internal/solid-construction/signConstructionContinuation";
 
 /**
  * A continuation's shared end layer: the host chain's end layer re-expressed as
@@ -51,7 +42,7 @@ export namespace AutoMovieEngineConstructionContinuation {
     hostEnd: "bottom" | "top",
     partEnd: "bottom" | "top",
   ): 1 | -1 {
-    return hostEnd !== partEnd ? 1 : -1;
+    return signConstructionContinuation(hostEnd, partEnd);
   }
 
   /**
@@ -69,175 +60,6 @@ export namespace AutoMovieEngineConstructionContinuation {
     part: IAutoMovieLoftChain,
     partEnd: "bottom" | "top",
   ): IAutoMovieResult<IAutoMovieLoftChain> {
-    if (host.basis !== "spline" || part.basis !== "spline")
-      return {
-        success: false,
-        reason: "both chains must carry spline sections",
-      };
-    if (AutoMovieEngineLoftChain.closed(host, hostEnd))
-      return {
-        success: false,
-        reason: `the host's ${hostEnd} end closes in a pole`,
-      };
-    if (AutoMovieEngineLoftChain.closed(part, partEnd))
-      return {
-        success: false,
-        reason: `the part's ${partEnd} end closes in a pole`,
-      };
-
-    // An already shared native boundary keeps both original density-specific
-    // representations and every adjacent interval; copying rows cannot do so.
-    if (host.order !== part.order) {
-      try {
-        const reason: string | null = AutoMovieEngineConstruction.constructionBoundary(
-          host,
-          hostEnd,
-          part,
-          partEnd,
-          sign(hostEnd, partEnd),
-        );
-        return reason === null
-          ? { success: true, value: part }
-          : { success: false, reason };
-      } catch (error: unknown) {
-        if (!(error instanceof AutoMovieEngineLoftAdmissionError)) throw error;
-        return {
-          success: false,
-          reason: `Continuation source of ${part.name}: ${error.message}`,
-        };
-      }
-    }
-    const source: IAutoMovieLoftChain.ILayer =
-      hostEnd === "bottom"
-        ? host.layers[0]!
-        : host.layers[host.layers.length - 1]!;
-    AutoMovieEngineLoftFrameSource.validate(source);
-    AutoMovieEngineLoftCoefficientSource.controls(host, source.y);
-    const index: number = partEnd === "bottom" ? 0 : part.layers.length - 1;
-    const layer: IAutoMovieLoftChain.ILayer = transform(
-      source,
-      part.layers[index]!.y,
-      part.order,
-      sign(hostEnd, partEnd),
-    );
-    const layers: IAutoMovieLoftChain.ILayer[] = part.layers.slice();
-    layers[index] = layer;
-    if (
-      !AutoMovieEngineLoftSection.present(host) &&
-      !AutoMovieEngineLoftSection.present(part)
-    )
-      return { success: true, value: { ...part, layers } };
-    const field: IAutoMovieResult<IAutoMovieFamily> =
-      AutoMovieEngineLoftSectionConnect.capture(
-        host,
-        source.y,
-        sign(hostEnd, partEnd),
-      );
-    if (!field.success) return field;
-    layer.sectionSource = AutoMovieEngineLoftSectionSource.bind(
-      layer,
-      field.value,
-    );
-    try {
-      return {
-        success: true,
-        value: AutoMovieEngineLoftSectionConnect.finish({ ...part, layers }),
-      };
-    } catch (error: unknown) {
-      return {
-        success: false,
-        reason: `Continuation source of ${part.name}: ${error instanceof Error ? error.message : String(error)}`,
-      };
-    }
-  }
-
-  /*
-   * The host's layer in the part's station direction.
-   */
-  function transform(
-    l: IAutoMovieLoftChain.ILayer,
-    y: number,
-    n: number,
-    s: 1 | -1,
-  ): IAutoMovieLoftChain.ILayer {
-    if (s === 1) {
-      const copy: IAutoMovieLoftChain.ILayer = {
-        ...l,
-        y,
-        frame: l.frame ?? AutoMovieEngineLoftFrame.horizontal(l.y),
-      };
-      delete copy.view;
-      delete copy.coefficientSource;
-      delete copy.sectionSource;
-      if (y !== l.y) delete copy.frameSource;
-      return copy;
-    }
-    // Control point m of the part is control point -m of the host.
-    /*
-     * Reindex the periodic control row into the reversed chart without
-     * observing geometry.
-     */
-    function points(c: readonly number[], kx: number, kz: number): number[] {
-      const out: number[] = new Array<number>(2 * n);
-      for (let m: number = 0; m < n; m++) {
-        const j: number = (n - m) % n;
-        out[m] = kx * c[j]!;
-        out[n + m] = kz * c[n + j]!;
-      }
-      return out;
-    }
-    /*
-     * Scalar lift controls follow the same phase reversal and explicit normal
-     * sign.
-     */
-    function values(c: readonly number[], k: number): number[] {
-      return Array.from(
-        { length: n },
-        (_: unknown, m: number): number => k * c[(n - m) % n]!,
-      );
-    }
-    /*
-     * Value and derivative frame records follow their separate station/chart
-     * signs.
-     */
-    function frame(
-      f: IAutoMovieLoftSectionFrame,
-      ko: number,
-      ku: number,
-      kv: number,
-    ): IAutoMovieLoftSectionFrame {
-      return {
-        origin: [ko * f.origin[0], ko * f.origin[1], ko * f.origin[2]],
-        u: [ku * f.u[0], ku * f.u[1], ku * f.u[2]],
-        v: [kv * f.v[0], kv * f.v[1], kv * f.v[2]],
-      };
-    }
-    return {
-      y,
-      frame: frame(
-        l.frame ?? AutoMovieEngineLoftFrame.horizontal(l.y),
-        1,
-        1,
-        -1,
-      ),
-      coefficients: points(l.coefficients, 1, -1),
-      slopes: points(l.slopes, -1, 1),
-      ...(l.curvatures === undefined
-        ? {}
-        : { curvatures: points(l.curvatures, 1, -1) }),
-      ...(l.lift === undefined ? {} : { lift: values(l.lift, -1) }),
-      ...(l.liftSlopes === undefined
-        ? {}
-        : { liftSlopes: values(l.liftSlopes, 1) }),
-      ...(l.liftCurvatures === undefined
-        ? {}
-        : { liftCurvatures: values(l.liftCurvatures, -1) }),
-      ...(l.frameSlopes === undefined
-        ? {}
-        : { frameSlopes: frame(l.frameSlopes, -1, -1, 1) }),
-      ...(l.frameCurvatures === undefined
-        ? {}
-        : { frameCurvatures: frame(l.frameCurvatures, 1, 1, -1) }),
-    };
+    return applyConstructionContinuation(host, hostEnd, part, partEnd);
   }
 }

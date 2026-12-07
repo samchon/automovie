@@ -1,0 +1,30 @@
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
+import { prepareNodQuadrupedMotionArchetype } from "./prepareNodQuadrupedMotionArchetype";
+import { speciesQuadrupedArchetype } from "./speciesQuadrupedArchetype";
+
+describe("prepareNodQuadrupedMotionArchetype", (): void => {
+  const species = speciesQuadrupedArchetype(AutoMovieArchetypeHorse.create({ tack: "bare" }, 3));
+  const phases: number[] = Array.from({ length: 401 }, (_: unknown, k: number): number => k / 400);
+
+  test("nods within half the gait's range and reaches it", (): void => {
+    const strides: AutoMovieArchetypeQuadrupedGait.IStride[] = [
+      { gait: "walk", lead: "left" },
+      { gait: "canter", lead: "right" },
+    ];
+    for (const stride of strides) {
+      const half: number = ofQuadrupedGaitArchetype(species, stride.gait).nod.range / 2;
+      const nod = prepareNodQuadrupedMotionArchetype(species, stride, 0.6);
+      const peak: number = Math.max(...phases.map((phase: number): number => Math.abs(nod(phase))));
+      assert.ok(peak <= half + 1e-12, stride.gait);
+      assert.ok(peak >= half * 0.99, stride.gait);
+    }
+  });
+
+  test("repeats every stride", (): void => {
+    const nod = prepareNodQuadrupedMotionArchetype(species, { gait: "walk", lead: "left" }, 0.6);
+    for (const phase of [0, 0.2, 0.55, 0.9]) assert.ok(Math.abs(nod(phase) - nod(phase + 1)) <= 1e-9, `${phase}`);
+  });
+});

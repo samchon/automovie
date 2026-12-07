@@ -33,8 +33,8 @@ import type { IAutoMovieMotionHumanWalkPace } from "./IAutoMovieMotionHumanWalkP
  * foot needs more hip rotation than the hip's range. `WalkPace` owns the
  * timing: each step's heel strike comes one step period after the previous; its
  * toe-off one swing (0.8 step periods, 40 % of a stride) before its heel
- * strike; the first toe-off comes after the gait's initiation. `walkFoot` owns
- * the rockers of each stance, toes-down by up to 55° at toe-off.
+ * strike; the first toe-off comes after the gait's initiation. The foot law
+ * owns the rockers of each stance, toes-down by up to 55° at toe-off.
  *
  * With `facing` (`IAutoMovieMotionHumanWalkFacing.IFacing`), the footprints and
  * the pelvis face it while the footprints still lie along the path: a walk

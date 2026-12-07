@@ -1,0 +1,20 @@
+import type { IAutoMovieKeyframe } from "@automovie/interface";
+import { prepareCubicBezierEasing } from "./prepareCubicBezierEasing";
+import { prepareEase } from "./prepareEase";
+
+/**
+ * One eased segment between two keys, by the clip's second.
+ */
+export function prepareEasedSegment<T>(
+  lo: IAutoMovieKeyframe,
+  hi: IAutoMovieKeyframe,
+  interior: (u: number) => T,
+): (t: number) => T {
+  const start: number = lo.time;
+  const span: number = hi.time - lo.time;
+  const ease: (ratio: number) => number =
+    lo.easing === "cubicBezier" && lo.bezier !== null
+      ? prepareCubicBezierEasing(lo.bezier)
+      : prepareEase(lo.easing);
+  return (t: number): T => interior(ease((t - start) / span));
+}

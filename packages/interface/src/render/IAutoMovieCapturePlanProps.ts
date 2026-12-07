@@ -3,9 +3,9 @@ import type { IAutoMovieCaptureSubject } from "./IAutoMovieCaptureSubject";
 
 /**
  * A parsed capture request, host description and detected cut instants.
- * planCapture resolves named events and views, computes the sampling
- * windows and cell product, and refuses unsupported selections before the host
- * begins drawing. Inputs remain caller-owned.
+ * AutoMovieRenderCapture.plan resolves named events and views, computes the
+ * sampling windows and cell product, and refuses unsupported selections before
+ * the host begins drawing. Inputs remain caller-owned.
  */
 export interface IAutoMovieCapturePlanProps {
   /** What the capture asks for. */

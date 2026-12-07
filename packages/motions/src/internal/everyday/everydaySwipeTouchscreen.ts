@@ -1,0 +1,45 @@
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
+
+import type { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+
+/**
+ * Reach a fixed screen, swipe along its local X axis and withdraw.
+ */
+export function everydaySwipeTouchscreen(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanEveryday.ISwipeTouchscreen>,
+): IAutoMovieMotionHumanPrepared {
+  const { prop, screen, from, to, hand = "right", duration = 0.2851, approach, withdraw }: AutoMovieMotionHumanEveryday.ISwipeTouchscreen =
+    context.params;
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "approach", length: approach, fixed: true, event: false },
+      { name: "touchIn", length: duration, fixed: true },
+      { name: "touchOut", length: withdraw, fixed: true },
+      { name: "withdrawn", length: 0 },
+    ],
+  });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanTrace.swipe(context, {
+        phases,
+        at: ["touchIn", "touchOut"],
+        travel: ["approach", "withdrawn"],
+        side: hand,
+        screen: { type: "site", entity: prop, site: screen },
+        from,
+        to,
+      }),
+    ],
+    decisive: "touchOut",
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: { start: "withdrawn", end: 1 } }],
+    }),
+  });
+}

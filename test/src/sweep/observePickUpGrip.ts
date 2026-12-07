@@ -29,14 +29,14 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { captureRefusal } from "../features/internal/captureRefusal";
-import { humanFixtureBody } from "../features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../features/internal/motionActionContext";
-import { motionHumanBody } from "../features/internal/motionHumanBody";
-import { nclose } from "../features/internal/nclose";
-import { pickUpBottle } from "../features/internal/pickUpBottle";
-import { qclose } from "../features/internal/qclose";
-import { vclose } from "../features/internal/vclose";
+import { captureRefusal } from "../support/motions/captureRefusal";
+import { humanFixtureBody } from "../support/motions/humanFixtureBody";
+import { motionActionContext } from "../support/motions/motionActionContext";
+import { motionHumanBody } from "../support/human/motionHumanBody";
+import { nclose } from "../support/numeric/nclose";
+import { pickUpBottle } from "../support/motions/pickUpBottle";
+import { qclose } from "../support/numeric/qclose";
+import { vclose } from "../support/numeric/vclose";
 
 const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
 const SUBJECT = "a";

@@ -2,8 +2,7 @@ import type {
   AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanStyle,
 } from "@automovie/interface";
-
-import { HumanPerformanceStyle } from "./internal/HumanPerformanceStyle";
+import { reaches as humanPerformanceStyleReaches } from "../internal/human-performance-reading/human-performance-style/reaches";
 
 /**
  * Read how a performer's persistent movement style reaches one action.
@@ -57,6 +56,6 @@ export namespace AutoMovieMotionHumanStyle {
     params: object,
     style: IAutoMovieMotionHumanStyle,
   ): IAutoMovieMotionHumanStyle.IReach[] {
-    return HumanPerformanceStyle.reaches(family, params, style);
+    return humanPerformanceStyleReaches(family, params, style);
   }
 }

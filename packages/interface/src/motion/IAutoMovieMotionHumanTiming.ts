@@ -9,21 +9,22 @@ import type { IAutoMovieMotionHumanTimingSpanSource } from "./IAutoMovieMotionHu
  *
  * Two rules, and which one a movement takes:
  *
- * - {@link motionHumanTiming.transport}: a movement in free space (a gesture's
+ * - Transport: a movement in free space (a gesture's
  *   preparation, a hand to a rest place, a retraction) lasts `0.25 + 0.5 D`
  *   seconds for `D` metres. Provisional: a gesture's preparation lasts a few
  *   tenths of a second and reaching time grows with distance (Fitts 1954).
- * - {@link motionHumanTiming.aimed}: a movement that must stop on a target of a
+ * - Aimed: a movement that must stop on a target of a
  *   given width lasts `a + b lg A + c W` for an amplitude `A` in millimetres
  *   and a width `W`, the two-factor model McIntosh, Mon-Williams and Tresilian
  *   (2018, J. Exp. Psychol. Hum. Percept. Perform. 44:1022, table
  *
- *   1. Fitted to reach-to-grasp times, with a = -306.07 ms, b = 297.27 ms per decade
+ *   1. Fitted to reach-to-grasp times, with a = -306.07 ms, b = 297.27 ms per
+ *      decade
  *        and c = 0.65 ms per millimetre (r^2 = 0.97). Amplitudes below the
  *        study's shortest (170 mm) take its value, since the fit is not valid
  *        there.
  *
- * {@link motionHumanTiming.of} chooses: a place that is solid and has a width is
+ * the timing's rule chooses: a place that is solid and has a width is
  * aimed at, any other is travelled to.
  */
 export namespace IAutoMovieMotionHumanTiming {
@@ -61,7 +62,7 @@ export namespace IAutoMovieMotionHumanTiming {
 
   /**
    * The time of a movement to a place, by the rule the place asks for. Input
-   * place of motionHumanTiming.of. Whether the place is solid, and its width
+   * place of the timing's rule. Whether the place is solid, and its width
    * when it has one.
    */
   export interface IOfPlace {

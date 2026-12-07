@@ -4,8 +4,7 @@ import type {
   IAutoMovieHumanFootToeRoot,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSeamUnion } from "../lofting/AutoMovieHumanSeamUnion";
-import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
+import { humanFootToeRootOf } from "../internal/digit/foot-toe-root/humanFootToeRootOf";
 
 /**
  * Where a toe's own sections start: from the toe's own anatomy alone, never
@@ -33,20 +32,6 @@ export namespace AutoMovieHumanFootToeRoot {
     depth: IAutoMovieHumanFootToeRoot.OfDepth,
     cap: number,
   ): number {
-    const parting: number = Math.max(
-      ...clefts.map((c: AutoMovieVector3Tuple): number =>
-        AutoMovieHumanFootGeometry.dot(AutoMovieHumanFootGeometry.sub(c, breadth.head), breadth.tangent),
-      ),
-    );
-    const first: number =
-      parting +
-      AutoMovieHumanSeamUnion.width(depth(parting), breadth.half(parting));
-
-    return Math.min(first, cap - OWN);
+    return humanFootToeRootOf(breadth, clefts, depth, cap);
   }
 }
-
-/*
- * Least length of a toe's own sections before its cap, mm: the tip's three rings and one shaft step.
- */
-const OWN: number = 3;

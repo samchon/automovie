@@ -11,7 +11,7 @@ import type { IAutoMovieMotionHumanFormation } from "./IAutoMovieMotionHumanForm
  * manoeuvre adds the four choices that decide it, each a small closed union:
  * how members take the new slots (`assign`), what way each goes (`path`), who
  * steps off when after the word (`order`), and what each rank does on arrival
- * (`arrive`). A drill is a row of those four (`HUMAN_MANOEUVRES`). Each
+ * (`arrive`). A drill is a row of those four. Each
  * member's part is then appended to its chain as the vocabulary's travel synced
  * to the word, so the cuts, refusals and verdicts are
  * the march's and the stand's.
@@ -51,11 +51,10 @@ export interface IAutoMovieMotionHumanManoeuvre {
 }
 
 /**
- * Contracts used by HumanManoeuvre.plan, HumanManoeuvre.append, flanked,
- * travelSpeeds.
+ * The contracts of a drill.
  */
 export namespace IAutoMovieMotionHumanManoeuvre {
-  /** The drills `HUMAN_MANOEUVRES` holds. */
+  /** The drills by name. */
   export type Row =
     | "wheel"
     | "deploy"

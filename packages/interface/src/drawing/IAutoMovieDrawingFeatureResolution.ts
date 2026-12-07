@@ -3,11 +3,11 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /**
  * What resolving one annotation target against the current design produced.
  *
- * `resolveDrawingFeature` returns one per target. A resolved target
- * carries a world point in metres and a null `reason`; a stale one carries a
- * null point and direction and the sentence explaining why, so a drawing can
- * keep the note visible as stale instead of dropping it or pinning it to a
- * guessed place.
+ * `AutoMovieEngineDrawing.resolveAutoMovieDrawingFeature` returns one per
+ * target. A resolved target carries a world point in metres and a null
+ * `reason`; a stale one carries a null point and direction and the sentence
+ * explaining why, so a drawing can keep the note visible as stale instead of
+ * dropping it or pinning it to a guessed place.
  */
 export interface IAutoMovieDrawingFeatureResolution {
   /** Whether the target still addresses a feature of the design. */

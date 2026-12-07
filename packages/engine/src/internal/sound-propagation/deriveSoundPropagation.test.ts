@@ -1,0 +1,204 @@
+import type { IAutoMovieDeriveSoundPropagation, IAutoMovieSoundPropagationProfile } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { deriveSoundPropagation } from "./deriveSoundPropagation";
+import { createSoundPropagationTestInputs } from "../../../../../test/src/support/engine/audio/createSoundPropagationTestInputs";
+import { throwsError } from "../../../../../test/src/support/throwsError";
+
+const PROFILE: IAutoMovieSoundPropagationProfile = {
+  id: "air",
+  speedOfSoundMetersPerSecond: 340,
+  distanceGain: { kind: "softened-inverse-square-v1", coefficient: 0.08 },
+  spectral: { kind: "broadband-high-frequency-v1", absorptionDbPerMeter: 0.02 },
+  segmentBoundary: "carry-across-cut",
+  assumptions: ["still air at 15 C"],
+};
+
+function props(overrides: Partial<IAutoMovieDeriveSoundPropagation.IProps>): IAutoMovieDeriveSoundPropagation.IProps {
+  return { distanceMeters: 34, emissionFrame: 10, segmentEndFrame: 20, fps: 24, totalFrames: 100, profile: PROFILE, ...overrides };
+}
+
+describe("deriveSoundPropagation", (): void => {
+  test("delays by distance over speed, rounded to the film frame, with closed-form gains", (): void => {
+    // 34 m / 340 m/s = 0.1 s = 2.4 frames -> 2.
+    assert.deepEqual(deriveSoundPropagation(props({})), {
+      profile: "air",
+      arrivalFrame: 12,
+      arrivalTimeSeconds: 0.5,
+      distanceGain: 1 / (1 + 0.08 * 34 * 34),
+      highFrequencyGain: Math.pow(10, (-0.02 * 34) / 20),
+      boundary: "inside-segment",
+    });
+  });
+
+  test("carries or trims an arrival at or past the segment end by the profile's policy", (): void => {
+    assert.equal(deriveSoundPropagation(props({ segmentEndFrame: 12 })).boundary, "carried-across-cut");
+    assert.equal(
+      deriveSoundPropagation(props({ segmentEndFrame: 12, profile: { ...PROFILE, segmentBoundary: "trim-at-segment" } })).boundary,
+      "trimmed-at-segment",
+    );
+  });
+
+  test("gives no spectral gain without a spectral law, and unit gains at zero distance", (): void => {
+    const none = deriveSoundPropagation(props({ profile: { ...PROFILE, spectral: { kind: "none" } } }));
+    assert.equal(none.highFrequencyGain, null);
+    const here = deriveSoundPropagation(props({ distanceMeters: 0 }));
+    assert.equal(here.arrivalFrame, 10);
+    assert.equal(here.distanceGain, 1);
+    assert.equal(here.highFrequencyGain, 1);
+  });
+
+  test("refuses negative distance, out-of-film frames, a late arrival and blank assumptions", (): void => {
+    const cases: [Partial<IAutoMovieDeriveSoundPropagation.IProps>, RegExp][] = [
+      [{ distanceMeters: -1 }, /distance must be non-negative/],
+      [{ emissionFrame: 100, segmentEndFrame: 101, totalFrames: 100 }, /emission frame lies outside the film/],
+      [{ segmentEndFrame: 101 }, /segment end lies outside/],
+      [{ segmentEndFrame: 10 }, /segment end frame must be an integer at least 11/],
+      [{ distanceMeters: 3400, totalFrames: 100 }, /arrival frame 250 lies outside the 100-frame film/],
+      [{ profile: { ...PROFILE, assumptions: [" "] } }, /non-blank physical assumptions/],
+      [{ profile: { ...PROFILE, speedOfSoundMetersPerSecond: 0 } }, /speed must be positive/],
+    ];
+    for (const [overrides, message] of cases) assert.throws((): unknown => deriveSoundPropagation(props(overrides)), message);
+  });
+
+  test("propagation clock, distance, physical profile and out-of-film arrival boundaries refuse unsupported inputs", (): void => {
+    const { profile }: ReturnType<typeof createSoundPropagationTestInputs> =
+      createSoundPropagationTestInputs();
+
+    assert.deepEqual({
+        assumptions: throwsError(
+          (): ReturnType<typeof deriveSoundPropagation> =>
+            deriveSoundPropagation({
+              distanceMeters: 1,
+              emissionFrame: 0,
+              segmentEndFrame: 1,
+              fps: 24,
+              totalFrames: 2,
+              profile: { ...profile(), assumptions: [] },
+            }),
+          "assumptions",
+        ),
+        outside: throwsError(
+          (): ReturnType<typeof deriveSoundPropagation> =>
+            deriveSoundPropagation({
+              distanceMeters: 100,
+              emissionFrame: 1,
+              segmentEndFrame: 2,
+              fps: 10,
+              totalFrames: 3,
+              profile: profile(),
+            }),
+          "outside",
+        ),
+        coefficient: throwsError(
+          (): ReturnType<typeof deriveSoundPropagation> =>
+            deriveSoundPropagation({
+              distanceMeters: 1,
+              emissionFrame: 0,
+              segmentEndFrame: 2,
+              fps: 10,
+              totalFrames: 3,
+              profile: {
+                ...profile(),
+                distanceGain: {
+                  kind: "softened-inverse-square-v1",
+                  coefficient: -1,
+                },
+              },
+            }),
+          "coefficient",
+        ),
+      }, { assumptions: true, outside: true, coefficient: true }, "invalid or out-of-film propagation is refused without fallback");
+
+    function propagate(
+      values: Partial<
+        Pick<
+          Parameters<typeof deriveSoundPropagation>[0],
+          | "distanceMeters"
+          | "emissionFrame"
+          | "segmentEndFrame"
+          | "fps"
+          | "totalFrames"
+        >
+      > = {},
+      selected: IAutoMovieSoundPropagationProfile = profile(),
+    ): ReturnType<typeof deriveSoundPropagation> {
+      return deriveSoundPropagation({
+        distanceMeters: 1,
+        emissionFrame: 0,
+        segmentEndFrame: 2,
+        fps: 10,
+        totalFrames: 3,
+        profile: selected,
+        ...values,
+      });
+    }
+
+    assert.deepEqual({
+        distanceNegative: throwsError(
+          (): ReturnType<typeof propagate> => propagate({ distanceMeters: -1 }),
+          "non-negative",
+        ),
+        emissionNegative: throwsError(
+          (): ReturnType<typeof propagate> => propagate({ emissionFrame: -1 }),
+          "integer at least 0",
+        ),
+        segmentBeforeEmission: throwsError(
+          (): ReturnType<typeof propagate> => propagate({ segmentEndFrame: 0 }),
+          "integer at least 1",
+        ),
+        fpsZero: throwsError(
+          (): ReturnType<typeof propagate> => propagate({ fps: 0 }),
+          "positive",
+        ),
+        totalZero: throwsError(
+          (): ReturnType<typeof propagate> => propagate({ totalFrames: 0 }),
+          "integer at least 1",
+        ),
+        emissionOutside: throwsError(
+          (): ReturnType<typeof propagate> =>
+            propagate({ emissionFrame: 3, segmentEndFrame: 4 }),
+          "emission frame lies outside",
+        ),
+        segmentOutside: throwsError(
+          (): ReturnType<typeof propagate> => propagate({ segmentEndFrame: 4 }),
+          "segment end lies outside",
+        ),
+        speedZero: throwsError(
+          (): ReturnType<typeof propagate> =>
+            propagate({}, { ...profile(), speedOfSoundMetersPerSecond: 0 }),
+          "speed must be positive",
+        ),
+        blankAssumption: throwsError(
+          (): ReturnType<typeof propagate> =>
+            propagate({}, { ...profile(), assumptions: [" "] }),
+          "assumptions",
+        ),
+        absorptionNegative: throwsError(
+          (): ReturnType<typeof propagate> =>
+            propagate(
+              {},
+              {
+                ...profile(),
+                spectral: {
+                  kind: "broadband-high-frequency-v1",
+                  absorptionDbPerMeter: -1,
+                },
+              },
+            ),
+          "absorption must be non-negative",
+        ),
+      }, {
+        distanceNegative: true,
+        emissionNegative: true,
+        segmentBeforeEmission: true,
+        fpsZero: true,
+        totalZero: true,
+        emissionOutside: true,
+        segmentOutside: true,
+        speedZero: true,
+        blankAssumption: true,
+        absorptionNegative: true,
+      }, "every numeric and profile precondition refuses its negative boundary");
+  });
+});

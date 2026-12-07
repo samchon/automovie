@@ -1,8 +1,7 @@
 import type * as THREE from "three";
-
-import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { createReliefWeightShaderPatch } from "./reliefWeightShading/internal/createReliefWeightShaderPatch";
+import { createReliefWeightShaderPatch } from "../internal/surface-shaders/createReliefWeightShaderPatch";
+import { applyReliefWeightShading } from "../internal/surface-shaders/applyReliefWeightShading";
 
 /** Public operations for Auto Movie Render Relief Weight Shading. */
 export namespace AutoMovieRenderReliefWeightShading {
@@ -37,9 +36,6 @@ export namespace AutoMovieRenderReliefWeightShading {
    * attribute.
    */
   export function apply(material: THREE.Material): void {
-    AutoMovieRenderMaterial.addShaderPatch(
-      material,
-      AutoMovieRenderReliefWeightShading.createShaderPatch(),
-    );
+    applyReliefWeightShading(material);
   }
 }

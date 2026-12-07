@@ -5,7 +5,7 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import { markMotionCaptureCase } from "../capture/internal/markMotionCaptureCase";
+import { markMotionCaptureCase } from "../internal/capture/markMotionCaptureCase";
 import type { IMotionCaptureProps } from "./internal/IMotionCaptureProps";
 import { MotionCaptureFigure } from "./internal/MotionCaptureFigure";
 import { applyMotionCaptureGhost } from "./internal/applyMotionCaptureGhost";

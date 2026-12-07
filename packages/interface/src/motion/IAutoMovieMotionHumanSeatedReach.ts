@@ -34,7 +34,7 @@ export namespace IAutoMovieMotionHumanSeatedReach {
   /**
    * One seated role's own least share of its joints' rooms that brings a point
    * within its arm's limit: none when the arm reaches it, the whole room when
-   * nothing less does. Result returned by HumanSeatedReach.need. The share and
+   * nothing less does. The share and
    * the joints it is a share of.
    */
   export interface INeedResult {

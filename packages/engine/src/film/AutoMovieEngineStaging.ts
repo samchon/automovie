@@ -22,14 +22,14 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
-import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
+import { validateColor } from "../internal/validation-diagnostics/validateColor";
+import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
+import { UP } from "../internal/vectors/vector3/UP";
 
 /** Public operations for Auto Movie Engine Staging. */
 export namespace AutoMovieEngineStaging {
   /**
-   * A light placement's kind: its declared `type`, or `"directional"`, the
-   * sun-like parallel source, when it is omitted.
+   * Read a staged light's kind, defaulting to directional.
    *
    * @param light The staging light placement.
    * @returns The declared kind or the directional default.
@@ -41,12 +41,9 @@ export namespace AutoMovieEngineStaging {
   }
 
   /**
-   * Copy an accepted camera-clearance envelope onto the resolved scene camera.
+   * Deep-copy an accepted camera-clearance envelope.
    *
-   * The body sphere and the optional parent-rig sphere keep their centres in
-   * metres and radii in metres; `null` stays `null`. The copy is deep, so a
-   * caller that later mutates the staging write cannot change the composed
-   * scene. Precondition: `validateCameraClearanceEnvelope` accepted it.
+   * Centres and radii remain in metres. `null` is preserved.
    *
    * @param envelope The validated staging envelope.
    * @returns A fresh envelope with the same spheres.
@@ -70,24 +67,9 @@ export namespace AutoMovieEngineStaging {
   }
 
   /**
-   * Lower one accepted light placement into the scene light it describes.
+   * Lower a light placement accepted by `validateLightPlacementShape`.
    *
-   * The node transform translates to `position`, or the origin for a light
-   * without one, and turns by the shortest-arc rotation that puts local `-Z` on
-   * `direction`, or the identity for a light without one, such as a point
-   * light, which radiates every way. An omitted color is neutral white with `a:
-   * null`, the light-slot convention {@link IAutoMovieColor} documents.
-   * `castShadow` and `shadow` are copied when present. A point or spot light's
-   * omitted `range` becomes `0`, which the light model reads as unlimited
-   * range, and a spot's omitted `coneAngle` becomes 45 degrees. An area light
-   * takes the `width` and `height` the placement must state: a panel has no
-   * default size, because an unstated width is an author who has not decided
-   * how big the window is.
-   *
-   * Precondition: `validateLightPlacementShape` accepted the placement, so its
-   * type is supported, an aimed light has a direction, and an area light has
-   * both extents. The vectors, color and shadow are the placement's own
-   * objects.
+   * The light points along local −Z. Defaults are the origin, neutral white, unlimited range and a 45-degree spot cone where applicable. Vectors, colour and shadow objects are shared.
    *
    * @param input The accepted staging light placement.
    * @returns The scene light of the placement's kind.
@@ -138,14 +120,7 @@ export namespace AutoMovieEngineStaging {
   }
 
   /**
-   * The column-major world matrix one staged set piece is drawn under.
-   *
-   * It composes {@link setPieceTransform}, the transform `stageScene` lowers a
-   * set piece onto: translation `position`, rotation `rotation` when given and
-   * otherwise a turn of `facingDeg` degrees about world +Y, `0` when that is
-   * omitted too, and {@link setPieceScale}'s scale. Composed as `T · R · S` the
-   * way the renderer composes it, a prop's declared boxes measured under it
-   * land where the prop is drawn.
+   * Compose the staged piece's column-major world matrix in TRS order.
    *
    * @param piece The staged set piece.
    * @returns A new sixteen-number matrix, column-major.
@@ -160,13 +135,9 @@ export namespace AutoMovieEngineStaging {
   }
 
   /**
-   * A set piece's optional size multiplier as the node transform's scale.
+   * Resolve a staged scale to per-axis multipliers.
    *
-   * Omitted keeps the model's authored size, a number scales uniformly, and a
-   * vector scales per axis and is returned as given. One forged primitive can
-   * therefore stand in for a wall, a step and a table top, the same box at
-   * three sizes. The result is not validated here: `stageScene` refuses a
-   * non-positive axis.
+   * Omission means unit scale. A vector is shared with the caller. `stageScene` validates positivity.
    *
    * @param scale The authored multiplier, or `undefined`.
    * @returns The per-axis scale.
@@ -180,14 +151,9 @@ export namespace AutoMovieEngineStaging {
   }
 
   /**
-   * The world transform a staged set piece's node carries.
+   * Resolve a staged piece's world transform.
    *
-   * Translation is `position`. Rotation is the authored unit `rotation` when
-   * present, else a turn of `facingDeg` degrees about world up, `0` facing `+Z`
-   * when that is omitted too. Scale is {@link setPieceScale}'s reading of the
-   * optional size multiplier. `stageScene` refuses a piece that states both
-   * `rotation` and `facingDeg`, so the precedence only decides input that
-   * reaches this helper unvalidated.
+   * Use the authored rotation, otherwise turn about world +Y by `facingDeg` from +Z. Stage validation forbids both inputs together. Position, authored rotation and vector scale are shared.
    *
    * @param piece The staged set piece.
    * @returns A transform that shares `position`, an authored `rotation` and a
@@ -205,12 +171,9 @@ export namespace AutoMovieEngineStaging {
   }
 
   /**
-   * Validate one camera-clearance envelope before it reaches the resolved
-   * scene.
+   * Report camera-clearance spheres with nonpositive radii.
    *
-   * The `body` sphere and a non-null `parentRig` sphere each need a `radius`
-   * greater than zero, in metres. Violations go to `out` at
-   * `<path>.body.radius` and `<path>.parentRig.radius`.
+   * Radii use metres. The optional parent-rig sphere is checked when present.
    *
    * @param value The authored envelope.
    * @param path Violation path of the envelope.
@@ -227,14 +190,9 @@ export namespace AutoMovieEngineStaging {
   }
 
   /**
-   * Validate a staged camera's depth-precision requirement before it reaches
-   * the resolved scene.
+   * Report invalid staged depth-precision requirements.
    *
-   * `minimumDepthBits` must be a positive integer small enough that `2^bits -
-   * 1`, the largest zero-based depth code, is a safe integer, so at most 53,
-   * and `maximumStepMeters`, the largest accepted gap between adjacent
-   * representable depths, must be greater than zero. Violations go to `out` at
-   * `<path>.minimumDepthBits` and `<path>.maximumStepMeters`.
+   * Require an integer from 1 through 53 bits and a positive maximum spacing in metres.
    *
    * @param value The authored requirement.
    * @param path Violation path of the requirement.
@@ -264,16 +222,9 @@ export namespace AutoMovieEngineStaging {
   }
 
   /**
-   * Validate the staged atmosphere, the only check a fog gets before
-   * `stageScene` lowers it verbatim into the scene and the renderer's fog law
-   * reads it.
+   * Report invalid staged fog density and colour.
    *
-   * {@link IAutoMovieFog} carries two facts and both are checked: an extinction
-   * density, per metre, that must be at least zero, since a negative one has no
-   * extinction meaning; and a canonical linear color with nullable alpha and a
-   * matching optional sRGB label, checked by validateColor. Density has no
-   * upper bound: a dense fog is a look, not a mistake. Violations go to `out`
-   * at `<path>.density`, `<path>.color` and `<path>.color.<channel>`.
+   * Extinction per metre must be nonnegative. Colour must meet the canonical linear RGBA contract.
    *
    * @param fog The authored fog.
    * @param path Violation path of the fog.
@@ -291,35 +242,15 @@ export namespace AutoMovieEngineStaging {
         `fog density must be >= 0, but was ${describeInvalidValue(fog.density)}`,
         fog.density,
       );
-    AutoMovieEngineValidation.validateColor(fog.color, `${path}.color`, out);
+    validateColor(fog.color, `${path}.color`, out);
   }
 
   /**
-   * The staging light contract, per kind: each placement takes exactly the
-   * parameters its `type` can act on, so `stageScene` can lower it to the scene
-   * light that kind names without guessing.
+   * Report parameters invalid for the staged light's kind.
    *
-   * - Every light has nonnegative intensity.
-   * - An aimed light (`directional`, `spot`, `area`) needs a finite non-zero
-   *   `direction`, and a `point` light must not carry one, since it radiates
-   *   every way.
-   * - A positioned light (`point`, `spot`, `area`) needs a finite `position`, and
-   *   a `directional` light must not carry one, since it is infinitely
-   *   distant.
-   * - `range` belongs to the two punctual falloff kinds and must be at least
-   *   zero; `coneAngle` belongs to `spot` alone, within `(0, 90]`; `width` and
-   *   `height` belong to `area` alone and must be positive, and both are
-   *   reported when both are wrong.
-   * - `color`, when given, follows validateColor's canonical linear RGBA rule,
-   *   including nullable alpha and an optional matching sRGB hex label.
-   * - `castShadow` is refused on an `area` light, which renders no shadow map,
-   *   and when `true` requires `shadow`; `shadow` requires `castShadow: true`
-   *   and carries a positive safe-integer `mapSize`, a positive `near` and a
-   *   `far` beyond it.
+   * Require finite nonzero directions on aimed lights and finite positions on positioned lights. Report direction or position on any other kind, and range, cone, or extents outside their applicable kinds.
    *
-   * A parameter that cannot act is refused rather than ignored, because
-   * silently dropping a `coneAngle` on a point light stages a light that is not
-   * the one authored.
+   * Intensity and range are nonnegative. A spot cone is in `(0, 90]` degrees, and area extents are positive. Area lights cannot cast shadows. Shadow settings require explicit casting, a positive safe-integer map size and ordered positive clip depths.
    */
   export function validateLightPlacementShape(
     light: IAutoMovieStageLight.IInput,
@@ -416,7 +347,7 @@ export namespace AutoMovieEngineStaging {
 
     validateLightExtent(light, type, path, out);
     if (light.color !== undefined)
-      AutoMovieEngineValidation.validateColor(light.color, `${path}.color`, out);
+      validateColor(light.color, `${path}.color`, out);
     validateLightShadow(light, type, path, out);
   }
 
@@ -441,11 +372,6 @@ export namespace AutoMovieEngineStaging {
       w: 1,
     };
   }
-
-  /*
-   * World up, the axis `facingDeg` turns about.
-   */
-  const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
   /*
    * One clearance sphere: a positive radius.

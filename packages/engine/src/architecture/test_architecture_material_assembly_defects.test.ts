@@ -1,0 +1,418 @@
+import { AutoMovieEngineArchitecture } from "@automovie/engine";
+import type {
+  IAutoMovieMaterialAssembly,
+  IAutoMovieMaterialLayer,
+  IAutoMovieValidation,
+} from "@automovie/interface";
+import { TestValidator } from "@nestia/e2e";
+
+import { assertMaterialAssemblyFinishDefects } from "../../../../test/src/support/engine/assertMaterialAssemblyFinishDefects";
+import { materialFixtureAssembly as assembly } from "../../../../test/src/support/engine/materialFixtureAssembly";
+import { materialFixtureLayer as layer } from "../../../../test/src/support/engine/materialFixtureLayer";
+import { materialFixtureSubstance as substance } from "../../../../test/src/support/engine/materialFixtureSubstance";
+import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
+import { namedFacts } from "../../../../test/src/support/archetypes/namedFacts";
+import { violationCount } from "../../../../test/src/support/archetypes/violationCount";
+
+/**
+ * Validate layer, finish and host-dimension contradictions beside admitted
+ * neighbors.
+ *
+ * Layer fields, stack-end finishes and host dimensions have distinct corrective
+ * actions, so cases observe located violations as well as admission. The finish
+ * helper retains the multi-layer and single-layer assertions under this
+ * discoverable entry.
+ *
+ * Scenarios:
+ *
+ * 1. A clean two-layer stack with one exposed face produces no violation and
+ *    anchors the defective neighboring declarations.
+ * 2. Envelope fields are refused one at a time: unknown axis, unknown sense,
+ *    non-finite offset, unknown face exposure, and an empty stack, whose single
+ *    violation proves the finish rules stay silent with nothing to say.
+ * 3. Layer identity is refused: a duplicate id and a blank role.
+ * 4. Layer substance conflicts are refused: an unknown substance word, a negative
+ *    thickness, a non-finite thickness, a zero-thickness solid, a
+ *    zero-thickness cavity, a cavity carrying a substance, a cavity flagged as
+ *    a finish, and a solid with no substance. A zero-thickness membrane stays
+ *    clean, which is what the "only a membrane may measure nothing" rule
+ *    means.
+ * 5. An unresolved substance id fires only when a table is supplied; the same
+ *    stack without a table and with a complete table both stay clean.
+ * 6. Finish defects are told apart: a finish laid over the finish beside it, a
+ *    finish buried between layers, an exposed face nothing finishes, and a
+ *    finish spent on a concealed face. A stack finished at both exposed ends is
+ *    clean.
+ * 7. A one-layer stack presents both faces with the same layer, so its finish
+ *    answers for whichever of them is exposed instead of being demanded twice
+ *    or refused as waste.
+ * 8. A wrapping layer behind a layer that stops at the jamb is refused; a run
+ *    anchored at either face, at both, and at neither is not.
+ * 9. A host thickness that is not a positive finite number is refused before the
+ *    sum is compared with it.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the actual assembly validator and observes success, violation kind/path, selected diagnostic causes and isolated finding counts. It detects lost identity, substance, finish, wrap and host-dimension rules while retaining admitted neighbors.
+ * @evidence contracts/development/testing.md#independent-expectations Authored layer order, exposed/concealed faces and finish/wrap flags independently determine the expected corrective location; a membrane alone permits zero thickness, cavity layers carry no material, and supplied substance tables determine reference membership. Hand-authored 0.1 + 0.01 metre layers determine the matching 0.11 metre host rather than validator output.
+ * @evidence contracts/development/common.md#meaningful-documentation The admitted stack and malformed envelope, layers, substances, finishes and jamb wrapping exercise distinct findings. Substance lookup depends on the supplied table, and invalid host thickness fails before matching.
+ */
+export function test_architecture_material_assembly_defects(): void {
+  TestValidator.equals(
+    "the baseline stack carries no violation",
+    judge(twoLayer()),
+    {
+      success: true,
+    },
+  );
+
+  TestValidator.equals(
+    "each envelope field is refused on its own path",
+    namedFacts([
+      [
+        "axis",
+        (): boolean =>
+          hasViolation(
+            judge(
+              twoLayer({ axis: "w" as IAutoMovieMaterialAssembly["axis"] }),
+            ),
+            "type",
+            "$input.axis",
+          ),
+      ],
+      [
+        "sense",
+        (): boolean =>
+          hasViolation(
+            judge(
+              twoLayer({
+                sense: "inward" as IAutoMovieMaterialAssembly["sense"],
+              }),
+            ),
+            "type",
+            "$input.sense",
+          ),
+      ],
+      [
+        "faceFirst",
+        (): boolean =>
+          hasViolation(
+            judge(
+              twoLayer({
+                faces: {
+                  first:
+                    "hidden" as IAutoMovieMaterialAssembly["faces"]["first"],
+                  last: "exposed",
+                },
+              }),
+            ),
+            "type",
+            "$input.faces.first",
+          ),
+      ],
+      [
+        "faceLast",
+        (): boolean =>
+          hasViolation(
+            judge(
+              twoLayer({
+                faces: {
+                  first: "concealed",
+                  last: "shown" as IAutoMovieMaterialAssembly["faces"]["last"],
+                },
+              }),
+            ),
+            "type",
+            "$input.faces.last",
+          ),
+      ],
+      [
+        "empty",
+        (): boolean =>
+          hasViolation(judge(assembly([])), "range", "$input.layers"),
+      ],
+      [
+        "emptyIsAlone",
+        (): boolean => violationCount(judge(assembly([]))) === 1,
+      ],
+    ]),
+    {
+      axis: true,
+      sense: true,
+      faceFirst: true,
+      faceLast: true,
+      empty: true,
+      emptyIsAlone: true,
+    },
+  );
+
+  TestValidator.equals(
+    "layer identity is refused on its own path",
+    namedFacts([
+      [
+        "duplicateId",
+        (): boolean =>
+          hasViolation(
+            judge(
+              assembly(
+                [
+                  layer("core", 0.1),
+                  layer("core", 0.01, { finish: true, role: "skin" }),
+                ],
+                { faces: { first: "concealed", last: "exposed" } },
+              ),
+            ),
+            "type",
+            "$input.layers[1].id",
+          ),
+      ],
+      [
+        "blankRole",
+        (): boolean =>
+          hasViolation(
+            judge(
+              assembly(
+                [
+                  layer("core", 0.1, { role: "" }),
+                  layer("skin", 0.01, { finish: true }),
+                ],
+                { faces: { first: "concealed", last: "exposed" } },
+              ),
+            ),
+            "type",
+            "$input.layers[0].role",
+          ),
+      ],
+    ]),
+    { duplicateId: true, blankRole: true },
+  );
+
+  function withCore(
+    core: Partial<IAutoMovieMaterialAssembly["layers"][number]>,
+    thickness: number = 0.1,
+  ): IAutoMovieMaterialAssembly {
+    return assembly(
+      [layer("core", thickness, core), layer("skin", 0.01, { finish: true })],
+      { faces: { first: "concealed", last: "exposed" } },
+    );
+  }
+  TestValidator.equals(
+    "layer substance conflicts are refused, and a zero-thickness membrane is not",
+    namedFacts([
+      [
+        "unknownSubstance",
+        (): boolean =>
+          hasViolation(
+            judge(
+              withCore({
+                substance:
+                  "foam" as IAutoMovieMaterialAssembly["layers"][number]["substance"],
+              }),
+            ),
+            "type",
+            "$input.layers[0].substance",
+          ),
+      ],
+      [
+        "negativeThickness",
+        (): boolean =>
+          hasViolation(
+            judge(withCore({}, -0.1)),
+            "range",
+            "$input.layers[0].thickness",
+          ),
+      ],
+      [
+        "zeroSolid",
+        (): boolean =>
+          hasViolation(
+            judge(withCore({}, 0)),
+            "range",
+            "$input.layers[0].thickness",
+          ),
+      ],
+      [
+        "zeroCavity",
+        (): boolean =>
+          hasViolation(
+            judge(withCore({ substance: "cavity", material: null }, 0)),
+            "range",
+            "$input.layers[0].thickness",
+          ),
+      ],
+      [
+        "cavityWithSubstance",
+        (): boolean =>
+          hasViolation(
+            judge(withCore({ substance: "cavity" })),
+            "type",
+            "$input.layers[0].material",
+          ),
+      ],
+      [
+        "cavityAsFinish",
+        (): boolean =>
+          hasViolation(
+            judge(
+              withCore({ substance: "cavity", material: null, finish: true }),
+            ),
+            "type",
+            "$input.layers[0].finish",
+          ),
+      ],
+      [
+        "solidWithoutSubstance",
+        (): boolean =>
+          hasViolation(
+            judge(withCore({ material: null })),
+            "type",
+            "$input.layers[0].material",
+          ),
+      ],
+      [
+        "membraneMayMeasureNothing",
+        (): boolean =>
+          judge(withCore({ substance: "membrane" }, 0)).success === true,
+      ],
+    ]),
+    {
+      unknownSubstance: true,
+      negativeThickness: true,
+      zeroSolid: true,
+      zeroCavity: true,
+      cavityWithSubstance: true,
+      cavityAsFinish: true,
+      solidWithoutSubstance: true,
+      membraneMayMeasureNothing: true,
+    },
+  );
+
+  TestValidator.equals(
+    "an unresolved substance fires only when a table is supplied",
+    namedFacts([
+      ["withoutTable", (): boolean => judge(twoLayer()).success === true],
+      [
+        "missingFromTable",
+        (): boolean =>
+          hasViolation(
+            AutoMovieEngineArchitecture.validateMaterialAssembly({
+              assembly: twoLayer(),
+              substances: [substance("skin-substance")],
+            }),
+            "type",
+            "$input.layers[0].material",
+          ),
+      ],
+      [
+        "completeTable",
+        (): boolean =>
+          AutoMovieEngineArchitecture.validateMaterialAssembly({
+            assembly: twoLayer(),
+            substances: [
+              substance("core-substance"),
+              substance("skin-substance"),
+            ],
+          }).success === true,
+      ],
+    ]),
+    { withoutTable: true, missingFromTable: true, completeTable: true },
+  );
+
+  assertMaterialAssemblyFinishDefects(judge);
+
+  function wrapped(wraps: readonly boolean[]): IAutoMovieMaterialAssembly {
+    return assembly(
+      ["outer", "middle", "inner"].map(
+        (id: string, index: number): IAutoMovieMaterialLayer =>
+          layer(id, 0.05, { wrapsOpening: wraps[index] }),
+      ),
+      { faces: { first: "concealed", last: "concealed" } },
+    );
+  }
+  TestValidator.equals(
+    "a wrapping run must start at a face",
+    namedFacts([
+      [
+        "buriedWrap",
+        (): boolean =>
+          hasViolation(
+            judge(wrapped([false, true, false])),
+            "type",
+            "$input.layers[1].wrapsOpening",
+          ),
+      ],
+      [
+        "leadingRun",
+        (): boolean => judge(wrapped([true, true, false])).success === true,
+      ],
+      [
+        "trailingRun",
+        (): boolean => judge(wrapped([false, true, true])).success === true,
+      ],
+      [
+        "bothEnds",
+        (): boolean => judge(wrapped([true, false, true])).success === true,
+      ],
+      [
+        "nothingWraps",
+        (): boolean => judge(wrapped([false, false, false])).success === true,
+      ],
+      [
+        "everythingWraps",
+        (): boolean => judge(wrapped([true, true, true])).success === true,
+      ],
+    ]),
+    {
+      buriedWrap: true,
+      leadingRun: true,
+      trailingRun: true,
+      bothEnds: true,
+      nothingWraps: true,
+      everythingWraps: true,
+    },
+  );
+
+  TestValidator.equals(
+    "a host thickness must itself be a positive finite number",
+    namedFacts([
+      [
+        "zero",
+        (): boolean => {
+          const judged: IAutoMovieValidation = judge(twoLayer(), {
+            thickness: 0,
+          });
+          return (
+            hasViolation(judged, "range", "$input.layers") &&
+            judged.success === false &&
+            judged.violations.length === 1 &&
+            judged.violations[0]!.expected.includes(
+              "host thickness must be > 0",
+            )
+          );
+        },
+      ],
+      [
+        "matching",
+        (): boolean => judge(twoLayer(), { thickness: 0.11 }).success === true,
+      ],
+    ]),
+    { zero: true, matching: true },
+  );
+}
+
+function judge(
+  one: IAutoMovieMaterialAssembly,
+  host?: { thickness: number },
+): IAutoMovieValidation {
+  return AutoMovieEngineArchitecture.validateMaterialAssembly({
+    assembly: one,
+    host,
+  });
+}
+
+function twoLayer(
+  overrides: Partial<IAutoMovieMaterialAssembly> = {},
+): IAutoMovieMaterialAssembly {
+  return assembly([layer("core", 0.1), layer("skin", 0.01, { finish: true })], {
+    faces: { first: "concealed", last: "exposed" },
+    ...overrides,
+  });
+}

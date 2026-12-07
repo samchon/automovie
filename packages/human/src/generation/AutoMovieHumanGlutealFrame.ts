@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanTrunkFeatureFrame,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkFeatureFrame } from "./AutoMovieHumanTrunkFeatureFrame";
+import { HUMAN_GLUTEAL_FRAME_TILT } from "../internal/trunk/gluteal-frame/HUMAN_GLUTEAL_FRAME_TILT";
+import { humanGlutealFrameCreate } from "../internal/trunk/gluteal-frame/humanGlutealFrameCreate";
 
 /**
  * The gluteal mass's own frame: its centre is the buttock point on the
@@ -14,7 +15,7 @@ import { AutoMovieHumanTrunkFeatureFrame } from "./AutoMovieHumanTrunkFeatureFra
  */
 export namespace AutoMovieHumanGlutealFrame {
   /** Downward tilt of the axis, radians (10 degrees). Conventional; to be read on the references' sagittal profile through the buttock point. */
-  export const TILT: number = (10 * Math.PI) / 180;
+  export const TILT = HUMAN_GLUTEAL_FRAME_TILT;
 
   /**
    * The frame of the left buttock.
@@ -25,14 +26,6 @@ export namespace AutoMovieHumanGlutealFrame {
   export function create(
     input: IAutoMovieHumanGlutealFrame.IInput,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    // The tangent turned a quarter back points backward and outward on the back wall.
-    const nx: number = input.tangent[1];
-    const nz: number = -input.tangent[0];
-
-    return AutoMovieHumanTrunkFeatureFrame.create(input.apex, [
-      nx * Math.cos(TILT),
-      -Math.sin(TILT),
-      nz * Math.cos(TILT),
-    ]);
+    return humanGlutealFrameCreate(input);
   }
 }

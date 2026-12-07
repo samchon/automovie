@@ -1,6 +1,8 @@
-import type { SceneTrack } from "../scenes/SceneTrack";
-import type { IScene } from "../scenes/structures/IScene";
-import type { ITake } from "../takes/structures/ITake";
+import type {
+  SceneTrack,
+  IScene,
+  ITake,
+} from "@automovie/gallery";
 import { FigureProjection } from "./FigureProjection";
 import type { PropShapes } from "./PropShapes";
 

@@ -19,6 +19,7 @@ export interface IAutoMovieRenderInspectionMarkSet {
   marks: IAutoMovieRenderInspectionMarkSet.IColoredMark[];
 }
 
+/** The coloured marks of a mark set. */
 export namespace IAutoMovieRenderInspectionMarkSet {
   /** One mark and the colour it is drawn in. */
   export interface IColoredMark {

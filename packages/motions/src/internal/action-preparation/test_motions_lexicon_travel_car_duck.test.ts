@@ -1,0 +1,146 @@
+import { AutoMovieArchetypeCar } from "@automovie/archetypes";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanObject,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanSeated,
+  IAutoMovieMotionHumanTravelCar,
+  IAutoMovieMotionObstacleAperture,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
+import { TestValidator } from "@nestia/e2e";
+
+import { planHumanAction } from "./planHumanAction";
+import { prepareHumanPlan } from "./prepareHumanPlan";
+import { humanTravelCarGetIn } from "../vehicle-transfers/humanTravelCarGetIn";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+
+/**
+ * A car entry ducks within the trunk's and neck's range, and the reaching hand
+ * goes on from the bowed trunk without a jump.
+ *
+ * Scenarios:
+ *
+ * 1. The average man gets in by the stock sedan's 1.034 m driver opening, which a
+ *    duck of the spine alone by 60 degrees cannot clear (it needs at least
+ *    1.116 m), and is refused at a 0.30 m opening, the feasible height reported
+ *    between the two.
+ * 2. At a 1.12 m opening, where the duck has begun as the inner hand leaves for
+ *    the wheel, that hand moves less than 2 m/s over every 1/96 s step within
+ *    50 ms of the reach's key (`leadIn`); pinned there at once, it jumped 145
+ *    mm in one step.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the stock sedan's opening, the duck's joints and range, and the reach key the hand leaves from.
+ * @evidence contracts/development/testing.md#behavioral-verification Places the shipped getIn law in a performance at the stock car and reads its admission, its refusal and the displayed hand.
+ * @evidence contracts/development/testing.md#independent-expectations The stock opening is below the 1.116 m a spine-only duck needed, a 0.30 m opening is below any seated crown, and 2 m/s exceeds a reaching hand's peak speed while a 145 mm frame step is 14 m/s.
+ */
+export async function test_motions_lexicon_travel_car_duck(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const model: ReturnType<typeof AutoMovieArchetypeCar.create> =
+    AutoMovieArchetypeCar.create({ kind: "sedan" });
+  const placement: IAutoMovieMotionHumanObject.IPlacement = {
+    at: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+  };
+  const seat: IAutoMovieMotionHumanSeated.ISeat =
+    AutoMovieMotionHumanObject.prepareSeat(model, "driverSeat")(placement);
+  const door: IAutoMovieMotionObstacleAperture =
+    AutoMovieMotionHumanObject.prepareApertures(model)(placement).find(
+      (opening: IAutoMovieMotionObstacleAperture): boolean =>
+        opening.id === "driverAperture",
+    )!;
+  TestValidator.equals("the stock driver opening", door.height, 1.034);
+  // The driver beside the open door, as the stock car trip stands it.
+  function enter(height: number): AutoMovieMotionHumanPerformance {
+    return new AutoMovieMotionHumanPerformance({
+      seed: "car-duck",
+      performers: [
+        {
+          subject: "drv",
+          body,
+          at: { x: 0.75, y: 0, z: -0.2 },
+          yaw: 90,
+          proficiency: { type: "level", level: "elite" },
+        },
+      ],
+      props: [AutoMovieMotionHumanObject.prop("car", model, placement)],
+      composition: AutoMovieMotionHumanChain.subject("drv").play({
+        name: "getIn",
+        template: getIn,
+        params: { seat, through: { ...door, height } },
+        anchor: "in",
+      }).node,
+    });
+  }
+
+  enter(door.height);
+  let refusal: AutoMovieMotionHumanRefusal | undefined;
+  try {
+    enter(0.3);
+  } catch (error: unknown) {
+    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+    refusal = error;
+  }
+  const feasible = refusal?.feasible;
+  TestValidator.predicate(
+    "an opening below the full duck is refused with the height it needs",
+    refusal?.axis === "aperture" &&
+      feasible?.kind === "range" &&
+      feasible.minimum !== null &&
+      feasible.minimum > 0.3 &&
+      feasible.minimum < door.height,
+  );
+
+  const performance: AutoMovieMotionHumanPerformance = enter(1.12);
+  const key: number = performance.time({ of: "in", event: "leadIn" });
+  const bonesAt = performance.preparePerformer("drv").prepareBones([
+    "rightHand",
+  ]);
+  // The inner hand, away from the driver's door, reaches for the wheel.
+  function hand(seconds: number): IAutoMovieVector3 {
+    return bonesAt(seconds)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+  }
+  const step: number = 1 / 96;
+  let fastest: number = 0;
+  for (
+    let seconds: number = key - 0.05;
+    seconds < key + 0.05;
+    seconds += step
+  ) {
+    const a: IAutoMovieVector3 = hand(seconds);
+    const b: IAutoMovieVector3 = hand(seconds + step);
+    fastest = Math.max(
+      fastest,
+      Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / step,
+    );
+  }
+  TestValidator.predicate(
+    "the reaching hand leaves the bowed trunk without a jump",
+    fastest < 2,
+  );
+}
+
+/** Prepare the car-entry plan for playback on the plan's own clock. */
+function getIn(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelCar.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const plan: IAutoMovieMotionHumanActionPlan = humanTravelCarGetIn.plan(
+    context,
+  );
+  return {
+    ...prepareHumanPlan(planHumanAction(plan, context)),
+    end: plan.end,
+    interrupts: {},
+    yields: humanTravelCarGetIn.yields ?? [],
+    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+  };
+}

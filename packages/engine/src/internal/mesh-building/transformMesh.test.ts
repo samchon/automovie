@@ -1,0 +1,60 @@
+import type { IAutoMovieMesh } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { transformMesh } from "./transformMesh";
+
+const triangle = (): IAutoMovieMesh => ({
+  positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+  normals: [0, 0, 1, Math.SQRT1_2, Math.SQRT1_2, 0, 0, 0, 1],
+  uvs: [0, 0, 1, 0, 0, 1],
+  indices: [0, 1, 2],
+  skin: null,
+});
+
+const near = (actual: readonly number[], expected: readonly number[], label: string): void =>
+  assert.ok(actual.length === expected.length && actual.every((x: number, i: number): boolean => Math.abs(x - expected[i]!) < 1e-15), `${label}: ${actual}`);
+
+describe("transformMesh", (): void => {
+  test("scales, rotates, then translates positions and keeps the winding", (): void => {
+    const source: IAutoMovieMesh = triangle();
+    const mesh: IAutoMovieMesh = transformMesh(source, {
+      translation: { x: 0, y: 0, z: 1 },
+      rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
+      scale: { x: 2, y: 1, z: 1 },
+    });
+    // (1, 0, 0) scales to (2, 0, 0), turns to (0, 2, 0) and rises to (0, 2, 1).
+    near(mesh.positions, [0, 0, 1, 0, 2, 1, -1, 0, 1], "positions");
+    assert.deepEqual(mesh.indices, [0, 1, 2]);
+    assert.deepEqual(mesh.uvs, source.uvs);
+    assert.notEqual(mesh.uvs, source.uvs);
+  });
+
+  test("carries normals by the inverse scale, then the rotation, renormalized", (): void => {
+    const mesh: IAutoMovieMesh = transformMesh(triangle(), { scale: { x: 2, y: 1, z: 1 } });
+    // (1, 1, 0) divided by (2, 1, 1) is (1/2, 1, 0), whose unit is (1, 2, 0) / sqrt(5).
+    near(mesh.normals!.slice(3, 6), [1 / Math.sqrt(5), 2 / Math.sqrt(5), 0], "normal");
+    near(mesh.normals!.slice(0, 3), [0, 0, 1], "flat normal");
+  });
+
+  test("reverses the winding under an odd number of mirrored axes", (): void => {
+    assert.deepEqual(transformMesh(triangle(), { scale: { x: -1, y: 1, z: 1 } }).indices, [0, 2, 1]);
+    assert.deepEqual(transformMesh(triangle(), { scale: { x: -1, y: -1, z: 1 } }).indices, [0, 1, 2]);
+  });
+
+  test("defaults to the identity and keeps absent normals and texture coordinates absent", (): void => {
+    const mesh: IAutoMovieMesh = transformMesh({ ...triangle(), normals: null, uvs: null }, {});
+    assert.deepEqual(mesh.positions, triangle().positions);
+    assert.equal(mesh.normals, null);
+    assert.equal(mesh.uvs, null);
+  });
+
+  test("refuses skinning, a non-unit rotation, a collapsed axis and an overflowing placement", (): void => {
+    assert.throws(
+      () => transformMesh({ ...triangle(), skin: { joints: [], weights: [], bones: [] } as unknown as IAutoMovieMesh["skin"] }, {}),
+      /^Error: procedural mesh transform does not accept skinning$/,
+    );
+    assert.throws(() => transformMesh(triangle(), { rotation: { x: 0, y: 0, z: 0, w: 2 } }), /^Error: mesh transform rotation must be a unit quaternion$/);
+    assert.throws(() => transformMesh(triangle(), { scale: { x: 1, y: 0, z: 1 } }), /^Error: mesh transform scale may not collapse an axis$/);
+    assert.throws(() => transformMesh(triangle(), { scale: { x: 1e308, y: 1, z: 1 }, translation: { x: 1e308, y: 0, z: 0 } }), /^Error: mesh transform positions must remain finite$/);
+  });
+});

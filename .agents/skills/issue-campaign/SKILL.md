@@ -59,7 +59,7 @@ End each resolving commit with `Close #n: <title>` per issue, and remove the lin
 
 When the user ends a campaign, hand off unfinished work and its checks as they stand:
 
-1. Stop every worker, and commit only the changes that build.
+1. Relay the end order to every worker; each commits its changes, then stops.
 2. Publish one handoff issue that holds everything a fresh session needs.
 3. Comment on each open issue with its progress and the handoff.
 4. Close only issues whose acceptance criteria are met.

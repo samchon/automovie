@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanDigitSpan,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
+import { HUMAN_DIGIT_SPAN_KNOTS } from "../internal/digit/digit-span/HUMAN_DIGIT_SPAN_KNOTS";
+import { humanDigitSpanShape } from "../internal/digit/digit-span/humanDigitSpanShape";
 
 /**
  * A phalanx's span: how a digit's section shape runs along one bone, in
@@ -32,12 +33,7 @@ import { AutoMovieHumanSeam } from "../lofting/AutoMovieHumanSeam";
  */
 export namespace AutoMovieHumanDigitSpan {
   /** The four stations' shares: web, PIP, DIP and the tip cap's start: OBSERVED means of f1's four fingers. */
-  export const KNOTS: readonly IAutoMovieHumanDigitSpan.IKnot[] = [
-    { width: 1.0, palmar: 0.97, dorsal: 0.93 },
-    { width: 0.9, palmar: 0.85, dorsal: 0.78 },
-    { width: 0.76, palmar: 0.78, dorsal: 0.58 },
-    { width: 0.6, palmar: 0.58, dorsal: 0.35 },
-  ];
+  export const KNOTS = HUMAN_DIGIT_SPAN_KNOTS;
 
   /**
    * The section shape at a share along a phalanx.
@@ -51,44 +47,6 @@ export namespace AutoMovieHumanDigitSpan {
     phalanx: IAutoMovieHumanDigitSpan.Phalanx,
     sigma: number,
   ): IAutoMovieHumanDigitSection.IShape {
-    const i: number = START[phalanx];
-    const u: number = Math.min(1, Math.max(0, sigma));
-    function at(key: keyof IAutoMovieHumanDigitSpan.IKnot): number {
-      // The four stations around the phalanx, the outer two held at the ends,
-      // and the mean slope at each end of the phalanx (a Catmull-Rom).
-      const v: number[] = [-1, 0, 1, 2].map(
-        (o: number): number =>
-          KNOTS[Math.min(KNOTS.length - 1, Math.max(0, i + o))]![key],
-      );
-
-      return AutoMovieHumanSeam.hermite(
-        [v[1]!],
-        [(v[2]! - v[0]!) / 2],
-        [v[2]!],
-        [(v[3]! - v[1]!) / 2],
-        u,
-      )[0]!;
-    }
-    const w: number = input.root * at("width");
-    const palmar: number = input.root * at("palmar");
-    const dorsal: number = input.root * at("dorsal");
-
-    return {
-      width: w,
-      palmar,
-      dorsal,
-      side: (w * w) / (palmar * dorsal),
-      palmarApex: input.apex,
-      dorsalApex: input.apex,
-    };
+    return humanDigitSpanShape(input, phalanx, sigma);
   }
-
-  /*
-   * The knot index at each phalanx's start.
-   */
-  const START: Record<IAutoMovieHumanDigitSpan.Phalanx, number> = {
-    proximal: 0,
-    middle: 1,
-    distal: 2,
-  };
 }

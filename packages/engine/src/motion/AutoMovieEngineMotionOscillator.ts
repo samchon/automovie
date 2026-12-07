@@ -1,10 +1,9 @@
-import type {
-  IAutoMovieMotionOscillator,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { dampedOscillator } from "./internal/secondary/dampedOscillator";
+import type { IAutoMovieMotionOscillator } from "@automovie/interface";
+import { oscillatorPrepareAdvance } from "../internal/motion-oscillator/oscillatorPrepareAdvance";
+import { oscillatorPreparePair } from "../internal/motion-oscillator/oscillatorPreparePair";
+import { oscillatorPrepareSupport } from "../internal/motion-oscillator/oscillatorPrepareSupport";
+import { oscillatorSettling } from "../internal/motion-oscillator/oscillatorSettling";
+import { oscillatorPeak } from "../internal/motion-oscillator/oscillatorPeak";
 
 /** Free damped response and compressive support about a loaded rest state. */
 export namespace AutoMovieEngineMotionOscillator {
@@ -19,13 +18,7 @@ export namespace AutoMovieEngineMotionOscillator {
   export function prepareAdvance(
     props: Omit<IAutoMovieMotionOscillator.IAdvance, "time">,
   ): (t: number) => IAutoMovieMotionOscillator.IState {
-    const w: number = omega(props);
-    const { state, damping } = props;
-    return dampedOscillator.prepareDampedOscillator(w, damping)(
-      state,
-      ZERO,
-      ZERO,
-    );
+    return oscillatorPrepareAdvance(props);
   }
 
   /**
@@ -46,77 +39,7 @@ export namespace AutoMovieEngineMotionOscillator {
   export function preparePair(
     props: IAutoMovieMotionOscillator.IPair,
   ): IAutoMovieMotionOscillator.IPairResponse {
-    const { first, second, damping }: IAutoMovieMotionOscillator.IPair = props;
-    if (first.mass <= 0 || second.mass <= 0)
-      throw new Error(
-        "AutoMovieEngineMotionOscillator: both spring masses must be positive",
-      );
-
-    const w: number = omega(props);
-    const scale: number = Math.max(first.mass, second.mass);
-    const firstWeight: number = first.mass === scale ? 1 : first.mass / scale;
-    const secondWeight: number = second.mass === scale
-      ? 1
-      : second.mass / scale;
-    const totalWeight: number = firstWeight + secondWeight;
-    const firstShare: number = firstWeight / totalWeight;
-    const secondShare: number = secondWeight / totalWeight;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.scale(first.value, firstShare),
-      second.value,
-      secondShare,
-    );
-    const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.scale(first.rate, firstShare),
-      second.rate,
-      secondShare,
-    );
-    const restOffset: IAutoMovieVector3 = { ...props.restOffset };
-    const state: IAutoMovieMotionOscillator.IState = {
-      value: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.subtract(second.value, first.value),
-        restOffset,
-      ),
-      rate: AutoMovieEngineVector3.subtract(second.rate, first.rate),
-    };
-    const relative: (t: number) => IAutoMovieMotionOscillator.IState =
-      dampedOscillator.prepareDampedOscillator(w, damping)(state, ZERO, ZERO);
-    return {
-      extensionBound: Math.hypot(
-        AutoMovieEngineVector3.length(state.value),
-        AutoMovieEngineVector3.length(state.rate) / w,
-      ),
-      at(t: number): IAutoMovieMotionOscillator.IPairSample {
-        const { value, rate }: IAutoMovieMotionOscillator.IState = relative(t);
-        const offset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          restOffset,
-          value,
-        );
-        const position: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-          centre,
-          velocity,
-          t,
-        );
-        return {
-          first: {
-            value: AutoMovieEngineVector3.addScaled(
-              position,
-              offset,
-              -secondShare,
-            ),
-            rate: AutoMovieEngineVector3.addScaled(velocity, rate, -secondShare),
-          },
-          second: {
-            value: AutoMovieEngineVector3.addScaled(
-              position,
-              offset,
-              firstShare,
-            ),
-            rate: AutoMovieEngineVector3.addScaled(velocity, rate, firstShare),
-          },
-        };
-      },
-    };
+    return oscillatorPreparePair(props);
   }
 
   /** The normal component of an arriving mass over a spring-damper support. */
@@ -141,6 +64,7 @@ export namespace AutoMovieEngineMotionOscillator {
 
   /** A response that remains compressive and within the material's travel. */
   export interface ISupportSuccess {
+    /** Marks a valid support response. */
     success: true;
     /** Greatest depth, including the static limit, metres. */
     peak: number;
@@ -152,7 +76,14 @@ export namespace AutoMovieEngineMotionOscillator {
 
   /** A response outside the domain of an attached compressive support. */
   export interface ISupportFailure {
+    /** Marks a refused support response. */
     success: false;
+
+    /**
+     * `parameter` for a nonpositive frequency, acceleration or travel or a
+     * negative speed, `travel` when the peak depth exceeds the travel, and
+     * `separation` when the reaction would pull after an overshoot.
+     */
     type: "parameter" | "travel" | "separation";
   }
 
@@ -167,41 +98,7 @@ export namespace AutoMovieEngineMotionOscillator {
    * 2006, https://doi.org/10.1123/jab.22.2.103).
    */
   export function prepareSupport(props: ISupport): ISupportSuccess | ISupportFailure {
-    const { frequency, speed, acceleration, travel } = props;
-    if (frequency <= 0 || speed < 0 || acceleration <= 0 || travel <= 0)
-      return { success: false, type: "parameter" };
-    const w: number = 2 * Math.PI * frequency;
-    const settledDepth: number = acceleration / w / w;
-    const rateScale: number = acceleration / w;
-    const excess: number = speed / rateScale - 1;
-    // With s = w*t, x/xStatic = 1 + (excess*s - 1)*exp(-s).
-    // The derivative vanishes at 1 + 1/excess when there is an overshoot.
-    const peak: number = excess <= 0
-      ? settledDepth
-      : settledDepth * (1 + excess * Math.exp(-1 - 1 / excess));
-    if (peak > travel) return { success: false, type: "travel" };
-    // In units of the static load, the minimum reaction after overshoot is
-    // 1 - excess*exp(-3 - 1/excess). Without overshoot it stays compressive.
-    if (excess > 0 && excess * Math.exp(-3 - 1 / excess) > 1)
-      return { success: false, type: "separation" };
-    const read: ReturnType<typeof prepareAdvance> = prepareAdvance({
-      frequency,
-      damping: 1,
-      state: {
-        value: { x: -settledDepth, y: 0, z: 0 },
-        rate: { x: speed, y: 0, z: 0 },
-      },
-    });
-    return {
-      success: true,
-      peak,
-      settledDepth,
-      at: (t: number): ISupportSample => {
-        if (t === Infinity) return { depth: settledDepth, speed: 0 };
-        const state: IAutoMovieMotionOscillator.IState = read(t);
-        return { depth: settledDepth + state.value.x, speed: state.rate.x };
-      },
-    };
+    return oscillatorPrepareSupport(props);
   }
 
   /**
@@ -215,11 +112,7 @@ export namespace AutoMovieEngineMotionOscillator {
   export function settling(
     props: IAutoMovieMotionOscillator.ISettling,
   ): number {
-    const w: number = omega(props);
-    const zeta: number = props.damping;
-    const decay: number =
-      zeta <= 1 ? zeta * w : w / zeta / (1 + hyperbolic(zeta) / zeta);
-    return decay === 0 ? Infinity : -Math.log(props.share) / decay;
+    return oscillatorSettling(props);
   }
 
   /**
@@ -233,52 +126,6 @@ export namespace AutoMovieEngineMotionOscillator {
   export function peak(
     props: IAutoMovieMotionOscillator.ISpring,
   ): IAutoMovieMotionOscillator.IPeak {
-    const w: number = omega(props);
-    const zeta: number = props.damping;
-    const scaled: number = peakInRadians(zeta);
-    return {
-      time: scaled / w,
-      // At the peak the sine or hyperbolic sine equals its frequency factor.
-      reach: Math.exp(-zeta * scaled) / w,
-    };
+    return oscillatorPeak(props);
   }
 }
-
-/*
- * The angular frequency, refusing a spring the closed form cannot read.
- */
-function omega(spring: IAutoMovieMotionOscillator.ISpring): number {
-  if (spring.frequency <= 0)
-    throw new Error(
-      `AutoMovieEngineMotionOscillator: the frequency ${spring.frequency} Hz is not positive`,
-    );
-  if (spring.damping < 0)
-    throw new Error(
-      `AutoMovieEngineMotionOscillator: the damping ratio ${spring.damping} is negative`,
-    );
-  return 2 * Math.PI * spring.frequency;
-}
-
-/*
- * The turning point in units of inverse angular frequency.
- *
- * The unit-release solution gives tan(ωdt) = ωd/(ζω) below critical damping
- * and tanh(ωht) = ωh/(ζω) above it (Franklin, Powell and Workman, 3rd ed.,
- * ch. 6). For the latter, cosh(ωht) = ζ and sinh(ωht) = ωh/ω.
- */
-function peakInRadians(zeta: number): number {
-  if (zeta < 1) {
-    const damped: number = Math.sqrt((1 - zeta) * (1 + zeta));
-    return Math.atan2(damped, zeta) / damped;
-  }
-  if (zeta === 1) return 1;
-  const split: number = hyperbolic(zeta);
-  return Math.asinh(split) / split;
-}
-
-/** The overdamped pole split divided by the angular frequency. */
-function hyperbolic(zeta: number): number {
-  return Math.sqrt(zeta - 1) * Math.sqrt(zeta + 1);
-}
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

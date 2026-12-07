@@ -1,13 +1,17 @@
-import { AutoMovieEngineCaptureRecord } from "@automovie/engine";
 import type {
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureFolder,
   IAutoMovieCaptureFolderOpenProps,
   IAutoMovieCaptureRecord,
-  IAutoMovieCaptureStorage,
 } from "@automovie/interface";
 
-import { AutoMovieRenderCaptureRecord } from "./AutoMovieRenderCaptureRecord";
+import { claimCaptureFolder } from "../internal/capture-evidence/claimCaptureFolder";
+import { closeCaptureFolder } from "../internal/capture-evidence/closeCaptureFolder";
+import type { ICaptureFolder } from "../internal/capture-evidence/ICaptureFolder";
+import { openCaptureFolder } from "../internal/capture-evidence/openCaptureFolder";
+import { readCaptureFolderFile } from "../internal/capture-evidence/readCaptureFolderFile";
+import { removeCaptureFolderFile } from "../internal/capture-evidence/removeCaptureFolderFile";
+import { writeCaptureFolder } from "../internal/capture-evidence/writeCaptureFolder";
 
 /**
  * The folder one capture writes, and the rules of which files it owns and in
@@ -51,11 +55,6 @@ import { AutoMovieRenderCaptureRecord } from "./AutoMovieRenderCaptureRecord";
  * ```
  */
 export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
-  /*
-   * Where files are read and written.
-   */
-  private readonly storage: IAutoMovieCaptureStorage;
-
   /** Path of the folder, the root or a round beneath it, without a trailing `/`. */
   public readonly directory: string;
 
@@ -71,37 +70,19 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
   /** Path of the compared round's folder, or null without a comparison. */
   public readonly reference: string | null;
 
-  /*
-   * Names claimed so far, in the order claimed.
-   */
-  private readonly claimed: Set<string>;
+  /** The opened folder, with its claimed and written names. */
+  private readonly folder_: ICaptureFolder;
 
-  /*
-   * Names written so far, in the order written.
-   */
-  private readonly written: Set<string>;
-
-  /*
-   * The previous capture's files a resumed folder kept, until the first claim
-   * deletes those it does not name; null once claimed or when not resumed.
-   * The previous record owns them meanwhile, so an interruption before that
-   * claim leaves no foreign entry.
-   */
-  private kept: readonly string[] | null;
-
-  /*
+  /**
    * Hold an opened folder; `open` prepares it.
    */
-  private constructor(props: IOpenedFolder) {
-    this.storage = props.storage;
-    this.directory = props.directory;
-    this.round = props.round;
-    this.compare = props.compare;
-    this.reference = props.reference;
-    this.earlier = props.earlier;
-    this.claimed = new Set();
-    this.written = new Set();
-    this.kept = props.kept;
+  private constructor(folder: ICaptureFolder) {
+    this.folder_ = folder;
+    this.directory = folder.directory;
+    this.round = folder.round;
+    this.compare = folder.compare;
+    this.reference = folder.reference;
+    this.earlier = folder.earlier;
   }
 
   /**
@@ -116,89 +97,7 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
   public static async open(
     props: IAutoMovieCaptureFolderOpenProps,
   ): Promise<AutoMovieRenderCaptureFolder> {
-    const { storage } = props;
-    const root: string = props.root.replace(/\/+$/u, "");
-    if (root === "") throw new Error("A capture root cannot be empty");
-    const directory: string =
-      props.round === null ? root : `${root}/${ROUNDS}/${props.round}`;
-
-    const reference: string | null =
-      props.compare === null ? null : `${root}/${ROUNDS}/${props.compare}`;
-    if (directory === reference)
-      throw new Error(
-        `Capture round "${props.round}" cannot be compared against itself`,
-      );
-
-    // 1. The compared round, before anything changes.
-    let earlier: IAutoMovieCaptureRecord.IComparison | null = null;
-    if (reference !== null) {
-      earlier = AutoMovieRenderCaptureRecord.comparison(
-        await readRecord(storage, `${reference}/${RECORD}`).catch(
-          (): null => null,
-        ),
-      );
-      if (earlier === null)
-        throw new Error(
-          `No finished round "${props.compare}" at ${reference}: its ${RECORD} is missing, unreadable or still running`,
-        );
-    }
-
-    // 2. The folder holds only what its previous record owns.
-    await storage.mkdir(directory, { recursive: true });
-    if (
-      storage.realpath !== undefined &&
-      (props.round !== null || reference !== null)
-    ) {
-      const actual: string = await storage.realpath(directory);
-      if (reference !== null && actual === (await storage.realpath(reference)))
-        throw new Error(
-          `Capture output and compared round "${props.compare}" share the same folder: ${actual}`,
-        );
-      const name: string = actual.split(/[\\/]/u).at(-1)!;
-      if (props.round !== null && name !== props.round)
-        throw new Error(
-          `Capture round "${props.round}" refers to existing round "${name}" at ${actual}`,
-        );
-    }
-    const entries: string[] = await storage.readdir(directory);
-    let previous: readonly string[] = [];
-    if (entries.includes(RECORD)) {
-      const recordPath: string = `${directory}/${RECORD}`;
-      const files: readonly string[] | null =
-        AutoMovieRenderCaptureRecord.ownedFiles(
-          await readRecord(storage, recordPath),
-        );
-      if (files === null)
-        throw new Error(`${recordPath} is not a capture record`);
-      previous = files;
-    }
-    const owned: Set<string> = new Set([RECORD, ...previous]);
-    if (props.round === null) owned.add(ROUNDS);
-    const foreign: string[] = entries.filter(
-      (entry: string): boolean => !owned.has(entry),
-    );
-    if (foreign.length !== 0)
-      throw new Error(
-        `Capture folder ${directory} holds files no capture wrote, so it is left alone: ${foreign.join(", ")}`,
-      );
-
-    // 3. Delete the previous capture's files; its record stays until the next claim replaces it.
-    const files: string[] = previous.filter(
-      (file: string): boolean =>
-        file !== RECORD && !(props.round === null && file === ROUNDS),
-    );
-    if (props.resume !== true)
-      for (const file of files)
-        await storage.rm(`${directory}/${file}`, { force: true });
-    return new AutoMovieRenderCaptureFolder({
-      storage,
-      directory,
-      round: props.round,
-      compare: props.compare,
-      reference,
-      earlier,
-      kept: props.resume === true ? files : null,
-    });
+    return new AutoMovieRenderCaptureFolder(await openCaptureFolder(props));
   }
 
   /**
@@ -210,27 +109,7 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
    * name.
    */
   public async claim(names: readonly string[]): Promise<void> {
-    for (const name of names) {
-      if (!AutoMovieEngineCaptureRecord.isFileName(name) || name === RECORD)
-        throw new Error(`A capture cannot write "${name}" in its folder`);
-      this.claimed.add(name);
-    }
-    // The previous record still owns the kept files, so they go before the
-    // new record replaces it.
-    if (this.kept !== null) {
-      for (const file of this.kept)
-        if (!this.claimed.has(file))
-          await this.storage.rm(`${this.directory}/${file}`, { force: true });
-      this.kept = null;
-    }
-    const record: IAutoMovieCaptureRecord = {
-      state: "running",
-      files: [...this.claimed],
-    };
-    await this.storage.writeFile(
-      `${this.directory}/${RECORD}`,
-      JSON.stringify(record, null, 2),
-    );
+    await claimCaptureFolder(this.folder_, names);
   }
 
   /**
@@ -239,10 +118,7 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
    * It rejects a name that was not claimed.
    */
   public async write(name: string, data: Uint8Array | string): Promise<void> {
-    if (!this.claimed.has(name))
-      throw new Error(`A capture wrote ${name} without claiming it`);
-    await this.storage.writeFile(`${this.directory}/${name}`, data);
-    this.written.add(name);
+    await writeCaptureFolder(this.folder_, name, data);
   }
 
   /**
@@ -251,10 +127,7 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
    * does not exist is not an error.
    */
   public async remove(name: string): Promise<void> {
-    if (!this.claimed.has(name))
-      throw new Error(`A capture removed ${name} without claiming it`);
-    await this.storage.rm(`${this.directory}/${name}`, { force: true });
-    this.written.delete(name);
+    await removeCaptureFolderFile(this.folder_, name);
   }
 
   /**
@@ -265,13 +138,7 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
     name: string,
     earlier: boolean = false,
   ): Promise<Uint8Array> {
-    if (!AutoMovieEngineCaptureRecord.isFileName(name))
-      throw new Error(`A capture cannot read "${name}"`);
-    if (earlier && this.reference === null)
-      throw new Error("This capture compares against no round");
-    return this.storage.readFile(
-      `${earlier ? this.reference : this.directory}/${name}`,
-    );
+    return readCaptureFolderFile(this.folder_, name, earlier);
   }
 
   /**
@@ -281,58 +148,6 @@ export class AutoMovieRenderCaptureFolder implements IAutoMovieCaptureFolder {
   public async close(
     record: Omit<IAutoMovieCaptureCompleteRecord, "files" | "state">,
   ): Promise<IAutoMovieCaptureCompleteRecord> {
-    const complete: IAutoMovieCaptureCompleteRecord = {
-      state: "complete",
-      ...record,
-      files: [...this.written, RECORD],
-    };
-    await this.storage.writeFile(
-      `${this.directory}/${RECORD}`,
-      JSON.stringify(complete, null, 2),
-    );
-    return complete;
+    return closeCaptureFolder(this.folder_, record);
   }
-}
-
-/*
- * The record's file name.
- */
-const RECORD: string = "record.json";
-
-/*
- * The folder of kept rounds beneath the root.
- */
-const ROUNDS: string = "rounds";
-
-/*
- * Read and parse a record, rejecting text that is not one.
- */
-async function readRecord(
-  storage: IAutoMovieCaptureStorage,
-  path: string,
-): Promise<unknown> {
-  const text: string = new TextDecoder().decode(await storage.readFile(path));
-  try {
-    return JSON.parse(text);
-  } catch (error) {
-    throw new Error(`${path} is not a capture record`, { cause: error });
-  }
-}
-
-/** Data required to hold an already opened capture folder. */
-interface IOpenedFolder {
-  /** Storage already admitted for this capture. */
-  readonly storage: IAutoMovieCaptureStorage;
-  /** Directory where this capture will write. */
-  readonly directory: string;
-  /** Optional path component for the retained round. */
-  readonly round: string | null;
-  /** Name of the comparison round, when requested. */
-  readonly compare: string | null;
-  /** Directory of the comparison round, when requested. */
-  readonly reference: string | null;
-  /** Admitted comparison data, when requested. */
-  readonly earlier: IAutoMovieCaptureRecord.IComparison | null;
-  /** The previous capture's files a resumed folder kept, or null. */
-  readonly kept: readonly string[] | null;
 }

@@ -4,9 +4,10 @@ import type { IAutoMovieEnvelopeLayer } from "./IAutoMovieEnvelopeLayer";
 /**
  * One envelope build-up between indoor and outdoor air.
  *
- * The production declares its layers and surface films. `analyzeEnvelope`
- * computes `U = 1 / (Rsi + sum(t / lambda) + Rse)` and an interior surface
- * temperature; without an outdoor air temperature both runs are `not-run`.
+ * The production declares its layers and surface films.
+ * `AutoMovieEngineAnalysis.envelope` computes
+ * `U = 1 / (Rsi + sum(t / lambda) + Rse)` and an interior surface temperature;
+ * without an outdoor air temperature both runs are `not-run`.
  */
 export interface IAutoMovieEnvelopeAssembly {
   /**

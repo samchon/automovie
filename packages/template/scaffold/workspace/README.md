@@ -18,4 +18,4 @@ Use `series/<name>` for a long production. The add command creates `movies/short
 
 Put libraries several productions use under `packages/` and declare them in each consumer with a `workspace:^` dependency. Keep shared agent instructions at this root in `AGENTS.md` and `.agents/skills/`.
 
-From the root, run `pnpm lint` or `pnpm test` to check all workspace members. Use `pnpm --filter <name> <script>` for one member.
+From the root, run `pnpm lint`, `pnpm run watch` (the single `ttsc --watch` for the whole workspace) or `pnpm test` to check all workspace members. Never start separate `ttsc --watch` processes inside member productions. Use `pnpm --filter <name> <script>` for one member.

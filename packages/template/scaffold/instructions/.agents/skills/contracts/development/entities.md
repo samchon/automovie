@@ -30,7 +30,7 @@ Is the entity immutable and constructed from its subject's facts? Do its capabil
 
 Compose the class from small fragments, cited facts and immutable configuration. Use `readonly` fields and keep other entities outside its imports.
 
-A capability returns an immutable action and target. The vocabulary resolves poses, offsets and contact times within the chosen action. Use installed compositions or a [custom template](../../motion/laws/declaring.md) where needed. Use commissioned clips after [retargeting](../../motion/retargeting.md).
+A capability returns an immutable action and target. The vocabulary resolves poses, offsets and contact times within the chosen action. Use installed templates first, or compose a [custom template](../../motion/laws/declaring.md) when installed templates leave the interval open. Use commissioned clips after [retargeting](../../motion/retargeting.md).
 
 Resolve equipment, fatigue and habits into explicit schedule snapshots. Connect a habit's trigger and response as its fact describes, at a timing supported by its research.
 

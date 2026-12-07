@@ -1,0 +1,56 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
+import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import type { IReading } from "./prepare-crawl-down-resolution/IReading";
+import { KNEES } from "./prepare-crawl-down-resolution/KNEES";
+
+/**
+ * Prepare fixed ROM and FK metadata for one crawl-descent state search. The
+ * caller releases these readers when that synchronous search ends; each posture
+ * still undergoes complete canonical projection and fitting.
+ * Parameter body: The unchanged body of the descent.
+ * Returns: Actual shoulder, knee, full-pose and mass-centre readers for current
+ * candidates.
+ */
+export function prepareCrawlDownResolution(
+  body: IAutoMovieMotionHumanBody,
+): IReading {
+  const shoulders: IHumanPoseBones = preparePoseBones(
+    body,
+    HUMAN_BONES_SHOULDERS,
+  );
+  const knees: IHumanPoseBones = preparePoseBones(body, KNEES);
+  const resolve = prepareResolveHumanPosture(body);
+
+  /**
+   * Project and fit each actual candidate before reading its requested frames.
+   */
+  function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
+    return resolve(posture).pose;
+  }
+  return {
+    shoulders: (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
+      const bones: IAutoMovieResolvedBones = shoulders(pose(posture));
+      return AutoMovieEngineVector3.prepareLerp(
+        bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
+        bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
+      )(0.5);
+    },
+    knees: (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+      knees(pose(posture)),
+    pose,
+  };
+}

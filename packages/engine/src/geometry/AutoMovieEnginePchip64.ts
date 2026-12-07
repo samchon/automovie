@@ -1,6 +1,8 @@
-import { evaluatePchipPowers } from "./curve/internal/evaluatePchipPowers";
-import { readPchipWidths } from "./curve/internal/readPchipWidths";
-import { resolvePchipPowers } from "./curve/internal/resolvePchipPowers";
+import { preparePchipSplinePowers } from "../internal/curve-interpolation/preparePchipSplinePowers";
+import { readPchipSplineAt } from "../internal/curve-interpolation/readPchipSplineAt";
+import { resolvePchipFieldSlopes } from "../internal/curve-interpolation/resolvePchipFieldSlopes";
+import { resolvePchipSlopes } from "../internal/curve-interpolation/resolvePchipSlopes";
+import { resolvePchipStationSlopes } from "../internal/curve-interpolation/resolvePchipStationSlopes";
 
 /**
  * A scalar piecewise cubic with Fritsch–Butland slope seeds, in arbitrary
@@ -18,25 +20,8 @@ export class AutoMovieEnginePchip64 {
     values: readonly number[],
     derivatives?: readonly number[],
   ) {
-    const widths: number[] = readPchipWidths(xs);
-    if (values.length !== xs.length)
-      throw new Error("Matching spline values required");
-    const secants: number[] = stationSecants(widths, values);
-    const resolved: readonly number[] =
-      derivatives ?? AutoMovieEnginePchip64.fromSecants(widths, secants);
-    if (resolved.length !== xs.length)
-      throw new Error("Matching spline derivatives required");
+    this.coefficients = preparePchipSplinePowers(xs, values, derivatives);
     this.xs = Object.freeze(Array.from(xs));
-    this.coefficients = widths.map(
-      (width: number, i: number): [number, number, number, number] =>
-        resolvePchipPowers(
-          width,
-          secants[i]!,
-          values[i]!,
-          resolved[i]!,
-          resolved[i + 1]!,
-        ),
-    );
   }
 
   /**
@@ -44,15 +29,7 @@ export class AutoMovieEnginePchip64 {
    * units per coordinate unit. Coordinates outside the range throw.
    */
   public at(x: number, derivative: boolean = false): number {
-    if (x < this.xs[0]! || x > this.xs.at(-1)!)
-      throw new Error("Outside scalar spline coordinate range");
-    let i: number = 0;
-    while (i < this.xs.length - 2 && x >= this.xs[i + 1]!) i++;
-    return evaluatePchipPowers(
-      this.coefficients[i]!,
-      x - this.xs[i]!,
-      derivative ? 1 : 0,
-    );
+    return readPchipSplineAt(this.xs, this.coefficients, x, derivative);
   }
 
   /**
@@ -64,13 +41,7 @@ export class AutoMovieEnginePchip64 {
     xs: readonly number[],
     values: readonly number[],
   ): number[] {
-    const widths: number[] = readPchipWidths(xs);
-    if (values.length !== xs.length)
-      throw new Error("Matching spline values required");
-    return AutoMovieEnginePchip64.fromSecants(
-      widths,
-      stationSecants(widths, values),
-    );
+    return resolvePchipStationSlopes(xs, values);
   }
 
   /**
@@ -81,33 +52,7 @@ export class AutoMovieEnginePchip64 {
     h: readonly number[],
     m: readonly number[],
   ): number[] {
-    if (
-      h.length === 0 ||
-      h.length !== m.length ||
-      h.some((width: number): boolean => width <= 0)
-    )
-      throw new Error("Positive widths and matching secants required");
-    if (h.length === 1) return [m[0]!, m[0]!];
-    const d: number[] = new Array<number>(h.length + 1).fill(0);
-    for (let i: number = 1; i < h.length; i++) {
-      if (
-        m[i - 1] === 0 ||
-        m[i] === 0 ||
-        Math.sign(m[i - 1]!) !== Math.sign(m[i]!)
-      )
-        continue;
-      const w1: number = 2 * h[i]! + h[i - 1]!;
-      const w2: number = h[i]! + 2 * h[i - 1]!;
-      d[i] = (w1 + w2) / (w1 / m[i - 1]! + w2 / m[i]!);
-    }
-    d[0] = AutoMovieEnginePchip64.edge(h[0]!, h[1]!, m[0]!, m[1]!);
-    d[d.length - 1] = AutoMovieEnginePchip64.edge(
-      h.at(-1)!,
-      h.at(-2)!,
-      m.at(-1)!,
-      m.at(-2)!,
-    );
-    return d;
+    return resolvePchipSlopes(h, m);
   }
 
   /**
@@ -118,35 +63,7 @@ export class AutoMovieEnginePchip64 {
     xs: readonly number[],
     rows: readonly (readonly (readonly number[])[])[],
   ): [number, number, number][][] {
-    const widths: number[] = readPchipWidths(xs);
-    const size: number | undefined = rows[0]?.length;
-    if (rows.length !== xs.length || size === undefined || size === 0)
-      throw new Error("Matching spline field rows required");
-    for (const row of rows) {
-      if (row.length !== size)
-        throw new Error("Matching spline field rows required");
-      for (const node of row)
-        if (node.length !== 3)
-          throw new Error("Three-component spline nodes required");
-    }
-    const out: [number, number, number][][] = rows.map(
-      (row: readonly (readonly number[])[]): [number, number, number][] =>
-        row.map((): [number, number, number] => [0, 0, 0]),
-    );
-    for (let node: number = 0; node < size; node++)
-      for (let axis: number = 0; axis < 3; axis++) {
-        const values: number[] = rows.map(
-          (row: readonly (readonly number[])[]): number => row[node]![axis]!,
-        );
-        const ds: number[] = AutoMovieEnginePchip64.fromSecants(
-          widths,
-          stationSecants(widths, values),
-        );
-        ds.forEach((d: number, i: number): void => {
-          out[i]![node]![axis] = d;
-        });
-      }
-    return out;
+    return resolvePchipFieldSlopes(xs, rows);
   }
 
   /*
@@ -163,28 +80,4 @@ export class AutoMovieEnginePchip64 {
    * Owned coordinate snapshot used by admission and evaluation.
    */
   private readonly xs: readonly number[];
-
-  /*
-   * Limit the endpoint to the first secant sign and its three-times bound.
-   */
-  private static edge(h0: number, h1: number, m0: number, m1: number): number {
-    const width: number = h0 + h1;
-    const d: number = ((2 * h0 + h1) * m0 - h0 * m1) / width;
-    if (Math.sign(d) !== Math.sign(m0)) return 0;
-    return Math.sign(m0) !== Math.sign(m1) && Math.abs(d) > 3 * Math.abs(m0)
-      ? 3 * m0
-      : d;
-  }
-}
-
-/*
- * Convert finite ordered stations to the segment secants.
- */
-function stationSecants(
-  widths: readonly number[],
-  values: readonly number[],
-): number[] {
-  return widths.map(
-    (width: number, i: number): number => (values[i + 1]! - values[i]!) / width,
-  );
 }

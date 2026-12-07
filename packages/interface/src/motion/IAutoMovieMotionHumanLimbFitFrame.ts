@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 
 /**
- * The frame a limb fit is solved in (`solveHumanLimbFit`): the root's world
+ * The frame a limb fit is solved in: the root's world
  * position and heading, so two people of one body doing the same thing in
  * different places, or one body facing another way, solve the same numbers.
  *

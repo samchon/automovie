@@ -1,0 +1,69 @@
+import type { AutoMovieEnginePhysicalPlanarPolygon } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
+import type { AutoMovieEnginePhysicalPushRecovery } from "../../physics/AutoMovieEnginePhysicalPushRecovery";
+import { preparePlanarPolygonInside } from "../planar-polygon/preparePlanarPolygonInside";
+import { PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD } from "./PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD";
+import { PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW } from "./PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW";
+import { advanceGlitchFilter } from "../glitch-filter/advanceGlitchFilter";
+import { glitchFilterTicks } from "../glitch-filter/glitchFilterTicks";
+import { setGlitchFilter } from "../glitch-filter/setGlitchFilter";
+import type { IPhysicalPushRecoveryDoubleSupportClosest } from "./IPhysicalPushRecoveryDoubleSupportClosest";
+
+export function preparePhysicalPushRecoveryDoubleSupport(
+  prepared: AutoMovieEnginePhysicalPushRecovery.IPeriods,
+): (input: AutoMovieEnginePhysicalPushRecovery.IDoubleSupportInput) => AutoMovieEnginePhysicalPushRecovery.IDoubleSupportResult {
+  const window: number = glitchFilterTicks(
+    PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW,
+    prepared.period,
+    prepared.dt,
+  );
+  return (input: AutoMovieEnginePhysicalPushRecovery.IDoubleSupportInput): AutoMovieEnginePhysicalPushRecovery.IDoubleSupportResult => {
+    const large: boolean =
+      Math.hypot(
+        input.desired.x - input.capture.x,
+        input.desired.y - input.capture.y,
+      ) > PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD;
+    const inside = input.inside ??
+      preparePlanarPolygonInside(input.support);
+    const outside: boolean = !inside(input.capture);
+    if (!outside || !large)
+      return {
+        state: {
+          ...input.state,
+          large,
+          safe: advanceGlitchFilter({
+            state: input.state.safe,
+            value: true,
+            window,
+          }),
+        },
+      };
+
+    // The closest foot to the capture point, the first of equals, stays
+    // (l.169-182).
+    let closest: IPhysicalPushRecoveryDoubleSupportClosest | undefined;
+    for (let index: number = 0; index < input.feet.length; ++index) {
+      const centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
+        input.feet[index]!;
+      const distance: number = Math.hypot(
+        input.capture.x - centroid.x,
+        input.capture.y - centroid.y,
+      );
+      if (!closest || distance < closest.distance)
+        closest = { index, distance };
+    }
+    const swing: number | undefined =
+      closest === undefined || input.feet.length < 2
+        ? undefined
+        : closest.index === 0
+          ? 1
+          : 0;
+    return {
+      state: {
+        ...input.state,
+        large,
+        safe: setGlitchFilter(false),
+      },
+      ...(swing !== undefined ? { swing } : {}),
+    };
+  };
+}

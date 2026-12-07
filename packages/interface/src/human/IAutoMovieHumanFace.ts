@@ -10,8 +10,9 @@ export interface IAutoMovieHumanFace {
 
   /**
    * Euclidean three-dimensional distance between the two endocanthia,
-   * millimetres. Schema constraints: Minimum: 10; Maximum: 60; retained by
-   * Human's schema refinement.
+   * millimetres.
+   *
+   * Accepted range [10, 60].
    */
   intercanthalWidth: number;
 

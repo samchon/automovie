@@ -1,0 +1,121 @@
+import type { IAutoMovieMark } from "@automovie/interface";
+import * as THREE from "three";
+import { createInspectionDots } from "./createInspectionDots";
+import type { IAutoMovieRenderInspectionMarkSet } from "../../scene/IAutoMovieRenderInspectionMarkSet";
+import type { IAutoMovieRenderInspectionOverlay } from "../../scene/IAutoMovieRenderInspectionOverlay";
+import { createInspectionStrokes } from "./createInspectionStrokes";
+import type { IBuiltAnalysisOverlay } from "./IBuiltAnalysisOverlay";
+import { admitInspectionMark } from "./admitInspectionMark";
+import { writeAnalysisOverlay } from "./writeAnalysisOverlay";
+import { placeInspectionObject } from "./placeInspectionObject";
+import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
+import type { IBuildInspectionMarksCount } from "./IBuildInspectionMarksCount";
+
+/**
+ * Build marks into drawable lines and points, one line object and one points
+ * object per anchor, that follow their anchors.
+ *
+ * Each shape is drawn as the mark type defines it: a polyline joins its places
+ * in order and closes back to its first when closed, segments are taken in
+ * pairs, an arrow is a shaft from its origin to its tip with a head of four
+ * short lines, and points are dots. Every vertex takes its mark's colour. An
+ * anchored set takes its anchor's world matrix, through the first instance when
+ * the anchor is an instanced mesh; a set without an anchor stays in world space
+ * wherever its object is attached.
+ *
+ * Vertices are written from the marks' own coordinate arrays on build and on
+ * every `update`, so an owner that rewrites a mark's coordinates in place moves
+ * its drawing. The number of vertices a mark has may not change after the
+ * build.
+ *
+ * It throws, naming the mark's path, for incomplete xyz triples, a polyline
+ * of fewer than two places, unpaired segment ends, unequal arrow origins and
+ * vectors, or a mark without coordinates.
+ */
+export function buildInspectionMarks(
+  sets: readonly IAutoMovieRenderInspectionMarkSet[],
+  options: IBuildInspectionMarksOptions,
+): IAutoMovieRenderInspectionOverlay {
+  const group: THREE.Group = new THREE.Group();
+  const built: IBuiltAnalysisOverlay[] = [];
+  const color: THREE.Color = new THREE.Color();
+  const rgb: [number, number, number] = [0, 0, 0];
+  for (const set of sets) {
+    // Admit every mark and count its vertices before allocating.
+    let segments: number = 0;
+    let points: number = 0;
+    for (const { mark } of set.marks) {
+      const count: IBuildInspectionMarksCount = admitInspectionMark(mark);
+      segments += count.segments;
+      points += count.points;
+    }
+
+    // Colours are fixed for the build; positions are filled by `place`.
+    const lines: Float32Array = new Float32Array(segments * 6);
+    const lineColors: Float32Array = new Float32Array(segments * 6);
+    const dots: Float32Array = new Float32Array(points * 3);
+    const dotColors: Float32Array = new Float32Array(points * 3);
+    let line: number = 0;
+    let dot: number = 0;
+    for (const { mark, color: hex } of set.marks) {
+      color.setHex(hex);
+      const count: IBuildInspectionMarksCount = admitInspectionMark(mark);
+      color.toArray(rgb);
+      for (let v: number = 0; v < count.segments * 2; v++, line++)
+        lineColors.set(rgb, line * 3);
+      for (let v: number = 0; v < count.points; v++, dot++)
+        dotColors.set(rgb, dot * 3);
+    }
+
+    const entry: IBuiltAnalysisOverlay = {
+      anchor: set.anchor,
+      marks: set.marks.map(
+        (pair: { mark: IAutoMovieMark }): IAutoMovieMark => pair.mark,
+      ),
+      lines,
+      dots,
+      strokes:
+        segments === 0
+          ? null
+          : createInspectionStrokes(lines, lineColors, options),
+      points:
+        points === 0
+          ? null
+          : createInspectionDots({
+              positions: dots,
+              colors: dotColors,
+              options,
+            }),
+    };
+    writeAnalysisOverlay(entry);
+    if (entry.strokes !== null) group.add(entry.strokes);
+    if (entry.points !== null) group.add(entry.points);
+    built.push(entry);
+  }
+
+  const instance: THREE.Matrix4 = new THREE.Matrix4();
+  return {
+    object: group,
+    update: (): void => {
+      for (const entry of built) {
+        writeAnalysisOverlay(entry);
+        for (const object of [entry.strokes, entry.points])
+          if (object !== null) placeInspectionObject(object, entry.anchor, instance);
+      }
+    },
+    resize: (width: number, height: number): void => {
+      for (const entry of built)
+        if (entry.strokes !== null)
+          entry.strokes.material.resolution.set(width, height);
+    },
+    dispose: (): void => {
+      group.removeFromParent();
+      for (const entry of built)
+        for (const object of [entry.strokes, entry.points])
+          if (object !== null) {
+            object.geometry.dispose();
+            for (const material of [object.material].flat()) material.dispose();
+          }
+    },
+  };
+}

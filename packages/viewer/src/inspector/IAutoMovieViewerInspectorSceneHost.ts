@@ -35,6 +35,8 @@ export interface IAutoMovieViewerInspectorSceneHost {
    */
   size(): IAutoMovieViewerInspectorSceneHost.ISize;
 }
+
+/** The renderer and size records a scene host returns. */
 export namespace IAutoMovieViewerInspectorSceneHost {
   /** A created renderer and, when it is a WebGL one, that renderer as such. */
   export interface ICreated {

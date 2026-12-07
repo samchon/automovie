@@ -4,9 +4,11 @@ import type {
   IAutoMovieHumanTrunkSolve,
 } from "@automovie/interface";
 
-import "./AutoMovieHumanArmPrior";
-import { AutoMovieHumanTrunkSolve } from "./AutoMovieHumanTrunkSolve";
-import { AutoMovieHumanShoulderCapData } from "./internal/AutoMovieHumanShoulderCapData";
+import { HUMAN_SHOULDER_CAP_ABDUCTION } from "../internal/arm/shoulder-cap/HUMAN_SHOULDER_CAP_ABDUCTION";
+import { HUMAN_SHOULDER_CAP_FORWARD } from "../internal/arm/shoulder-cap/HUMAN_SHOULDER_CAP_FORWARD";
+import { HUMAN_SHOULDER_CAP_STRETCH } from "../internal/arm/shoulder-cap/HUMAN_SHOULDER_CAP_STRETCH";
+import { humanShoulderCapCreate } from "../internal/arm/shoulder-cap/humanShoulderCapCreate";
+import { humanShoulderCapExtreme } from "../internal/arm/shoulder-cap/humanShoulderCapExtreme";
 
 /**
  * The shoulder's cap: the corner of the frontal outline between the
@@ -29,13 +31,10 @@ export namespace AutoMovieHumanShoulderCap {
    * PRIOR.arm.upper`), the same bone the arm's tube is built about, so the
    * shoulders' ellipse and the arm's tube stand on one axis.
    */
-  export const ABDUCTION: number = Math.atan2(
-    AutoMovieHumanShoulderCapData.HUMERUS[2]!,
-    -AutoMovieHumanShoulderCapData.HUMERUS[1]!,
-  );
+  export const ABDUCTION = HUMAN_SHOULDER_CAP_ABDUCTION;
 
   /** Forward drift of the arm's axis per millimetre of descent: the humerus direction's forward over its downward component. */
-  export const FORWARD: number = AutoMovieHumanShoulderCapData.HUMERUS[0]! / -AutoMovieHumanShoulderCapData.HUMERUS[1]!;
+  export const FORWARD = HUMAN_SHOULDER_CAP_FORWARD;
 
   /**
    * Stretch of the arm's horizontal cut over its girth radius: a cylinder whose
@@ -43,8 +42,7 @@ export namespace AutoMovieHumanShoulderCap {
    * plane into an ellipse longer by one over the cosine of that tilt, along
    * the lean, which lies almost in the frontal plane.
    */
-  export const STRETCH: number =
-    Math.hypot(AutoMovieHumanShoulderCapData.HUMERUS[0]!, AutoMovieHumanShoulderCapData.HUMERUS[1]!, AutoMovieHumanShoulderCapData.HUMERUS[2]!) / -AutoMovieHumanShoulderCapData.HUMERUS[1]!;
+  export const STRETCH = HUMAN_SHOULDER_CAP_STRETCH;
 
   /**
    * The lateral extreme of the arm's horizontal ellipse at the centre's
@@ -55,7 +53,7 @@ export namespace AutoMovieHumanShoulderCap {
    * @returns The extreme's lateral place, mm.
    */
   export function extreme(edge: IAutoMovieHumanShoulderCap.IEdge): number {
-    return edge.z + edge.radius * STRETCH;
+    return humanShoulderCapExtreme(edge);
   }
 
   /**
@@ -71,18 +69,6 @@ export namespace AutoMovieHumanShoulderCap {
     shoulderY: number,
     edge: IAutoMovieHumanShoulderCap.IEdge,
   ): IAutoMovieHumanShoulderOutline {
-    // The edge is straight: z falls by the abduction's tangent per mm of height.
-    const low: IAutoMovieHumanTrunkSolve.IJet = {
-      value: extreme(edge),
-      slope: -Math.tan(ABDUCTION),
-      curvature: 0,
-    };
-
-    return {
-      from: edge.y,
-      to: shoulderY,
-      at: (y: number): IAutoMovieHumanTrunkSolve.IJet =>
-        AutoMovieHumanTrunkSolve.quintic(low, line, edge.y, shoulderY, y),
-    };
+    return humanShoulderCapCreate(line, shoulderY, edge);
   }
 }

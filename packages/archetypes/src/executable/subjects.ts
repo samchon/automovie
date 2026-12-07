@@ -11,8 +11,10 @@ import * as THREE from "three";
 import { AutoMovieArchetypeMarks } from "../core/AutoMovieArchetypeMarks";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
+import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
+import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
 
-/*
+/**
  * The archetypes as the subjects a draw-only page offers, for `automovie
  * capture --module src/executable/subjects.ts` and the inspector: every subject
  * of `archetypeCaptureCatalog`, by its name.
@@ -47,7 +49,7 @@ export function subjects(): Readonly<
 > {
   return Object.fromEntries(
     Object.entries(archetypeCaptureCatalog()).map(
-      ([name, entry]: [string, archetypeCaptureCatalog.ISubject]): [
+      ([name, entry]: [string, IArchetypeCaptureSubject]): [
         string,
         IAutoMovieRenderDrawSubject,
       ] => [
@@ -86,7 +88,7 @@ const FPS: number = 30;
  * Build one subject's scene.
  */
 function build(
-  entry: archetypeCaptureCatalog.ISubject,
+  entry: IArchetypeCaptureSubject,
 ): IAutoMovieRenderDrawScene {
   const scene: THREE.Scene = new THREE.Scene();
   scene.background = new THREE.Color(0xeef1f5);
@@ -132,7 +134,7 @@ function build(
   const diagnostics: ReturnType<typeof archetypeQuadrupedMarks>[] =
     entry.members.map(
       (
-        member: archetypeCaptureCatalog.IMember,
+        member: IArchetypeCaptureMember,
       ): ReturnType<typeof archetypeQuadrupedMarks> =>
         archetypeQuadrupedMarks(member.reference),
     );
@@ -144,8 +146,8 @@ function build(
     marks = [];
     try {
       entry.members.forEach(
-        (member: archetypeCaptureCatalog.IMember, index: number): void => {
-          const posed: ReturnType<archetypeCaptureCatalog.IMember["at"]> =
+        (member: IArchetypeCaptureMember, index: number): void => {
+          const posed: ReturnType<IArchetypeCaptureMember["at"]> =
             member.at(seconds);
           const placement: IAutoMovieTransform = {
             translation: {

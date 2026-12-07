@@ -1,0 +1,9 @@
+export { inverse } from "./inverse";
+export { prepareCompose } from "./prepareCompose";
+export { prepareRelative } from "./prepareRelative";
+export { preparePoint } from "./preparePoint";
+export { prepareLocalPoint } from "./prepareLocalPoint";
+export { prepareDirection } from "./prepareDirection";
+export { prepareLocalDirection } from "./prepareLocalDirection";
+export { prepareParent } from "./prepareParent";
+export { bone } from "./bone";

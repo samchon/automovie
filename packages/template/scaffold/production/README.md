@@ -31,6 +31,7 @@ Use your film's subject name when it is ready. Capture writes stills and `record
 | Command | Purpose |
 | --- | --- |
 | `pnpm run lint` | Check source and types |
+| `pnpm run watch` | Watch source and types with one `ttsc --watch` (run at the workspace root inside a workspace) |
 | `pnpm test` | Run the exported tests with `automovie test` |
 | `pnpm run evidence` | Check the production's configured checklists |
 | `pnpm run check --subject <id>` | Read the production's authored checks |

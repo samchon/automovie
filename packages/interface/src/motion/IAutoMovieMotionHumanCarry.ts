@@ -36,7 +36,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *
  * Not yet: shoulder straps, backpacks, overhead and head loads, a level tray,
  * the child in the arms, on the shoulders or in a carrier, pulling a trolley or
- * a suitcase, the cart as a moving support (A2), changing hands (`shiftLoad`)
+ * a suitcase, the cart as a moving support (A2), changing hands
  * and the frozen hand offset of a held prop.
  */
 export namespace IAutoMovieMotionHumanCarry {

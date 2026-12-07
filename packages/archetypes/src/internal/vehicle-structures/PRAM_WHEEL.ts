@@ -1,0 +1,11 @@
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypePram } from "../../vehicles/AutoMovieArchetypePram";
+
+/**
+ * The wheels' radii, metres: the Bugaboo Fox 5's 8.5 in front and 12 in rear
+ * wheels.
+ */
+export const PRAM_WHEEL: Readonly<AutoMovieArchetypePram.IWheel> = {
+  front: (8.5 * AutoMovieArchetypeUnits.INCH) / 2,
+  rear: (12 * AutoMovieArchetypeUnits.INCH) / 2,
+};

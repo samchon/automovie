@@ -8,6 +8,7 @@ export type IAutoMovieEvidenceNarrativeProps =
   | IAutoMovieEvidenceNarrativeProps.IShort
   | IAutoMovieEvidenceNarrativeProps.ILong;
 
+/** The narrative route variants. */
 export namespace IAutoMovieEvidenceNarrativeProps {
   /** Checks the whole short through its brief and screenplay. */
   export interface IShort extends INarrativeOptions {

@@ -10,11 +10,12 @@ export namespace IAutoMovieProjectPhysicalTargets {
    *
    * Root placements are preserved; child anchors coincide and relative
    * rotations obey the declared coordinates. Maximum changes use metres and
-   * radians. projectPhysicalTargets allocates a new target record with detached
-   * root poses and newly reconstructed child poses; authored inputs remain
-   * unchanged. The producer throws for missing joint targets or an unreachable
-   * parent tree. These are goal adjustments, not observed native poses or
-   * silent proof that the authored performance was preserved.
+   * radians. AutoMovieEnginePhysicalSimulation.prepareProjectTargets allocates
+   * a new target record with detached root poses and newly reconstructed child
+   * poses; authored inputs remain unchanged. The producer throws for missing
+   * joint targets or an unreachable parent tree. These are goal adjustments,
+   * not observed native poses or silent proof that the authored performance was
+   * preserved.
    */
   export interface IResult {
     /**

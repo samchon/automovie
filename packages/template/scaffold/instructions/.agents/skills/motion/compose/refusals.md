@@ -4,7 +4,7 @@ The vocabulary refuses an unsupported composition when it builds the performance
 
 ## Repairing the named axis
 
-Change the axis the refusal names and rebuild. When the refusal gives a `feasible` range or a `fix` value, choose the repair within it. Adjust preceding action where needed. For an infeasible force, use a studied force or return the outcome to the screenplay.
+Change the axis the refusal names and rebuild. When the refusal gives a `feasible` range or a `fix` value, choose the repair within it. Adjust the preceding action when its exit pose, support or custody causes the refusal. For an infeasible force, use a studied force or return the outcome to the screenplay.
 
 Of the feasible repairs, choose the one that realizes the beat. Keep the refusal visible until its cause is fixed.
 

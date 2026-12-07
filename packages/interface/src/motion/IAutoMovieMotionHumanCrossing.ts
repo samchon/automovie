@@ -7,7 +7,6 @@ import type { IAutoMovieMotionHumanCrossingVault } from "./IAutoMovieMotionHuman
 /**
  * Crossing a named stage obstruction or the gap between two fixed decks, from a
  * standing or walking entry to a settled exit that the next gait continues.
- * Register `HumanTraversal.crossObstacle` to use it.
  *
  * A low step uses `stepOver` with the lead foot, a vault bears on one palm and
  * the opposite foot on the obstacle's top, and the airborne crossings use the

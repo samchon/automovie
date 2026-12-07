@@ -1,13 +1,12 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTablewareData } from "./internal/AutoMovieArchetypeTablewareData";
+
+import { TABLEWARE_BANDS } from "../internal/tableware-geometry/TABLEWARE_BANDS";
+import { TABLEWARE_MODELS } from "../internal/tableware-geometry/TABLEWARE_MODELS";
+import { TABLEWARE_OUTLINE } from "../internal/tableware-geometry/TABLEWARE_OUTLINE";
+import { TABLEWARE_UNITS } from "../internal/tableware-geometry/TABLEWARE_UNITS";
+import { createTablewareArchetype } from "../internal/tableware-geometry/createTablewareArchetype";
 
 /**
  * Constructs flat ceramic plates, platters and saucers with stacking and
@@ -39,122 +38,7 @@ export namespace AutoMovieArchetypeTableware {
     AutoMovieArchetypeTableware.Affordance,
     AutoMovieArchetypeTableware.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTableware.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTableware.Dimension>(
-        "tableware",
-        AutoMovieArchetypeTableware.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeTableware.Kind = params.kind;
-    const drawn: Partial<
-      Record<AutoMovieArchetypeTableware.Dimension, number>
-    > = draw.dimensions(
-      AutoMovieArchetypeTableware.BANDS[kind],
-      AutoMovieArchetypeTableware.BANDS,
-    );
-    // A round plate or a platter is one of the read models whole: IKEA's, Rosenthal's or Thomas's.
-    const model: ICreateModel = draw.model<AutoMovieArchetypeTableware.Model>(
-      "model",
-      params.model,
-      AutoMovieArchetypeTableware.MODELS[kind],
-    );
-    const d: Partial<Record<AutoMovieArchetypeTableware.Dimension, number>> = {
-      ...drawn,
-      ...model.figures,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeTableware.Affordance,
-      AutoMovieArchetypeTableware.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "ceramic",
-      id: params.id,
-      name: kind,
-      draw,
-    });
-    const height: number = d.height!;
-    const round: boolean = kind !== "platter";
-    const length: number = round ? d.diameter! : d.length!;
-    const width: number = round ? d.diameter! : d.width!;
-    const color: string = "#f2efe8";
-    if (round)
-      builder.rod(
-        "plate",
-        length / 2,
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, height, 0),
-        { color },
-      );
-    else
-      builder.box(
-        "plate",
-        AutoMovieEngineVector3.create(length, height, width),
-        AutoMovieEngineVector3.create(0, height / 2, 0),
-        {
-          color,
-        },
-      );
-
-    // The face: the plate's own outline, a regular polygon on a round plate's circle.
-    const outline: IAutoMovieVector3[] = round
-      ? Array.from(
-          { length: AutoMovieArchetypeTableware.OUTLINE },
-          (_: unknown, k: number): IAutoMovieVector3 => {
-            const angle: number =
-              (2 * Math.PI * k) / AutoMovieArchetypeTableware.OUTLINE;
-            return AutoMovieEngineVector3.create(
-              (length / 2) * Math.cos(angle),
-              0,
-              (length / 2) * Math.sin(angle),
-            );
-          },
-        )
-      : [
-          AutoMovieEngineVector3.create(-length / 2, 0, -width / 2),
-          AutoMovieEngineVector3.create(length / 2, 0, -width / 2),
-          AutoMovieEngineVector3.create(length / 2, 0, width / 2),
-          AutoMovieEngineVector3.create(-length / 2, 0, width / 2),
-        ];
-    builder.affordance({
-      id: "top",
-      kind: "stack-top",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, height, 0),
-      ),
-      extent: outline,
-    });
-
-    // The edge at each end of X, pinched across the plate's height from above.
-    for (const [id, sign] of [
-      ["leftRim", 1],
-      ["rightRim", -1],
-    ] as const)
-      builder.affordance({
-        id,
-        kind: "handle",
-        symmetry: "half",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create((sign * length) / 2, height / 2, 0),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(0, 0, sign),
-        ),
-        extent: null,
-        grip: "precision",
-        aperture: height,
-      });
-    builder.affordance({
-      id: "underside",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: length,
-      depth: width,
-    });
-    return builder.build(d.mass!);
+    return createTablewareArchetype(params, seed);
   }
 
   /**
@@ -170,7 +54,7 @@ export namespace AutoMovieArchetypeTableware {
   export const KINDS: readonly Kind[] = ["plate", "platter", "saucer"];
 
   /** Vertex count of the inscribed stacking outline for round forms. */
-  export const OUTLINE: number = 16;
+  export const OUTLINE: number = TABLEWARE_OUTLINE;
 
   /**
    * The affordance ids. The piece rests on its underside at the origin:
@@ -195,13 +79,7 @@ export namespace AutoMovieArchetypeTableware {
   /** Unit table shared by plate catalogue figures and the saucer bands. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    length: "m",
-    width: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = TABLEWARE_UNITS;
 
   /**
    * Shape and optional scene ID, model and applicable finite fixed
@@ -264,19 +142,7 @@ export namespace AutoMovieArchetypeTableware {
    */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = {
-    plate: {
-      sidePlate: { diameter: 0.2, height: 0.02, mass: 0.41 },
-      dinnerPlate: { diameter: 0.27, height: 0.03, mass: 0.77 },
-      joyn27: { diameter: 0.27, height: 0.025, mass: 0.71 },
-      sunnyDay27: { diameter: 0.27, height: 0.028, mass: 0.59 },
-    },
-    platter: {
-      serving27: { length: 0.27, width: 0.15, height: 0.03, mass: 0.52 },
-      loft34: { length: 0.338, width: 0.24, height: 0.031, mass: 0.965 },
-      midas33: { length: 0.332, width: 0.212, height: 0.038, mass: 0.78 },
-    },
-  };
+  }> = TABLEWARE_MODELS;
 
   /**
    * The saucer's 0.12 metre diameter, 0.014 metre height and 0.106 kilogram
@@ -284,31 +150,5 @@ export namespace AutoMovieArchetypeTableware {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    plate: {},
-    platter: {},
-    saucer: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.12,
-        0.12,
-        AutoMovieArchetypeTablewareData.SAUCER,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.014,
-        0.014,
-        AutoMovieArchetypeTablewareData.SAUCER,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.106,
-        0.106,
-        AutoMovieArchetypeTablewareData.SAUCER,
-      ),
-    },
-  };
-
-  interface ICreateModel {
-    name: AutoMovieArchetypeTableware.Model | undefined;
-    figures: AutoMovieArchetypeTableware.Figures;
-  }
+  > = TABLEWARE_BANDS;
 }

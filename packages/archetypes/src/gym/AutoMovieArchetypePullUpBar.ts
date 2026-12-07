@@ -1,12 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePullUpBarData } from "./internal/AutoMovieArchetypePullUpBarData";
+
+import { PULL_UP_BAR_BANDS } from "../internal/training-apparatus/PULL_UP_BAR_BANDS";
+import { PULL_UP_BAR_UNITS } from "../internal/training-apparatus/PULL_UP_BAR_UNITS";
+import { PULL_UP_BAR_UPRIGHT } from "../internal/training-apparatus/PULL_UP_BAR_UPRIGHT";
+import { createPullUpBarArchetype } from "../internal/training-apparatus/createPullUpBarArchetype";
 
 /** Constructs the pull up bar archetype from its recipe. */
 export namespace AutoMovieArchetypePullUpBar {
@@ -19,8 +18,7 @@ export namespace AutoMovieArchetypePullUpBar {
    * take it from below at any place along its length.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The bar.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
@@ -31,65 +29,7 @@ export namespace AutoMovieArchetypePullUpBar {
     AutoMovieArchetypePullUpBar.Affordance,
     AutoMovieArchetypePullUpBar.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePullUpBar.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypePullUpBar.Dimension>(
-        "pullUpBar",
-        AutoMovieArchetypePullUpBar.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypePullUpBar.Kind = params.kind;
-    const d: Partial<Record<AutoMovieArchetypePullUpBar.Dimension, number>> =
-      draw.dimensions(
-        AutoMovieArchetypePullUpBar.BANDS[kind],
-        AutoMovieArchetypePullUpBar.BANDS,
-      );
-    const half: number = d.length! / 2;
-    const height: number = d.height!;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypePullUpBar.Affordance,
-      AutoMovieArchetypePullUpBar.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: kind === "gym" ? "pull-up bar" : "horizontal bar",
-      draw,
-    });
-    builder.rod(
-      "bar",
-      d.diameter! / 2,
-      AutoMovieEngineVector3.create(-half, height, 0),
-      AutoMovieEngineVector3.create(half, height, 0),
-      { color: "#b8bcc2" },
-    );
-    for (const side of [1, -1] as const)
-      builder.rod(
-        side === 1 ? "upright-left" : "upright-right",
-        AutoMovieArchetypePullUpBar.UPRIGHT,
-        AutoMovieEngineVector3.create(
-          side * (half + AutoMovieArchetypePullUpBar.UPRIGHT),
-          0,
-          0,
-        ),
-        AutoMovieEngineVector3.create(
-          side * (half + AutoMovieArchetypePullUpBar.UPRIGHT),
-          height,
-          0,
-        ),
-        { color: "#5a5f66" },
-      );
-    builder.affordance({
-      id: "bar",
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, height, 0),
-      ),
-      extent: null,
-      length: d.length!,
-      aperture: d.diameter!,
-    });
-    return builder.build(d.mass!);
+    return createPullUpBarArchetype(params, seed);
   }
 
   /**
@@ -104,7 +44,7 @@ export namespace AutoMovieArchetypePullUpBar {
   export const KINDS: readonly Kind[] = ["gym", "horizontalBar"];
 
   /** An upright's radius, metres. An estimate, not read at a source. */
-  export const UPRIGHT: number = 0.03;
+  export const UPRIGHT: number = PULL_UP_BAR_UPRIGHT;
 
   /**
    * The affordance ids: `bar`, the bar's middle on its axis, `+Y` up, hung from
@@ -125,12 +65,7 @@ export namespace AutoMovieArchetypePullUpBar {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    length: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+  > = PULL_UP_BAR_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -147,57 +82,5 @@ export namespace AutoMovieArchetypePullUpBar {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    gym: {
-      height: AutoMovieArchetypeBand.metres(
-        2.0,
-        2.4,
-        "an estimate: above a standing adult's reach, under a room's ceiling; no maker's sheet was read",
-        true,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        1.0,
-        1.3,
-        "an estimate: a power rack's width; no maker's sheet was read",
-        true,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.028,
-        0.034,
-        "an estimate: from a competition bar's 28 mm to a thick rack bar; no maker's sheet was read",
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        15,
-        40,
-        "an estimate; no maker's sheet was read",
-        true,
-      ),
-    },
-    horizontalBar: {
-      height: AutoMovieArchetypeBand.metres(
-        2.8,
-        2.8,
-        AutoMovieArchetypePullUpBarData.FIG,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        2.4,
-        2.4,
-        AutoMovieArchetypePullUpBarData.FIG,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.028,
-        0.028,
-        AutoMovieArchetypePullUpBarData.FIG,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        40,
-        80,
-        "an estimate; the norm states no mass",
-        true,
-      ),
-    },
-  };
+  > = PULL_UP_BAR_BANDS;
 }

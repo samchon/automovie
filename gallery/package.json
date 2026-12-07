@@ -1,0 +1,52 @@
+{
+  "private": true,
+  "name": "@automovie/gallery",
+  "version": "0.5.0",
+  "description": "Shared motion gallery scenes, playground compositions, take pipeline, and scene checks for AutoMovie website and benchmarks",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./compute": {
+      "types": "./src/compute.ts",
+      "default": "./src/compute.ts"
+    },
+    "./checks": {
+      "types": "./src/checks.ts",
+      "default": "./src/checks.ts"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "compute": ["./src/compute.ts"],
+      "checks": ["./src/checks.ts"]
+    }
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "ttsc --noEmit",
+    "test": "node --enable-source-maps ../test/unit.config.mts --package"
+  },
+  "author": "Samchon",
+  "license": "MIT",
+  "dependencies": {
+    "@automovie/archetypes": "workspace:^",
+    "@automovie/engine": "workspace:^",
+    "@automovie/human": "workspace:^",
+    "@automovie/interface": "workspace:^",
+    "@automovie/motions": "workspace:^",
+    "@automovie/render": "workspace:^",
+    "@automovie/viewer": "workspace:^",
+    "lz-string": "^1.5.0",
+    "three": "catalog:three"
+  },
+  "devDependencies": {
+    "@automovie/config": "workspace:^",
+    "@types/node": "catalog:utils",
+    "@types/three": "catalog:three",
+    "ttsc": "catalog:samchon",
+    "typescript": "catalog:typescript"
+  }
+}

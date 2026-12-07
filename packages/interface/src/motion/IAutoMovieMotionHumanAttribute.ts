@@ -7,9 +7,9 @@
  * steady). A group states each as a distribution (`IDistribution`); each member
  * draws its own value from a stream keyed by the chain seed, the ensemble's id,
  * the member's index and the name drawn, so adding a member or an attribute
- * leaves every other draw bit-identical (the keyed streams of
- * `HumanSkill.stream`, Salmon et al. 2011). What an attribute moves is
- * `HUMAN_ATTRIBUTE_EFFECTS`'s; an attribute never decides an outcome.
+ * leaves every other draw bit-identical (keyed streams, Salmon et al. 2011).
+ * What an attribute moves is fixed by its effects; an attribute never decides
+ * an outcome.
  */
 export namespace IAutoMovieMotionHumanAttribute {
   /**

@@ -1,17 +1,12 @@
 import type {
-  IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { prepareAuthoredBalanceWalk } from "../internal/balance-walking/prepareAuthoredBalanceWalk";
 
 /** Actions along a beam or a staged line. */
 export namespace AutoMovieMotionHumanBalanceWalk {
@@ -111,67 +106,6 @@ export namespace AutoMovieMotionHumanBalanceWalk {
   export function lineWalk(
     context: IAutoMovieMotionHumanActionContext<Params>,
   ): IAutoMovieMotionHumanPrepared {
-    const params: Params = context.params;
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, { phases: params.phases });
-    const on: IAutoMovieMotionFrameTargetRoot = {
-      type: "root",
-      entity: params.on,
-    };
-    const base: IAutoMovieMotionHumanPreparedPart =
-      params.type === "footwork"
-        ? AutoMovieMotionHumanBase.footwork(context, {
-            phases,
-            start: "start",
-            end: "end",
-            on: params.on,
-            steps: params.steps.map(({ target, ...step }) => ({
-              ...step,
-              target: { type: "offset", of: on, transform: target },
-            })),
-            ...(params.sink === undefined ? {} : { sink: params.sink }),
-            ...(params.lift === undefined ? {} : { lift: params.lift }),
-          })
-        : AutoMovieMotionHumanBase.support(context, {
-            phases,
-            balance: "free",
-            ends: "standing",
-            keys: params.keys,
-            contacts: params.contacts.map(
-              ({ target, ...contact }): IAutoMovieMotionHumanBase.ISupportContact<string> => ({
-                ...contact,
-                target: { type: "offset", of: on, transform: target },
-              }),
-            ),
-          });
-    const pole: string | undefined =
-      params.type === "footwork" ? params.pole : undefined;
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts:
-        pole === undefined
-          ? []
-          : [
-              AutoMovieMotionHumanCustody.carry(context, {
-                phases,
-                prop: pole,
-                sides: ["left", "right"],
-                start: "start",
-                end: "end",
-              }),
-            ],
-      interrupts: {
-        balanceWalk: [
-          {
-            window: { start: 1, end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            keep: pole === undefined ? ["stanceFoot"] : ["stanceFoot", "grip"],
-          },
-        ],
-      },
-      ...(params.type === "footwork" ? { decisive: "footfall1" } : {}),
-    });
+    return prepareAuthoredBalanceWalk(context);
   }
 }

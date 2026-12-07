@@ -4,7 +4,8 @@
   "description": "The scaffold every AutoMovie production is created from and the function that creates its files.",
   "main": "src/index.ts",
   "scripts": {
-    "prepare": "ttsx --no-plugins build/prepare.ts",
+    "test": "node --enable-source-maps ../../test/unit.config.mts --package",
+    "prepare": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON build/prepare.ts",
     "build": "rimraf lib && pnpm run prepare && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"
@@ -28,6 +29,8 @@
     "scaffold/production/_gitignore",
     "scaffold/workspace/_gitignore",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "package.json",
     "LICENSE",
     "!**/node_modules/**",

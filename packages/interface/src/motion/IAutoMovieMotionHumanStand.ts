@@ -1,7 +1,7 @@
 /**
  * Quiet standing: both feet planted where they are (or under the hips when
  * entered from the air), the pelvis settling over them, the column upright on
- * the plumb line and inclined slightly forward at the ankles (`standUpright`),
+ * the plumb line and inclined slightly forward at the ankles,
  * arms hanging relaxed, and the body swaying slightly.
  *
  * The feet keep their entry plants so a stop never slides them; a foot that was

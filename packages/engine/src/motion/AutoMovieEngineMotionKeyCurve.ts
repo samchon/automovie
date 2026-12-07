@@ -4,11 +4,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareMotionKeyClock } from "./internal/prepareMotionKeyClock";
-import { prepareMotionKeyRotation } from "./internal/prepareMotionKeyRotation";
-import { prepareMotionKeySegments } from "./internal/prepareMotionKeySegments";
+import {
+  prepare as prepareImplementation,
+  prepareVector as prepareVectorImplementation,
+  prepareRotation as prepareRotationImplementation,
+} from "../internal/keyframes/prepareMotionKeyCurve";
 
 /**
  * Prepare monotone scalar and vector key curves and spherical rotation curves.
@@ -159,57 +160,88 @@ export namespace AutoMovieEngineMotionKeyCurve {
 
   /** A value and its outgoing rate at one second. */
   export interface ISample<Value, Rate> {
+    /** The value at the second. */
     readonly value: Value;
+
+    /** The outgoing rate at the second, per second. */
     readonly rate: Rate;
   }
 
   /** Read a held value or either rate at a shared key. */
   export interface IRead<Value, Rate> {
+    /** The value at second `t`, held before the first and after the last key. */
     at(t: number): Value;
+
+    /** The outgoing rate at `t`, per second. */
     rate(t: number): Rate;
+
+    /** The incoming rate at `t`, per second; differs from `rate` at a key. */
     rateBefore(t: number): Rate;
+
+    /** The value and the outgoing rate at `t`, from one key lookup. */
     sample(t: number): ISample<Value, Rate>;
   }
 
   /** Closed range in the channel's units. */
   export interface IRange {
+    /** The least value, or `-Infinity` for none. */
     readonly low: number;
+
+    /** The greatest value, or `Infinity` for none. */
     readonly high: number;
   }
 
   /** Closed coordinate bounds in the channel's units. */
   export interface IBox {
+    /** The least value on each axis. */
     readonly low: Readonly<IAutoMovieVector3>;
+
+    /** The greatest value on each axis. */
     readonly high: Readonly<IAutoMovieVector3>;
   }
 
   /** Half-open playback interval with a speed certificate on its closed span. */
   export interface ISegment extends IAutoMovieMotionInterval {
+    /** Upper speed bound on the closed span, or undefined when unproved. */
     readonly speedBound: number | undefined;
   }
 
   /** Scalar control hull and absolute speed bound. */
   export interface IScalarSegment extends ISegment {
+    /** The control hull's value range. */
     readonly range: IRange;
+
+    /** Upper bound of the absolute rate on the closed span. */
     readonly speedBound: number;
   }
 
   /** Vector control hull and Euclidean speed bound. */
   export interface IVectorSegment extends ISegment {
+    /** The control hull's coordinate bounds. */
     readonly box: IBox;
+
+    /** Upper bound of the rate's Euclidean norm on the closed span. */
     readonly speedBound: number;
   }
 
   /** Certification for a closed scalar range and for each segment. */
   export interface IWithin {
+    /** Whether every key and every segment is certified inside the range. */
     readonly within: boolean;
+
+    /** Each segment's certification, in segment order. */
     readonly segments: readonly boolean[];
   }
 
   /** Scalar playback and closed-segment proof data. */
   export interface IPrepared extends IRead<number, number> {
+    /** Discriminates scalar playback. */
     readonly type: "scalar";
+
+    /** The key seconds. */
     readonly times: readonly number[];
+
+    /** One segment per pair of neighbouring keys. */
     readonly segments: readonly IScalarSegment[];
     /** Read the stored absolute peak estimate, if proved. */
     peak(segment: number): number | undefined;
@@ -222,8 +254,13 @@ export namespace AutoMovieEngineMotionKeyCurve {
     IAutoMovieVector3,
     IAutoMovieVector3
   > {
+    /** Discriminates vector playback. */
     readonly type: "vector";
+
+    /** The key seconds. */
     readonly times: readonly number[];
+
+    /** One segment per pair of neighbouring keys. */
     readonly segments: readonly IVectorSegment[];
     /** Read the stored Euclidean peak estimate, if proved. */
     peak(segment: number): number | undefined;
@@ -234,8 +271,13 @@ export namespace AutoMovieEngineMotionKeyCurve {
     IAutoMovieQuaternion,
     IAutoMovieVector3 | undefined
   > {
+    /** Discriminates rotation playback. */
     readonly type: "rotation";
+
+    /** The key seconds. */
     readonly times: readonly number[];
+
+    /** One segment per pair of neighbouring keys. */
     readonly segments: readonly ISegment[];
     /** Read a stationary, stop-arc or certified two-key pass peak. */
     peak(segment: number): number | undefined;
@@ -251,27 +293,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
   ):
     | IAutoMovieMotionPreparationSuccess<IPrepared>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    const clock = prepareMotionKeyClock(
-      keys.map((key: IKey): number => key.time),
-      timePath,
-      "keys.length",
-      true,
-    );
-    if (!clock.success) return clock;
-    const compiled = prepareMotionKeySegments.prepareMotionKeyScalar(
-      clock.value,
-      {
-        type: "scalar",
-        values: keys.map((key: IKey): number => key.value),
-        interpolation: keys,
-        ...(options?.angle === undefined ? {} : { angle: options.angle }),
-      },
-      paths,
-      options?.peak ?? true,
-    );
-    return "success" in compiled
-      ? compiled
-      : { success: true, value: compiled.prepared };
+    return prepareImplementation(keys, options);
   }
 
   /** Prepare vector playback on one clock and certify Euclidean speed. */
@@ -281,26 +303,7 @@ export namespace AutoMovieEngineMotionKeyCurve {
   ):
     | IAutoMovieMotionPreparationSuccess<IPreparedVector>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    const clock = prepareMotionKeyClock(
-      keys.map((key: IVectorKey): number => key.time),
-      timePath,
-      "keys.length",
-      true,
-    );
-    if (!clock.success) return clock;
-    const compiled = prepareMotionKeySegments.prepareMotionKeyVector(
-      clock.value,
-      {
-        type: "vector",
-        values: keys.map((key: IVectorKey): IAutoMovieVector3 => key.value),
-        interpolation: keys,
-      },
-      paths,
-      options?.peak ?? true,
-    );
-    return "success" in compiled
-      ? compiled
-      : { success: true, value: compiled.prepared };
+    return prepareVectorImplementation(keys, options);
   }
 
   /**
@@ -316,35 +319,6 @@ export namespace AutoMovieEngineMotionKeyCurve {
   ):
     | IAutoMovieMotionPreparationSuccess<IPreparedRotation>
     | IAutoMovieEngineRefusal<"times" | "domain"> {
-    const clock = prepareMotionKeyClock(
-      keys.map((key: IRotationKey): number => key.time),
-      timePath,
-      "keys.length",
-      true,
-    );
-    if (!clock.success) return clock;
-    const compiled = prepareMotionKeyRotation(
-      clock.value,
-      {
-        type: "rotation",
-        values: keys.map(
-          (key: IRotationKey): IAutoMovieQuaternion => key.value,
-        ),
-        interpolation: keys,
-      },
-      paths,
-    );
-    return "success" in compiled
-      ? compiled
-      : { success: true, value: compiled.prepared };
+    return prepareRotationImplementation(keys);
   }
-
-  function timePath(k: number): string {
-    return `keys[${k}].time`;
-  }
-
-  const paths: prepareMotionKeySegments.IMotionKeySourcePaths = {
-    value: (k: number): string => `keys[${k}].value`,
-    interpolation: (k: number): string => `keys[${k}]`,
-  };
 }

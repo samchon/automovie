@@ -5,7 +5,7 @@ description: Researches, plans, writes and repairs a film's narrative.
 
 # Story
 
-| Read | For |
+| Read | To |
 | --- | --- |
 | [Workflow](workflow/SKILL.md) | Choose authorship or run narrative passes |
 | [Planning](planning/SKILL.md) | Set requirements and direction, find gaps and study a practice |

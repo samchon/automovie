@@ -50,9 +50,10 @@ export interface IAutoMovieCompilePracticalLightMotion {
   on?: IAutoMovieFlameCue.IOnInterval;
 
   /**
-   * The flame this light's source shows, from `compileFlameFlicker`: key times,
-   * the silhouette area at each, which keys lie inside `on`, and the mean area
-   * over those keys. Present, the light always gets a `step` intensity track on
+   * The flame this light's source shows, from
+   * `AutoMovieEngineFlame.compileAutoMovieFlameFlicker`: key times, the
+   * silhouette area at each, which keys lie inside `on`, and the mean area over
+   * those keys. Present, the light always gets a `step` intensity track on
    * exactly these keys, holding `intensity · area / mean` inside `on` and 0
    * elsewhere, so the light flickers with the flame and averages its on-state
    * intensity. Omit for a steady light.

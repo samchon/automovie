@@ -3,13 +3,11 @@ import type {
   IAutoMovieHumanF1Placement,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
+import type { AutoMovieHumanMaterialPath } from "./AutoMovieHumanMaterialPath";
+import { humanF1NativePathCreate } from "../internal/native-body/f1-native-path/humanF1NativePathCreate";
+import { humanF1NativePathTrunk } from "../internal/native-body/f1-native-path/humanF1NativePathTrunk";
+import { humanF1NativePathUnchanged } from "../internal/native-body/f1-native-path/humanF1NativePathUnchanged";
 
-import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanF1TrunkLength } from "./AutoMovieHumanF1TrunkLength";
-import {
-  AutoMovieHumanMaterialPath,
-} from "./AutoMovieHumanMaterialPath";
-import { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 
 /**
  * How a person's segment lengths enter the native path's families: through each family's path, never through its stations.
@@ -37,10 +35,7 @@ export namespace AutoMovieHumanF1NativePath {
    * @evidence contracts/development/common.md#meaningful-documentation Names both families' roles and the identity case.
    */
   export function create(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily, hold?: AutoMovieHumanMaterialPath.IHold): IAutoMovieViewAxis.IAxis {
-    return AutoMovieHumanMaterialPath.create(
-      AutoMovieHumanConicLoft.axis(placed),
-      AutoMovieHumanMaterialPath.map(prior, placed, hold),
-    );
+    return humanF1NativePathCreate(prior, placed, hold);
   }
 
   /**
@@ -55,7 +50,7 @@ export namespace AutoMovieHumanF1NativePath {
    * @evidence contracts/development/common.md#meaningful-documentation States what unchanged means.
    */
   export function unchanged(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily): boolean {
-    return AutoMovieHumanMaterialPath.map(prior, placed) === AutoMovieHumanPathRuns.identity;
+    return humanF1NativePathUnchanged(prior, placed);
   }
 
   /**
@@ -69,12 +64,6 @@ export namespace AutoMovieHumanF1NativePath {
    * @returns The path in material stations; the placed path itself at f1's trunk.
    */
   export function trunk(placed: IAutoMovieHumanConicLoft.IFamily, frames: IAutoMovieHumanF1Placement.IFrames): IAutoMovieViewAxis.IAxis {
-    return AutoMovieHumanMaterialPath.create(
-      AutoMovieHumanConicLoft.axis(placed),
-      AutoMovieHumanF1TrunkLength.map(
-        frames,
-        placed.centres[1]! as [number, number, number],
-      ),
-    );
+    return humanF1NativePathTrunk(placed, frames);
   }
 }

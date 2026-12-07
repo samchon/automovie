@@ -1,0 +1,73 @@
+import type { IAutoMovieViewOutline } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { at } from "./at";
+
+const line: IAutoMovieViewOutline.IOutline = {
+  knots: [],
+  domain: [0, 2],
+  ends: {},
+  parameter: undefined,
+  spline: { xs: [0, 2], ys: [0, 2], curvatures: [0, 0] },
+};
+const root: IAutoMovieViewOutline.IOutline = {
+  knots: [],
+  domain: [1, 4],
+  ends: {},
+  parameter: { type: "root", pole: 0, end: "bottom" },
+  spline: { xs: [1, 2], ys: [1, 2], curvatures: [0, 0] },
+};
+
+describe("at", () => {
+  test("reads an interior station with its parameter and station jets", () => {
+    assert.deepEqual(at(line, 1), {
+      success: true,
+      value: {
+        station: 1,
+        parameter: 1,
+        value: 1,
+        parameterJet: [1, 0],
+        stationJet: [1, 0],
+        stationJetStatus: "regular",
+        location: "interior",
+      },
+    });
+  });
+
+  test("chains the root map: y = sqrt(s) has y' = 1 / (2 sqrt s), y'' = -1 / (4 s^1.5)", () => {
+    const reading = at(root, 2.25);
+    assert.ok(reading.success);
+    assert.equal(reading.value.value, 1.5);
+    assert.deepEqual(reading.value.parameterJet, [1, 0]);
+    assert.ok(Math.abs(reading.value.stationJet![0] - 1 / 3) < 1e-15);
+    assert.ok(Math.abs(reading.value.stationJet![1] + 1 / 13.5) < 1e-15);
+  });
+
+  test("names endpoints and extensions", () => {
+    const end = at(line, 2);
+    assert.ok(end.success && end.value.location === "endpoint");
+    const beyond = at(line, 3);
+    assert.ok(beyond.success && beyond.value.location === "extension");
+    assert.equal(beyond.success && beyond.value.value, 3);
+  });
+
+  test("reads a pole as zero with a singular station jet", () => {
+    const pole = at({ ...root, ends: { bottom: 0 } }, 0);
+    assert.ok(pole.success);
+    assert.equal(pole.value.value, 0);
+    assert.equal(pole.value.stationJet, null);
+    assert.equal(pole.value.stationJetStatus, "singular-pole");
+    assert.equal(pole.value.location, "pole");
+  });
+
+  test("reports a singular parameter endpoint that is not a pole", () => {
+    const reading = at(root, 0);
+    assert.ok(reading.success);
+    assert.equal(reading.value.stationJetStatus, "singular-parameter");
+    assert.equal(reading.value.location, "parameter-endpoint");
+  });
+
+  test("refuses a station outside the parameter domain", () => {
+    assert.equal(at(root, -1).success, false);
+  });
+});

@@ -8,7 +8,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 /**
  * A one-handed throw that releases a held prop toward a target.
  *
- * Use `AutoMovieMotionHumanThrowCatch.throwObject` in a chain for a throw from
+ * Use the chain's `throwObject` for a throw from
  * a held stance or over a carrier. The plan reports `windup`, `cocked`,
  * `release`, `followThrough` and `recover`. A held prop goes into flight at
  * `release`; an empty-hand throw reports its path for a rehearsed catch. The
@@ -42,14 +42,15 @@ export interface IAutoMovieMotionHumanThrowObjectParams {
 
   /**
    * The release angle above the horizontal, degrees; the style's when absent
-   * (`throwObjectForm.ANGLE`). A target the angle cannot reach is refused.
+   * ({@link IAutoMovieMotionHumanThrowObjectForm.Style}). A target the angle
+   * cannot reach is refused.
    */
   angle?: number;
 
   /**
    * How the prop turns in flight (`IAutoMovieProjectile.attitude`): along its
-   * velocity for a javelin; `turns` for a knife, whose spin the act chooses
-   * (`throwObjectLever.spin`); its release rotation kept when absent.
+   * velocity for a javelin; `turns` for a knife, whose spin the act chooses;
+   * its release rotation kept when absent.
    */
   attitude?:
     | IAutoMovieProjectile.IAttitude
@@ -58,7 +59,7 @@ export interface IAutoMovieMotionHumanThrowObjectParams {
   /**
    * The implement held in the throwing hand that lengthens the arm: a sling, an
    * atlatl. The thrown prop leaves from its working point, and the launch is
-   * the lever's (`throwObjectLever`). The hand throws when absent.
+   * the lever's. The hand throws when absent.
    */
   implement?: IAutoMovieMotionHumanThrowObjectLever.IImplement;
 

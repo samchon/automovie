@@ -1,11 +1,9 @@
-import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { fork } from "node:child_process";
 import fs from "node:fs";
 import type { Profiler } from "node:inspector";
-import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
-import { repositoryRoot } from "../features/internal/repositoryRoot";
+import { repositoryRoot } from "../support/evidence/repositoryRoot";
 import type { IModuleCoverage } from "./IModuleCoverage";
 import { listUnloadedCoverage } from "./listUnloadedCoverage";
 import { measureModuleCoverage } from "./measureModuleCoverage";
@@ -23,78 +21,87 @@ interface IOptions {
 
   /** The selection handed to the test runner. */
   selection: string[];
+  /** Exact paths to colocated suites, resolved from the repository root. */
+  units: string[];
 }
 
-/** One V8 coverage file's content. */
-interface IV8Coverage {
-  /** The scripts the process loaded. */
-  result: Profiler.ScriptCoverage[];
-}
-
-/** The pre-execution record the runner writes beside a preserved build. */
-interface IBuildRecord {
-  /** The directory the tests ran from, which the coverage's URLs name. */
-  originalOutputDirectory: string;
+/** One bundle and its V8 ranges, delivered by the Node unit runner. */
+interface IUnitReading {
+  source: string;
+  functions: Profiler.FunctionCoverage[];
 }
 
 /**
- * Function and branch coverage of package directories by the selected tests,
- * using package component tests by default. Run `pnpm test:coverage --root
+ * Function and branch coverage of package directories by the selected tests.
+ * Run `pnpm test:coverage --root
  * <path> [--root <path>...] [--missed] [--json <file>] [--include <terms>...]
- * [--exclude <terms>...]`, each root a directory or a file relative to the
- * repository.
+ * [--exclude <terms>...] [--unit <file>]...`, with repository-relative paths.
+ * Without a selection, use package component scenarios and the colocated
+ * suites under the reported roots. An explicit selection runs only the
+ * scenarios or unit suites requested.
  *
- * The tests run once through the bundled runner (`esbuild.config.mts`), with
- * esbuild's tree shaking off so every module a test imports keeps all its
- * functions, the build preserved before execution
- * (`AUTOMOVIE_TEST_ARTIFACT_DIR`) and V8's block coverage written at exit
- * (`NODE_V8_COVERAGE`). Each chunk's coverage is attributed to the modules it
- * holds (`measureModuleCoverage`); a module under a root that no chunk holds
- * counts every function and arm unreached (`listUnloadedCoverage`). Without an
- * `--include` the runner selects component tests named for their owning package
- * when that package has an Evidence configuration.
+ * Use one in-memory bundle with tree shaking disabled. The Node runner sends
+ * the bundle and its precise V8 ranges together. Attribute coverage to the
+ * source modules and count unimported production functions and arms as
+ * unreached.
  *
  * The report lists each module with targets, sorted by path, its reached
  * functions and branch arms over their totals, then each root's totals. The
- * process exits with the runner's status, so a failing test fails the report
- * too; the temporary build and coverage are removed either way.
+ * process exits with the runner's status, so a failing test fails the report.
  */
-function main(): void {
+async function main(): Promise<void> {
   const options: IOptions = parse(process.argv.slice(2));
   const root: string = repositoryRoot();
   const tests: string = path.join(root, "test");
-  const scratch: string = fs.mkdtempSync(
-    path.join(os.tmpdir(), "automovie-coverage-"),
-  );
-  try {
-    const v8: string = path.join(scratch, "v8");
-    const build: string = path.join(scratch, "build");
-    const run: SpawnSyncReturns<Buffer> = spawnSync(
-      process.execPath,
-      ["esbuild.config.mts", ...options.selection],
-      {
-        cwd: tests,
-        stdio: "inherit",
-        env: {
-          ...runnerEnvironment(),
-          NODE_V8_COVERAGE: v8,
-          AUTOMOVIE_TEST_ARTIFACT_DIR: build,
-          AUTOMOVIE_TEST_COVERAGE: "1",
-          AUTOMOVIE_TEST_COVERAGE_SCOPE: "package-components",
-        },
-      },
+  const result: { status: number; reading?: IUnitReading } =
+    await runCoverage(options, tests);
+  const modules: IModuleCoverage[] = collect(options, root, result.reading);
+  print(options, root, modules);
+  if (options.json !== null)
+    fs.writeFileSync(
+      options.json,
+      JSON.stringify({ roots: options.roots, modules }, null, 2),
     );
-    const modules: IModuleCoverage[] = collect(options, tests, v8, build);
-    print(options, root, modules);
-    if (options.json !== null)
-      fs.writeFileSync(
-        options.json,
-        JSON.stringify({ roots: options.roots, modules }, null, 2),
-      );
-    process.exitCode = run.status ?? 1;
-  } finally {
-    fs.rmSync(scratch, { recursive: true, force: true });
-  }
+  process.exitCode = result.status;
+}
+
+/** Read the measured bundle and ranges from the isolated test process. */
+function runCoverage(
+  options: IOptions,
+  tests: string,
+): Promise<{ status: number; reading?: IUnitReading }> {
+  return new Promise((resolve, reject): void => {
+    const child = fork(path.join(tests, "unit.config.mts"), options.units, {
+      cwd: tests,
+      execArgv: [],
+      stdio: ["ignore", "inherit", "inherit", "ipc"],
+      env: {
+        ...runnerEnvironment(),
+        AUTOMOVIE_TEST_COVERAGE_REQUEST: JSON.stringify({
+          unitRoots:
+            options.selection.length !== 0 && options.units.length === 0
+              ? null
+              : options.roots.map((root: string): string =>
+                  fs.statSync(root, { throwIfNoEntry: false })?.isFile()
+                    ? path.dirname(path.resolve(root))
+                    : path.resolve(root),
+                ),
+          scenarios:
+            options.units.length !== 0 && options.selection.length === 0
+              ? null
+              : options.selection,
+        }),
+      },
+    });
+    let reading: IUnitReading | undefined;
+    child.once("message", (message): void => {
+      reading = message as IUnitReading;
+    });
+    child.once("error", reject);
+    child.once("close", (status: number | null): void => {
+      resolve({ status: status ?? 1, reading });
+    });
+  });
 }
 
 /**
@@ -123,14 +130,16 @@ function parse(argv: readonly string[]): IOptions {
     json: null,
     missed: false,
     selection: [],
+    units: [],
   };
   for (let i: number = 0; i < argv.length; ++i) {
     const argument: string = argv[i]!;
-    if (argument === "--root" || argument === "--json") {
+    if (argument === "--root" || argument === "--json" || argument === "--unit") {
       const value: string | undefined = argv[++i];
       if (value === undefined) throw new Error(`${argument} needs a path`);
       if (argument === "--json")
         options.json = path.resolve(repositoryRoot(), value);
+      else if (argument === "--unit") options.units.push(value);
       else options.roots.push(normal(path.resolve(repositoryRoot(), value)));
     } else if (argument === "--missed") options.missed = true;
     else options.selection.push(argument);
@@ -143,45 +152,25 @@ function parse(argv: readonly string[]): IOptions {
 /** Every module under the roots, read from the run's coverage. */
 function collect(
   options: IOptions,
-  tests: string,
-  v8: string,
-  build: string,
+  repository: string,
+  reading: IUnitReading | undefined,
 ): IModuleCoverage[] {
   const merged: Map<string, IModuleCoverage> = new Map();
-  function inScope(comment: string): string | null {
-    const file: string = normal(path.resolve(tests, comment));
-    return options.roots.some((r: string): boolean => within(r, file))
-      ? file
-      : null;
-  }
-  const record: string = path.join(build, "build.json");
-  if (fs.existsSync(record) && fs.existsSync(v8)) {
-    const built: IBuildRecord = JSON.parse(fs.readFileSync(record, "utf8"));
-    const prefix: string = pathToFileURL(built.originalOutputDirectory).href;
-    for (const name of fs.readdirSync(v8)) {
-      const coverage: IV8Coverage = JSON.parse(
-        fs.readFileSync(path.join(v8, name), "utf8"),
-      );
-      for (const script of coverage.result) {
-        if (!script.url.startsWith(`${prefix}/`)) continue;
-        const relative: string = decodeURIComponent(
-          script.url.slice(prefix.length + 1),
-        );
-        const chunk: string = fs.readFileSync(
-          path.join(build, "compiled", relative),
-          "utf8",
-        );
-        for (const module of measureModuleCoverage(
-          chunk,
-          script.functions,
-          inScope,
-        ))
-          merge(merged, module);
-      }
-    }
-  }
+  if (reading !== undefined)
+    for (const module of measureModuleCoverage(
+      reading.source,
+      reading.functions,
+      (comment: string): string | null => {
+        const file: string = normal(path.resolve(repository, comment));
+        return isProductionSource(file, repository) &&
+          options.roots.some((r: string): boolean => within(r, file))
+          ? file
+          : null;
+      },
+    ))
+      merge(merged, module);
   for (const r of options.roots)
-    for (const file of sources(r))
+    for (const file of sources(r, repository))
       if (!merged.has(file)) {
         const module: IModuleCoverage = listUnloadedCoverage(file);
         if (module.functions.length + module.branches.length !== 0)
@@ -221,13 +210,24 @@ function within(root: string, file: string): boolean {
   return file === root || file.startsWith(`${root}/`);
 }
 
+/** Test definitions and fixtures do not belong in production coverage. */
+function isProductionSource(file: string, repository: string): boolean {
+  return !(
+    /\.test\.tsx?$/u.test(file) ||
+    /^(?:packages\/[^/]+\/test|test\/src\/(?:features|fixtures|support))\//u.test(
+      normal(path.relative(repository, file)),
+    )
+  );
+}
+
 /**
  * Every TypeScript source a root names, without declarations: the file itself
  * or every file under the directory.
  */
-function sources(directory: string): string[] {
+function sources(directory: string, repository: string): string[] {
   if (!fs.existsSync(directory)) return [];
-  if (fs.statSync(directory).isFile()) return [directory];
+  if (fs.statSync(directory).isFile())
+    return isProductionSource(directory, repository) ? [directory] : [];
   return fs
     .readdirSync(directory, { recursive: true, encoding: "utf8" })
     .map((relative: string): string => normal(path.join(directory, relative)))
@@ -235,7 +235,8 @@ function sources(directory: string): string[] {
       (file: string): boolean =>
         /\.tsx?$/u.test(file) &&
         !file.endsWith(".d.ts") &&
-        !file.includes("/node_modules/"),
+        !file.includes("/node_modules/") &&
+        isProductionSource(file, repository),
     );
 }
 
@@ -289,4 +290,7 @@ function normal(file: string): string {
   return file.replace(/\\/gu, "/");
 }
 
-main();
+main().catch((error: unknown): void => {
+  console.error(error);
+  process.exitCode = 1;
+});

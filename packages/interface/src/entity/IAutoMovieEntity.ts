@@ -1,3 +1,4 @@
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieMotionPose } from "../motion/IAutoMovieMotionPose";
 import type { IAutoMovieMotionSlot } from "../motion/IAutoMovieMotionSlot";
@@ -96,6 +97,21 @@ export namespace IAutoMovieEntity {
     ): (
       pose: IAutoMovieMotionPose<Link>,
     ) => Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>>;
+
+    /**
+     * Read the terminal frame of contiguous spherical links under their
+     * unchanged parent frame from {@link links}, with default travel.
+     * Unsupported paths return `undefined` for ordinary pose evaluation.
+     */
+    prepareSphericalPath?(
+      parent: Link,
+      links: readonly Link[],
+    ):
+      | ((
+          frame: IAutoMovieRigidTransform,
+          rotations: readonly (IAutoMovieQuaternion | undefined)[],
+        ) => IAutoMovieRigidTransform)
+      | undefined;
   }
 
   /** An entity's world frames at one pose. */

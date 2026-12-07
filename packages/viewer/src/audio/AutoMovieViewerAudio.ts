@@ -1,14 +1,17 @@
 import type { IAutoMovieViewerAudioCue } from "./IAutoMovieViewerAudioCue";
+import { planAudioPlayback } from "../internal/playback/planAudioPlayback";
+import { playAudioCues } from "../internal/playback/playAudioCues";
+
 
 /** Owns the Viewer audio planning and Web Audio playback operations. */
 export namespace AutoMovieViewerAudio {
   /** Inputs for planning the cue starts audible from a film instant. */
   export interface IPlanPlaybackRequest {
-    /** Cues to consider. */
+    /** The film's audio cues. */
     cues: readonly IAutoMovieViewerAudioCue[];
     /** Film second playback begins at. */
     seconds: number;
-    /** Film seconds per wall second; must be positive. */
+    /** Positive film seconds per wall second. */
     rate: number;
     /** Decoded source lengths in seconds, keyed by asset id. */
     lengths: Readonly<Record<string, number>>;
@@ -20,7 +23,7 @@ export namespace AutoMovieViewerAudio {
     context: BaseAudioContext;
     /** Decoded buffers keyed by asset id. */
     decoded: Readonly<Record<string, AudioBuffer>>;
-    /** Cues to play. */
+    /** The film's audio cues. */
     cues: readonly IAutoMovieViewerAudioCue[];
     /** Film second playback begins at. */
     seconds: number;
@@ -46,14 +49,14 @@ export namespace AutoMovieViewerAudio {
     playbackRate: number;
   }
 
-  /** Callable operation that stops all sources started by `playCues`. */
+  /** Stops all sources started by `playCues` once. */
   export type IStop = () => void;
 
   /**
-   * Plan the audible cue starts at a film instant and transport rate.
-   * Sounding cues begin part-way into their excerpts; later cues are delayed,
-   * and ended cues are omitted. Source offsets and playback rates include each
-   * cue's own rate. The operation is pure and deterministic.
+   * Plan source starts in cue order.
+   *
+   * Omit ended cues and delay later cues. Include each cue's rate in its
+   * source offset and playback rate.
    *
    * @param request Cues, film instant, transport rate and source lengths.
    * @returns One start per sounding cue, in cue order.
@@ -61,35 +64,13 @@ export namespace AutoMovieViewerAudio {
   export function planPlayback(
     request: AutoMovieViewerAudio.IPlanPlaybackRequest,
   ): AutoMovieViewerAudio.IStart[] {
-    const { cues, seconds, rate, lengths } = request;
-    if (rate <= 0) throw new Error("Invalid audio playback instant or rate");
-    const starts: AutoMovieViewerAudio.IStart[] = [];
-    for (const cue of cues) {
-      const speed: number = cue.rate ?? 1;
-      const offset: number = cue.offsetSeconds ?? 0;
-      const length: number | undefined = lengths[cue.asset];
-      if (length === undefined)
-        throw new Error(`Unknown audio asset ${cue.asset}`);
-      const duration: number = cue.durationSeconds ?? (length - offset) / speed;
-      const elapsed: number = Math.max(0, seconds - cue.seconds);
-      if (elapsed >= duration) continue;
-      starts.push({
-        asset: cue.asset,
-        delay: Math.max(0, cue.seconds - seconds) / rate,
-        offset: offset + elapsed * speed,
-        duration: (duration - elapsed) / rate,
-        gain: cue.gain,
-        pan: cue.pan ?? 0,
-        playbackRate: speed * rate,
-      });
-    }
-    return starts;
+    return planAudioPlayback(request);
   }
 
   /**
-   * Start the planned cues through Web Audio, using one buffer source, gain
-   * and equal-power stereo panner per cue. The returned stop operation releases
-   * each source once, so a pause, seek or rate change stops and replans.
+   * Start the planned cues through Web Audio.
+   *
+   * The returned operation stops and disconnects each started source once.
    *
    * @param request Context, decoded buffers, cues, film instant and rate.
    * @returns A once-only operation that stops and disconnects started sources.
@@ -97,50 +78,6 @@ export namespace AutoMovieViewerAudio {
   export function playCues(
     request: AutoMovieViewerAudio.IPlayCuesRequest,
   ): AutoMovieViewerAudio.IStop {
-    const { context, decoded, cues, seconds, rate } = request;
-    const lengths: Record<string, number> = Object.fromEntries(
-      Object.entries(decoded).map(
-        ([id, buffer]: [string, AudioBuffer]): [string, number] => [
-          id,
-          buffer.duration,
-        ],
-      ),
-    );
-    const now: number = context.currentTime;
-    const sources: AudioBufferSourceNode[] = [];
-    for (const start of AutoMovieViewerAudio.planPlayback({
-      cues,
-      seconds,
-      rate,
-      lengths,
-    })) {
-      const source: AudioBufferSourceNode = context.createBufferSource();
-      source.buffer = decoded[start.asset]!;
-      source.playbackRate.value = start.playbackRate;
-      const gain: GainNode = context.createGain();
-      gain.gain.value = start.gain;
-      const panner: StereoPannerNode = context.createStereoPanner();
-      panner.pan.value = start.pan;
-      source.connect(gain).connect(panner).connect(context.destination);
-      source.start(
-        now + start.delay,
-        start.offset,
-        start.duration * start.playbackRate,
-      );
-      sources.push(source);
-    }
-    let stopped: boolean = false;
-    return (): void => {
-      if (stopped) return;
-      stopped = true;
-      for (const source of sources) {
-        try {
-          source.stop();
-        } catch {
-          // A source that already ended has nothing to stop.
-        }
-        source.disconnect();
-      }
-    };
+    return playAudioCues(request);
   }
 }

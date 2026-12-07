@@ -16,6 +16,7 @@ export type IAutoMovieRenderDrawPageRequest =
   | IAutoMovieRenderDrawPageRequest.ISpeak
   | IAutoMovieRenderDrawPageRequest.IDraw;
 
+/** The describe, speak and draw requests. */
 export namespace IAutoMovieRenderDrawPageRequest {
   /** Describe the page's subject and renderer. */
   export interface IDescribe {

@@ -1,0 +1,144 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
+import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { observePlacedInspectionCamera } from "../camera-inspection/observePlacedInspectionCamera";
+import { prepareSettledCollisionPartsReader } from "../collision-inspection/prepareSettledCollisionPartsReader";
+import { observePlacedScene } from "../inspection-identity/observePlacedScene";
+import { observePlacedSceneCollisionMotion } from "../inspection-identity/observePlacedSceneCollisionMotion";
+import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
+import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
+import { PLACED_COLLISION_LIMITS } from "./PLACED_COLLISION_LIMITS";
+import { prepareFilmCollisionMotion } from "./prepareFilmCollisionMotion";
+
+/**
+ * Collect stock review checks from the same world that will be drawn.
+ *
+ * The film adapter checks the placed scene and camera and consumes the existing
+ * native performance frame when offered. Without authored layers the whole
+ * scene is one automatic collision layer: every drawn box, closed prop, skin,
+ * formation member and cord segment is checked, and its unresolved coverage is
+ * reported without blocking delivery. Authored shot layers mark their own
+ * collision obligations required. When the subject places synchronously, the
+ * motion since the preceding output instant is subdivided at placed instants to
+ * find crossings no drawn frame shows, except across a cut or declared break of
+ * the production's playback; the drawn second is placed again before returning.
+ * Random seeks and sequential playback examine the same span, so they report
+ * the same result.
+ *
+ * A capture or delivery sample also carries the film's human performance
+ * verdicts when the mount supplies its reader: every finding and coverage row
+ * of the whole-performance report, the same in each packet of the run. The
+ * interactive viewer never calls the reader.
+ *
+ * @param props Film identity, production inspection sources, prepared geometry
+ *   queries, the run's verdict reader and the one settled draw sample.
+ * @returns One serializable packet carrying the scene, collision and authored
+ *   camera observations.
+ */
+export function inspectFilmProduction(
+  props: IInspectFilmProductionProps,
+): IAutoMovieInspectionDiagnostics {
+  const { name, production, geometry, sample } = props;
+  function layersAt(
+    seconds: number,
+  ): AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] {
+    return (
+      production.inspectionLayers?.({
+        ...sample,
+        time: { filmTime: seconds },
+      }) ?? [{ id: name, root: sample.scene, localSeconds: seconds }]
+    ).map((layer) =>
+      sample.place === undefined ||
+      props.fps === undefined ||
+      layer.sweeps !== undefined
+        ? layer
+        : { ...layer, sweeps: [] },
+    );
+  }
+  const authored: IAutoMovieInspectionDiagnostics | undefined =
+    production.inspectPlaced?.(sample);
+  const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
+    layersAt(sample.time.filmTime);
+  const native: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
+    observePlacedScene({
+      scene: sample.scene,
+      camera: sample.camera,
+      time: sample.time,
+      physicalFrame: production.performance?.frame(),
+      checks: production.inspectionChecks?.(sample),
+    });
+  const sweep: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps | undefined =
+    prepareFilmCollisionMotion(props, layersAt);
+  const collectSettled =
+    production.inspectionLayers === undefined &&
+    sweep?.continuous === true &&
+    sweep.fromSeconds < sample.time.filmTime
+      ? prepareSettledCollisionPartsReader()
+      : undefined;
+  const collision: Pick<
+    IAutoMovieInspectionDiagnostics,
+    "findings" | "coverage"
+  > = observePlacedSceneCollisions(
+    {
+      time: sample.time,
+      layers,
+      geometry,
+      // Region bounds gave the same findings and coverage as group bounds and
+      // were faster on sparse and 2,048 and 8,192 member formation scenes.
+      refinement: "region",
+      limits: PLACED_COLLISION_LIMITS[sample.mode],
+    },
+    collectSettled,
+  );
+  const motion: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
+    sweep === undefined
+      ? { findings: [], coverage: [] }
+      : observePlacedSceneCollisionMotion(sweep, collectSettled);
+  const required: IAutoMovieRenderFilmProduction.IInspectionCamera | undefined =
+    production.inspectionCamera?.(sample);
+  const camera: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
+    observePlacedInspectionCamera({
+      sample,
+      targets: required?.targets ?? [],
+      ...(required?.nearSurface === undefined
+        ? {}
+        : { nearSurface: required.nearSurface }),
+    });
+  const human: IAutoMovieRenderFilmProduction.IVerdicts =
+    sample.mode === "viewer" || props.verdicts === undefined
+      ? { findings: [], coverage: [] }
+      : props.verdicts();
+  const shot: IAutoMovieInspectionDiagnostics.IShotTime | undefined =
+    layers.length === 1 && layers[0]!.shotPath !== undefined
+      ? { path: layers[0]!.shotPath, time: layers[0]!.localSeconds }
+      : undefined;
+  return {
+    scope:
+      authored?.scope ??
+      JSON.stringify([
+        name,
+        ...layers.map((layer: (typeof layers)[number]): string => layer.id),
+      ]),
+    time: authored?.time ?? {
+      ...sample.time,
+      ...(shot === undefined ? {} : { shot }),
+    },
+    findings: [
+      ...native.findings,
+      ...collision.findings,
+      ...motion.findings,
+      ...camera.findings,
+      ...human.findings,
+      ...(authored?.findings ?? []),
+    ],
+    coverage: [
+      ...native.coverage,
+      ...collision.coverage,
+      ...motion.coverage,
+      ...camera.coverage,
+      ...human.coverage,
+      ...(authored?.coverage ?? []),
+    ],
+  };
+}

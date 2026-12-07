@@ -63,7 +63,7 @@ export namespace IAutoMoviePrepareChainFit {
 
     /**
      * A bone's prepared record composer on its `jointBasis` and the given rest
-     * frame (`jointToQuaternionOnBasis.prepare`), kept while the frame record
+     * frame, kept while the frame record
      * is the same: the chain's records of every read of a fit composed by one
      * composer a bone.
      */

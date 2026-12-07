@@ -1,0 +1,130 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
+import { prepareHumanReferenceDistance } from "./prepareHumanReferenceDistance";
+import { prepareHumanReferenceLevel } from "./prepareHumanReferenceLevel";
+
+const up = { x: 0, y: 1, z: 0 };
+const forward = { x: 0, y: 0, z: 1 };
+const origin = { x: 0, y: 0, z: 0 };
+const yaw = AutoMovieEngineQuaternion.prepareAxisAngle(up);
+const offset = 4;
+const posture: IAutoMovieMotionHumanPosture = {
+  root: origin,
+  yaw: -90,
+  pitch: 0,
+  roll: 0,
+  joints: {},
+  limbs: {},
+};
+const moving = { type: "root", entity: "moving" } as const;
+const end = world({ x: 2, y: 1, z: 0 }, yaw(180));
+const middle = { type: "between", a: moving, b: end, share: 0.25 } as const;
+const aimed = { type: "aimed", at: moving, toward: end, roll: world(origin) } as const;
+
+function world(position: IAutoMovieVector3, rotation: IAutoMovieQuaternion = yaw(0)) {
+  return { type: "world" as const, transform: { position, rotation } };
+}
+
+function axis(frame: IAutoMovieRigidTransform, vector: IAutoMovieVector3): IAutoMovieVector3 {
+  return AutoMovieEngineQuaternion.rotateVector(frame.rotation, vector);
+}
+
+function equalVector(actual: IAutoMovieVector3, expected: IAutoMovieVector3, tolerance = 1e-10): void {
+  assert(
+    Math.hypot(actual.x - expected.x, actual.y - expected.y, actual.z - expected.z)
+      <= tolerance,
+  );
+}
+
+const fixture = humanFixtureBody("m-average").then(
+  (body): IAutoMovieMotionHumanActionContext => ({
+    ...motionActionContext(body, {}, { offset, posture }),
+    prop(subject) {
+      assert.equal(subject, "moving");
+      const at = (film: number): IAutoMovieRigidTransform => ({
+        position: { x: film - offset, y: 0, z: 0 },
+        rotation: yaw(90),
+      });
+      return { frame: at, prop: { subject, frame: at(offset), points: {} } };
+    },
+  }),
+);
+
+test("interpolates the same moving point in each authored axes choice", async (): Promise<void> => {
+  const context = await fixture;
+  for (const [axes, direction] of [
+    ["a", { x: 1, y: 0, z: 0 }],
+    ["b", { x: 0, y: 0, z: -1 }],
+    ["world", forward],
+    ["root", { x: -1, y: 0, z: 0 }],
+  ] as const) {
+    const read = prepareExternalHumanFrame(context, { ...middle, axes });
+    for (const second of [1, 0, 0.5, 1]) {
+      const frame = read.at(second);
+      equalVector(frame.position, { x: 0.75 * second + 0.5, y: 0.25, z: 0 });
+      equalVector(axis(frame, forward), direction);
+    }
+  }
+
+  const turn = prepareExternalHumanFrame(context, {
+    type: "turn",
+    of: middle,
+    from: world(origin),
+    to: world(up),
+    degrees: 90,
+  });
+  for (const second of [1, 0, 0.5])
+    equalVector(turn.at(second).position, {
+      x: 0,
+      y: 0.25,
+      z: -(0.75 * second + 0.5),
+    });
+});
+
+test("reads the moving aim, its rate and the distance in the same action clock", async (): Promise<void> => {
+  const context = await fixture;
+  const read = prepareExternalHumanFrame(context, aimed);
+  const distance = prepareHumanReferenceDistance(context, { from: moving, to: end });
+  const level = prepareHumanReferenceLevel(context, { target: aimed });
+  const levelWorld = prepareHumanReferenceLevel(context, { target: world(origin) });
+  for (const second of [1, 0, 0.5]) {
+    const sample = read.sample(second);
+    const length = Math.hypot(2 - second, 1);
+    equalVector(sample.transform.position, { x: second, y: 0, z: 0 });
+    equalVector(axis(sample.transform, up), { x: (2 - second) / length, y: 1 / length, z: 0 });
+    equalVector(axis(sample.transform, forward), forward);
+    equalVector(sample.velocity, { x: 1, y: 0, z: 0 }, 1e-7);
+    assert(Math.abs(distance(second) - length) <= 1e-10);
+    assert.equal(level(second), false);
+    assert.equal(levelWorld(second), true);
+  }
+});
+
+test("names the invalid share, coincident aim or parallel roll at the read", async (): Promise<void> => {
+  const context = await fixture;
+  for (const [target, axis] of [
+    [{ ...middle, share: 1.1 }, "target.share"],
+    [{ ...aimed, toward: moving }, "target.toward"],
+    [{ ...aimed, toward: world({ x: 3, y: 0, z: 0 }), roll: world(up, yaw(90)) }, "target.roll"],
+  ] as const)
+    assert.throws(
+      () => prepareExternalHumanFrame(context, target).at(0),
+      (error: unknown): boolean => {
+        assert(error instanceof AutoMovieMotionHumanRefusal);
+        assert.equal(error.axis, axis);
+        return true;
+      },
+    );
+});

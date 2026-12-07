@@ -1,0 +1,26 @@
+import type { QuadraticData } from "./QuadraticData";
+import { measureQuadraticIterate } from "./measureQuadraticIterate";
+import { createQuadraticResiduals } from "./createQuadraticResiduals";
+import {
+  type IAutoMovieMeasureQuadraticState,
+  type IAutoMovieQuadraticState,
+} from "@automovie/interface";
+
+/**
+ * Measure homogeneous residuals and original-coordinate termination quantities.
+ *
+ * `rx = -Px - A'z - q tau` and `rz = Ax + s - b tau`. Costs divide by tau and
+ * undo objective scaling; infeasibility quantities stay homogeneous. The gap is
+ * formed before the two costs round.
+ *
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/residuals.rs}
+ * @see {@link
+ *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/info.rs}
+ */
+export function measureQuadraticState(
+  data: QuadraticData,
+  state: IAutoMovieQuadraticState,
+): IAutoMovieMeasureQuadraticState.IResult {
+  return measureQuadraticIterate(data, state, createQuadraticResiduals(data));
+}

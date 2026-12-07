@@ -3,6 +3,18 @@ import type {
   IAutoMovieHumanTrunkShapes,
 } from "@automovie/interface";
 
+import { HUMAN_TRUNK_SHAPES_AXILLA } from "../internal/trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_AXILLA";
+import { HUMAN_TRUNK_SHAPES_AXILLA_WIDTH } from "../internal/trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_AXILLA_WIDTH";
+import { HUMAN_TRUNK_SHAPES_BUST } from "../internal/trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_BUST";
+import { HUMAN_TRUNK_SHAPES_BUTTOCK } from "../internal/trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_BUTTOCK";
+import { HUMAN_TRUNK_SHAPES_CROTCH } from "../internal/trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_CROTCH";
+import { HUMAN_TRUNK_SHAPES_CROTCH_WIDTH } from "../internal/trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_CROTCH_WIDTH";
+import { HUMAN_TRUNK_SHAPES_FOLD } from "../internal/trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_FOLD";
+import { HUMAN_TRUNK_SHAPES_HIGH_HIP } from "../internal/trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_HIGH_HIP";
+import { HUMAN_TRUNK_SHAPES_SHOULDER } from "../internal/trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_SHOULDER";
+import { HUMAN_TRUNK_SHAPES_WAIST } from "../internal/trunk/trunk-shapes/HUMAN_TRUNK_SHAPES_WAIST";
+import { humanTrunkShapesKey } from "../internal/trunk/trunk-shapes/humanTrunkShapesKey";
+
 /**
  * The trunk's section shapes at its landmark stations: depth over breadth,
  * the front's share of the depth, the forward place of the widest point and
@@ -22,86 +34,38 @@ import type {
  */
 export namespace AutoMovieHumanTrunkShapes {
   /** At the crotch ring, before its fold: read at 0.073 of the span; the squareness of the buttock's. */
-  export const CROTCH: IAutoMovieHumanTrunkShapes.IShape = {
-    depthRatio: 0.53,
-    frontShare: 0.428,
-    middle: 0.0226,
-    squareFront: 2.25,
-    squareBack: 3.42,
-  };
+  export const CROTCH = HUMAN_TRUNK_SHAPES_CROTCH;
 
   /** Half width at the crotch over the buttock's: median 1.066, held out 1.040 to 1.097. Fitted, flagged. */
-  export const CROTCH_WIDTH: number = 1.066;
+  export const CROTCH_WIDTH = HUMAN_TRUNK_SHAPES_CROTCH_WIDTH;
 
   /** At the buttock point; the buttock relief adds what the depth ratio's 0.684 needs over the base's. */
-  export const BUTTOCK: IAutoMovieHumanTrunkShapes.IShape = {
-    depthRatio: 0.684,
-    frontShare: 0.392,
-    middle: 0.0281,
-    squareFront: 2.25,
-    squareBack: 3.42,
-  };
+  export const BUTTOCK = HUMAN_TRUNK_SHAPES_BUTTOCK;
 
   /** At the high hip, read at 0.250 of the span. */
-  export const HIGH_HIP: IAutoMovieHumanTrunkShapes.IShape = {
-    depthRatio: 0.7065,
-    frontShare: 0.4875,
-    middle: 0.0193,
-    squareFront: 1.975,
-    squareBack: 2.7,
-  };
+  export const HIGH_HIP = HUMAN_TRUNK_SHAPES_HIGH_HIP;
 
   /** At the natural waist, read at 0.381; the depth ratio ANSUR II's. */
-  export const WAIST: IAutoMovieHumanTrunkShapes.IShape = {
-    depthRatio: 0.718,
-    frontShare: 0.5575,
-    middle: 0.0173,
-    squareFront: 2.15,
-    squareBack: 3.13,
-  };
+  export const WAIST = HUMAN_TRUNK_SHAPES_WAIST;
 
   /** At the inframammary fold, read at 0.550. */
-  export const FOLD: IAutoMovieHumanTrunkShapes.IShape = {
-    depthRatio: 0.7185,
-    frontShare: 0.6325,
-    middle: 0.0042,
-    squareFront: 2.095,
-    squareBack: 4.485,
-  };
+  export const FOLD = HUMAN_TRUNK_SHAPES_FOLD;
 
   /** At the bust point: the chest wall, the men's, read at 0.649. */
-  export const BUST: IAutoMovieHumanTrunkShapes.IShape = {
-    depthRatio: 0.6865,
-    frontShare: 0.6915,
-    middle: -0.0137,
-    squareFront: 2.185,
-    squareBack: 4.41,
-  };
+  export const BUST = HUMAN_TRUNK_SHAPES_BUST;
 
   /** At the axilla, the trunk's top, read at 0.700. */
-  export const AXILLA: IAutoMovieHumanTrunkShapes.IShape = {
-    depthRatio: 0.6255,
-    frontShare: 0.759,
-    middle: -0.0259,
-    squareFront: 3.34,
-    squareBack: 4.8,
-  };
+  export const AXILLA = HUMAN_TRUNK_SHAPES_AXILLA;
 
   /** Half width at the axilla over the bust's: median 1.042, held out 1.039 to 1.061. Fitted, flagged. */
-  export const AXILLA_WIDTH: number = 1.042;
+  export const AXILLA_WIDTH = HUMAN_TRUNK_SHAPES_AXILLA_WIDTH;
 
   /**
    * At the shoulder point: the front and back midlines' places and the widest
    * point's as shares of stature, and the squareness, read at 0.894 of the
    * span (m1 and m2; the women's loops there are open). Fitted, flagged.
    */
-  export const SHOULDER: IAutoMovieHumanTrunkShapes.IShoulder = {
-    front: 0.0359,
-    back: -0.0486,
-    middle: -0.0069,
-    squareFront: 2,
-    squareBack: 3,
-  };
+  export const SHOULDER = HUMAN_TRUNK_SHAPES_SHOULDER;
 
   /**
    * A key from a shape.
@@ -120,18 +84,6 @@ export namespace AutoMovieHumanTrunkShapes {
     stature: number,
     anterior: number,
   ): IAutoMovieHumanTrunkKey {
-    const depth: number = shape.depthRatio * 2 * width;
-    const middle: number = shape.middle * stature;
-
-    return {
-      y,
-      width,
-      middle,
-      front: middle + shape.frontShare * depth,
-      back: middle - (1 - shape.frontShare) * depth,
-      squareFront: shape.squareFront,
-      squareBack: shape.squareBack,
-      anterior,
-    };
+    return humanTrunkShapesKey(y, width, shape, stature, anterior);
   }
 }

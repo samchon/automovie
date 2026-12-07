@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanHeadPrior,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadMath } from "./AutoMovieHumanHeadMath";
+import { humanHeadNoseTipBall } from "../internal/head/head-nose-tip/humanHeadNoseTipBall";
 
 /**
  * The nasal tip as a relief window centred on the pronasale in the nose's
@@ -30,14 +30,6 @@ export namespace AutoMovieHumanHeadNoseTip {
     ball: IAutoMovieHumanHeadPrior.IFace["tipBall"],
     a: number,
   ): number {
-    return (
-      frame.lead *
-      AutoMovieHumanHeadMath.bell4(
-        Math.hypot(
-          frame.v / (frame.v < 0 ? ball[0]! : ball[1]!),
-          a / (ball[2]! * frame.width),
-        ),
-      )
-    );
+    return humanHeadNoseTipBall(frame, ball, a);
   }
 }

@@ -1,0 +1,78 @@
+import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
+
+import type { IQuadrupedCarriageOfResult } from "./IQuadrupedCarriageOfResult";
+import { selectorsQuadrupedCarriage } from "./selectorsQuadrupedCarriage";
+
+/*
+ * Explicit rigid carriers for a quadruped's accessories and contacts. Species
+ * nod selectors describe optional producer vocabulary: an absent tack selector
+ * creates no attachment and does not require an unbuilt accessory.
+ */
+/**
+ * Bind every accessory/contact to the declared neck or trunk carrier.
+ *
+ * The 21 bone parts carry themselves and have no carrier in parts. Accessories
+ * named by species.nodding follow the common neck nod; every remaining
+ * accessory follows trunk. Contacts named by noddingContacts follow neck,
+ * while remaining contacts retain trunk carriage, including the current equid
+ * held-rein policy. Flexible two-end spans are another owner. Optional
+ * producer vocabulary may name absent tack, but duplicate selectors and
+ * declarations assigning another bone to neck refuse.
+ * @param animal The source parts and original affordances, unchanged.
+ * @param species Its declared nod-part/contact selectors and trunk default.
+ * @returns The carrier of each accessory part and of each contact, at its place
+ * in the animal's parts and affordances; a bone part has none.
+ * @throws {RangeError} For duplicate identities or selectors, a missing bone or a nod selector
+ * conflicting with a self-carried bone.
+ */
+export function ofQuadrupedCarriage(
+  animal: {
+    readonly parts: readonly Pick<IAutoMovieModelPart, "id">[];
+    readonly affordances: readonly Pick<IAutoMovieAffordance, "id">[];
+  },
+  species: Pick<AutoMovieArchetypeQuadruped.ISpecies, "nodding" | "noddingContacts">,
+): IQuadrupedCarriageOfResult {
+  const bones: readonly string[] = QUADRUPED_SKELETON_BONES;
+  const nodding: readonly string[] = selectorsQuadrupedCarriage(
+    species.nodding,
+    "nodding",
+  );
+  const noddingContacts: readonly string[] = selectorsQuadrupedCarriage(
+    species.noddingContacts ?? [],
+    "noddingContacts",
+  );
+  for (const id of nodding)
+    if (bones.includes(id) && id !== "neck" && id !== "head")
+      throw new RangeError(
+        `Self-carried quadruped bone ${id} cannot be a neck accessory`,
+      );
+
+  const partIds: string[] = [];
+  const contactIds: string[] = [];
+  const parts: (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[] = [];
+  const contacts: AutoMovieArchetypeQuadrupedBody.Bone[] = [];
+  for (const { id } of animal.parts) {
+    if (partIds.includes(id))
+      throw new RangeError(`Duplicate quadruped part identity ${id}`);
+    partIds.push(id);
+    parts.push(
+      bones.includes(id) ? undefined : nodding.includes(id) ? "neck" : "trunk",
+    );
+  }
+  for (const bone of bones)
+    if (!partIds.includes(bone))
+      throw new RangeError(
+        `Quadruped carriage is missing actual bone ${bone}`,
+      );
+
+  for (const { id } of animal.affordances) {
+    if (contactIds.includes(id))
+      throw new RangeError(`Duplicate quadruped contact identity ${id}`);
+    contactIds.push(id);
+    contacts.push(noddingContacts.includes(id) ? "neck" : "trunk");
+  }
+  return { parts, contacts };
+}

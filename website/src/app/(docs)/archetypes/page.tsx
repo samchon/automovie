@@ -6,8 +6,8 @@ import { GalleryAddress } from "../../../gallery/GalleryAddress";
 import { GalleryCatalogue } from "../../../gallery/package/GalleryCatalogue";
 import type { IGalleryCatalogue } from "../../../gallery/structures/IGalleryCatalogue";
 import ObjectsMovie from "../../../movies/ObjectsMovie";
-import type { IPlaygroundComposition } from "../../../playground/structures/IPlaygroundComposition";
-import { SCENES } from "../../../scenes/SCENES";
+import { SCENES } from "@automovie/gallery";
+import type { IPlaygroundComposition } from "@automovie/gallery";
 
 export const metadata: Metadata = {
   title: "Archetypes",

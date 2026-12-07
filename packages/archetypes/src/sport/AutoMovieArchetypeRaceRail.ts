@@ -1,14 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeOval } from "../core/AutoMovieArchetypeOval";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRaceRailData } from "./internal/AutoMovieArchetypeRaceRailData";
+
+import { RACE_RAIL_ESTIMATE_SOURCE } from "../internal/field-and-court/RACE_RAIL_ESTIMATE_SOURCE";
+import { createRaceRailArchetype } from "../internal/track-apparatus/createRaceRailArchetype";
 
 /** Constructs the race rail archetype from its recipe. */
 export namespace AutoMovieArchetypeRaceRail {
@@ -28,68 +24,13 @@ export namespace AutoMovieArchetypeRaceRail {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeRaceRail.IParams = {},
+    params: AutoMovieArchetypeRaceRail.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRaceRail.Affordance,
     AutoMovieArchetypeRaceRail.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRaceRail.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRaceRail.Dimension>(
-        "raceRail",
-        AutoMovieArchetypeRaceRail.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeRaceRail.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeRaceRail.BANDS);
-    const oval: AutoMovieArchetypeOval.IOval = AutoMovieArchetypeOval.lapped(
-      AutoMovieArchetypeRaceRail.LAP,
-      d.radius,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeRaceRail.Affordance,
-      AutoMovieArchetypeRaceRail.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "aluminium",
-      id: params.id,
-      name: "racecourse inner rail",
-      draw,
-    });
-    const points: IAutoMovieVector3[] = AutoMovieArchetypeOval.rail(
-      oval,
-      d.spacing,
-    );
-    points.forEach((at: IAutoMovieVector3, k: number): void => {
-      const next: IAutoMovieVector3 = points[(k + 1) % points.length]!;
-      builder.rod(
-        `post${k}`,
-        d.post,
-        AutoMovieEngineVector3.create(at.x, 0, at.z),
-        AutoMovieEngineVector3.create(at.x, d.height, at.z),
-        {
-          color: "#f4f4f4",
-        },
-      );
-      builder.rod(
-        `rail${k}`,
-        d.post,
-        AutoMovieEngineVector3.create(at.x, d.height, at.z),
-        AutoMovieEngineVector3.create(next.x, d.height, next.z),
-        { color: "#f4f4f4" },
-      );
-    });
-    builder.affordance({
-      id: "start",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(points[0]!.x, 0, points[0]!.z),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass * points.length);
+    return createRaceRailArchetype(params, seed);
   }
 
   /**
@@ -136,25 +77,25 @@ export namespace AutoMovieArchetypeRaceRail {
     radius: AutoMovieArchetypeBand.metres(
       140,
       160,
-      AutoMovieArchetypeRaceRailData.ESTIMATE,
+      RACE_RAIL_ESTIMATE_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       1,
       1.1,
-      AutoMovieArchetypeRaceRailData.ESTIMATE,
+      RACE_RAIL_ESTIMATE_SOURCE,
       true,
     ),
     post: AutoMovieArchetypeBand.metres(
       0.04,
       0.05,
-      AutoMovieArchetypeRaceRailData.ESTIMATE,
+      RACE_RAIL_ESTIMATE_SOURCE,
       true,
     ),
     spacing: AutoMovieArchetypeBand.metres(
       8,
       8,
-      AutoMovieArchetypeRaceRailData.ESTIMATE,
+      RACE_RAIL_ESTIMATE_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

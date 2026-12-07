@@ -1,0 +1,222 @@
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieClampPose,
+  IAutoMovieJointPose,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMoviePose,
+} from "@automovie/interface";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGait,
+} from "@automovie/motions";
+
+import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
+import { preparedCurve } from "../../../../../test/src/support/motions/preparedCurve";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
+import { prepareDirectHumanFrame } from "./prepareDirectHumanFrame";
+import { prepareProjectedHumanFrame } from "./prepareProjectedHumanFrame";
+import { prepareReadHumanBones } from "./prepareReadHumanBones";
+
+const SIX: readonly AutoMovieHumanoidBone[] = [
+  "hips",
+  "head",
+  "leftHand",
+  "rightHand",
+  "leftFoot",
+  "rightFoot",
+];
+
+function samePose(a: IAutoMoviePose, b: IAutoMoviePose): boolean {
+  if (a.skeleton !== b.skeleton) return false;
+  if (a.root === null || b.root === null) return a.root === b.root;
+  if (
+    !Object.is(a.root.translation.x, b.root.translation.x) ||
+    !Object.is(a.root.translation.y, b.root.translation.y) ||
+    !Object.is(a.root.translation.z, b.root.translation.z) ||
+    !Object.is(a.root.rotation.x, b.root.rotation.x) ||
+    !Object.is(a.root.rotation.y, b.root.rotation.y) ||
+    !Object.is(a.root.rotation.z, b.root.rotation.z) ||
+    !Object.is(a.root.rotation.w, b.root.rotation.w)
+  )
+    return false;
+  if (a.joints.length !== b.joints.length) return false;
+  for (let i: number = 0; i < a.joints.length; ++i) {
+    const ja: IAutoMovieJointPose = a.joints[i]!;
+    const jb: IAutoMovieJointPose = b.joints[i]!;
+    if (
+      ja.bone !== jb.bone ||
+      !Object.is(ja.flexion, jb.flexion) ||
+      !Object.is(ja.abduction, jb.abduction) ||
+      !Object.is(ja.twist, jb.twist)
+    )
+      return false;
+  }
+  return true;
+}
+
+describe("prepareDirectHumanFrame and prepareReadHumanBones", () => {
+  test("matches prepareProjectedHumanFrame bit-for-bit across root, joint, limb, and -0 values", () => {
+    const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+    const motion: IAutoMovieMotionHumanPrepared = preparedMotion.of([
+      {
+        type: "root",
+        start: 0,
+        end: 1,
+        position: preparedCurve.line(1, [0, 0.94, 0], [0, 0.94, 0.5]),
+        rotation: {
+          times: [0, 1],
+          width: 4,
+          degree: 0,
+          coefficients: [-0, 0, -0],
+          origins: [0, 0, 0, 1],
+        },
+      },
+      {
+        type: "joint",
+        bone: "spine",
+        start: 0,
+        end: 1,
+        blend: "replace",
+        angles: preparedCurve.line(1, [-0, 2, -0], [4, -2, 1]),
+      },
+      {
+        type: "limb",
+        limb: "leftLeg",
+        start: 0,
+        end: 1,
+        position: preparedCurve.line(1, [0.1, 0.08, 0.05], [0.1, 0.08, 0.35]),
+        rotation: {
+          times: [0, 1],
+          width: 4,
+          degree: 0,
+          coefficients: [0, 0, 0],
+          origins: [0, 0, 0, 1],
+        },
+        swivel: preparedCurve.held(0),
+        twist: preparedCurve.held(0),
+      },
+    ]);
+    const direct = prepareDirectHumanFrame(body, motion, SIX);
+    const projected = prepareProjectedHumanFrame(body, motion, SIX);
+    assert.ok(direct !== undefined && projected !== undefined);
+    for (const t of [0, 0.25, 0.5, 0.75, 0.99, 0.25, 0]) {
+      assert.ok(samePose(direct(t), projected(t)), `bit-exact pose at t=${t}`);
+    }
+  });
+
+  test("isolates sharedJoints workspace across reentrant calls", () => {
+    const base: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+    const motion: IAutoMovieMotionHumanPrepared = preparedMotion.of([
+      {
+        type: "joint",
+        bone: "head",
+        start: 0,
+        end: 1,
+        blend: "replace",
+        angles: preparedCurve.line(1, [0, 0, 0], [20, 10, 5]),
+      },
+    ]);
+    const original: IAutoMovieClampPose.IPrepared = base.projection;
+    let reentered: boolean = false;
+    let nestedPose: IAutoMoviePose | undefined;
+    let direct: ((t: number) => IAutoMoviePose) | undefined;
+    const joints: IAutoMovieClampPose.IJoints = Object.assign(
+      (joint: IAutoMovieJointPose): IAutoMovieJointPose => original.joints(joint),
+      {
+        values(
+          bone: AutoMovieHumanoidBone,
+          flexion: number | null,
+          abduction: number | null,
+          twist: number | null,
+        ): IAutoMovieJointPose {
+          if (!reentered && direct !== undefined && bone === "head") {
+            reentered = true;
+            nestedPose = direct(0.25);
+          }
+          return original.joints.values(bone, flexion, abduction, twist);
+        },
+      },
+    );
+    const body: IAutoMovieMotionHumanBody = {
+      ...base,
+      settled: [],
+      projection: Object.assign(
+        (pose: IAutoMoviePose): IAutoMoviePose => original(pose),
+        { joints, values: original.values },
+      ),
+    };
+    const reference = prepareProjectedHumanFrame(
+      { ...base, settled: [] },
+      motion,
+      ["head"],
+    );
+    direct = prepareDirectHumanFrame(body, motion, ["head"]);
+    assert.ok(direct !== undefined && reference !== undefined);
+    const outer: IAutoMoviePose = direct(0.75);
+    assert.ok(nestedPose !== undefined && samePose(nestedPose, reference(0.25)));
+    assert.ok(samePose(outer, reference(0.75)));
+    assert.ok(samePose(direct(0.5), reference(0.5)));
+  });
+
+  test("prepareReadHumanBones caches bone demands per body and invalidates when prepareBones changes", () => {
+    const base: IAutoMovieMotionHumanBody = motionHumanBody("m-average");
+    let prepareBonesCalls: number = 0;
+    const rig: IAutoMovieMotionHumanBody["poseResolution"] =
+      base.poseResolution;
+    const poseResolution: IAutoMovieMotionHumanBody["poseResolution"] =
+      Object.create(rig);
+    poseResolution.prepareBones = (requested) => {
+      ++prepareBonesCalls;
+      return rig.prepareBones(requested);
+    };
+    const body: IAutoMovieMotionHumanBody = { ...base, poseResolution };
+    const state = new HumanPerformanceState({
+      seed: "bind-cache-guard",
+      performers: [
+        {
+          subject: "a",
+          body,
+          at: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+        {
+          subject: "b",
+          body,
+          at: { x: 2, y: 0, z: 0 },
+          yaw: 0,
+          proficiency: { type: "level", level: "trained" },
+        },
+      ],
+      composition: {
+        type: "parallel",
+        parts: [
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "walk",
+            template: AutoMovieMotionHumanGait.walk,
+            params: { to: { x: 0, y: 0, z: 1.25 } },
+          }).node,
+          AutoMovieMotionHumanChain.subject("b").play({
+            name: "walk",
+            template: AutoMovieMotionHumanGait.walk,
+            params: { to: { x: 2, y: 0, z: 1.25 } },
+          }).node,
+        ],
+      },
+    });
+    prepareBonesCalls = 0;
+    const readA = prepareReadHumanBones(state.people[0]!, SIX);
+    const readB = prepareReadHumanBones(state.people[1]!, SIX);
+    assert.equal(prepareBonesCalls, 1);
+    assert.ok(readA(0.5)[0] !== undefined || readB(0.5)[0] !== undefined);
+
+    // Replacing prepareBones invalidates the cached demand.
+    const prev = body.poseResolution.prepareBones;
+    body.poseResolution.prepareBones = (requested) => prev(requested);
+    prepareReadHumanBones(state.people[0]!, SIX);
+    assert.equal(prepareBonesCalls, 2);
+  });
+});

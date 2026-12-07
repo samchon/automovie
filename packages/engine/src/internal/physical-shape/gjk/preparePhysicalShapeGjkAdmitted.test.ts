@@ -1,0 +1,169 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { assert, describe, it } from "../../../../../../test/src/support/unit";
+import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
+import { admitsGjkPoints } from "./admitsGjkPoints";
+import { admitsGjkRadius } from "./admitsGjkRadius";
+import { certifyGjkDistance } from "./certifyGjkDistance";
+import { GjkEnclosure } from "./GjkEnclosure";
+import { preparePhysicalShapeGjk } from "./preparePhysicalShapeGjk";
+import { preparePhysicalShapeGjkAdmitted } from "./preparePhysicalShapeGjkAdmitted";
+import { probeGjkExact } from "./probeGjkExact";
+import { toGjkExactInterval } from "./toGjkExactInterval";
+import { toGjkExactVector } from "./toGjkExactVector";
+
+type Solid = AutoMovieEnginePhysicsGjkTypes.ISolid;
+type Bound = AutoMovieEnginePhysicsGjkTypes.IBound;
+
+/** The per-query reference: admit both solids, then certify on a fresh enclosure. */
+function certified(a: Solid, b: Solid, floor?: number, axis?: IAutoMovieVector3): Bound {
+  if (
+    !admitsGjkRadius(a.radius) ||
+    !admitsGjkRadius(b.radius) ||
+    !admitsGjkPoints(a.points) ||
+    !admitsGjkPoints(b.points)
+  )
+    return { lower: -Infinity, upper: Infinity };
+  const arithmetic: GjkEnclosure = new GjkEnclosure();
+  return certifyGjkDistance(
+    a.points,
+    b.points,
+    toGjkExactVector,
+    probeGjkExact,
+    arithmetic.add(toGjkExactInterval(a.radius), toGjkExactInterval(b.radius)),
+    floor,
+    axis,
+    arithmetic,
+  );
+}
+
+/** A unit cube's corners about a centre. */
+function cube(cx: number, cy: number, cz: number): IAutoMovieVector3[] {
+  const corners: IAutoMovieVector3[] = [];
+  for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) corners.push({ x: cx + x, y: cy + y, z: cz + z });
+  return corners;
+}
+
+/** 48 golden-angle points on a 0.3 m sphere about (0, 1.25, 0.2): a dense hull core. */
+function dense(): IAutoMovieVector3[] {
+  const points: IAutoMovieVector3[] = [];
+  for (let i: number = 0; i < 48; ++i) {
+    const y: number = 1 - (2 * (i + 0.5)) / 48;
+    const ring: number = Math.sqrt(1 - y * y);
+    const angle: number = i * Math.PI * (3 - Math.sqrt(5));
+    points.push({ x: 0.3 * ring * Math.cos(angle), y: 1.25 + 0.3 * y, z: 0.2 + 0.3 * ring * Math.sin(angle) });
+  }
+  return points;
+}
+
+// Separated and overlapping solids: a box, a capsule clear of it, a dense hull
+// above it and a ball whose centre lies inside the box.
+const BOX: Solid = { points: cube(0, 0, 0), radius: 0 };
+const CAPSULE: Solid = { points: [{ x: 2, y: -0.3, z: 0.1 }, { x: 2, y: 0.4, z: -0.2 }], radius: 0.25 };
+const HULL: Solid = { points: dense(), radius: 0.015625 };
+const BALL: Solid = { points: [{ x: 0.25, y: 0.125, z: 0 }], radius: 0.5 };
+const SOLIDS: readonly Solid[] = [BOX, CAPSULE, HULL, BALL];
+
+/** The solid, reached through getters that count every read of its fields. */
+function counted(solid: Solid): { solid: Solid; reads: () => number } {
+  let reads: number = 0;
+  return {
+    solid: {
+      get points() {
+        ++reads;
+        return solid.points;
+      },
+      get radius() {
+        ++reads;
+        return solid.radius;
+      },
+    },
+    reads: () => reads,
+  };
+}
+
+describe("preparePhysicalShapeGjkAdmitted", () => {
+  it("admits each solid once across repeated, reversed and shuffled queries", () => {
+    const sources = SOLIDS.map(counted);
+    const { admit, query } = preparePhysicalShapeGjkAdmitted(0.05);
+    const admitted = sources.map((source) => admit(source.solid));
+    // Every ordered pair, then the same pairs reversed, then a fixed shuffle, twice over.
+    const order: [number, number][] = [];
+    for (let i: number = 0; i < 4; ++i) for (let j: number = 0; j < 4; ++j) if (i !== j) order.push([i, j]);
+    const rounds: [number, number][] = [...order, ...[...order].reverse(), ...order.map((_, k) => order[(k * 7) % order.length]!)];
+    // A second reader without a floor interleaves with the first on the same admissions.
+    const open = preparePhysicalShapeGjkAdmitted();
+    for (let pass: number = 0; pass < 2; ++pass)
+      for (const [i, j] of rounds) {
+        query(admitted[i], admitted[j]);
+        open.query(admitted[j], admitted[i]);
+      }
+    // One admission reads the radius and the core once.
+    assert.deepEqual(sources.map((source) => source.reads()), [2, 2, 2, 2]);
+
+    // The borrowed-array reader admits on every read, which the same count
+    // exposes: each solid takes part in 18 of the 36 pairs, two reads each.
+    const live = preparePhysicalShapeGjk(0.05);
+    for (const [i, j] of rounds) live(sources[i]!.solid, sources[j]!.solid);
+    assert.deepEqual(sources.map((source) => source.reads()), [38, 38, 38, 38]);
+  });
+
+  it("returns the per-query certified bound bit for bit, seeds and floors included", () => {
+    for (const floor of [undefined, -0.25, 0, 0.05, 1.5])
+      for (const a of SOLIDS)
+        for (const b of SOLIDS) {
+          const { admit, query } = preparePhysicalShapeGjkAdmitted(floor);
+          const cold: Bound = query(admit(a), admit(b));
+          assert.deepEqual(cold, certified(a, b, floor));
+          // A warm read reuses the cold proof axis, or a fixed seed when none was proved.
+          const seed: IAutoMovieVector3 = cold.axis ?? { x: 0, y: -1, z: 0 };
+          assert.deepEqual(query(admit(a), admit(b), seed), certified(a, b, floor, seed));
+          assert.deepEqual(preparePhysicalShapeGjk(floor)(a, b, seed), certified(a, b, floor, seed));
+        }
+  });
+
+  it("certifies the fixtures' signs: clear pairs positive with an axis, the buried ball negative", () => {
+    const { admit, query } = preparePhysicalShapeGjkAdmitted();
+    const clear: Bound = query(admit(BOX), admit(CAPSULE));
+    // The capsule's nearer end lies 1.5 m from the face x = 0.5, less its 0.25 m radius.
+    assert.ok(clear.lower > 0 && clear.lower <= 1.25 && clear.upper >= 1.25 && clear.axis !== undefined);
+    const buried: Bound = query(admit(BOX), admit(BALL));
+    // The ball's centre is 0.25 m inside the face x = 0.5 and its radius 0.5 m.
+    assert.ok(buried.upper < 0 && buried.lower <= -0.75 && buried.axis === undefined);
+  });
+
+  it("refuses an empty core or a negative radius with an unresolved bound", () => {
+    const unresolved: Bound = { lower: -Infinity, upper: Infinity };
+    const { admit, query } = preparePhysicalShapeGjkAdmitted();
+    for (const refused of [
+      { points: [], radius: 0 },
+      { points: cube(0, 0, 0), radius: -Number.MIN_VALUE },
+    ]) {
+      assert.equal(admit(refused), undefined);
+      assert.deepEqual(query(admit(refused), admit(BOX)), unresolved);
+      assert.deepEqual(query(admit(BOX), admit(refused)), unresolved);
+      assert.deepEqual(query(admit(BOX), admit(refused)), certified(BOX, refused));
+    }
+  });
+
+  it("stops at its first certified enclosure under an infinite floor instead of refusing it", () => {
+    // Every finite upper endpoint falls below an infinite floor, so the first
+    // finite upper ends the search; the bound still encloses the cold one.
+    const point: Solid = { points: [{ x: 0, y: 0, z: 0 }], radius: 0 };
+    const { admit, query } = preparePhysicalShapeGjkAdmitted(Infinity);
+    for (const [a, b] of [
+      [point, point],
+      [BOX, CAPSULE],
+    ] as const) {
+      const bound: Bound = query(admit(a), admit(b));
+      const cold: Bound = certified(a, b);
+      assert.ok(bound.upper < Infinity, `${bound.upper}`);
+      assert.ok(bound.lower <= cold.lower && bound.upper >= cold.upper);
+    }
+    // Two coincident points: the first support pair already proves zero, the
+    // lower endpoint signed by the zero radius negated in round-down.
+    const coincident: Bound = query(admit(point), admit(point));
+    assert.ok(coincident.upper >= 0);
+    assert.equal(coincident.lower, -0);
+  });
+});

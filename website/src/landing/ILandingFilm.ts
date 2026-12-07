@@ -1,4 +1,4 @@
-import type { IScene } from "../scenes/structures/IScene";
+import type { IScene } from "@automovie/gallery";
 
 /** The scene the landing page follows, and the documents a production holds for it. */
 export interface ILandingFilm {

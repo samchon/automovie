@@ -33,10 +33,11 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
    * translates through the support chain's own joints while the reaching chain
    * reaches. Every coordinate stays inside its own declared ROM, the contact
    * point never moves, and the bounded articulation solver
-   * ({@link solvePhysicalArticulationTargets}) accepts only residual decreases.
-   * The residual is the goal point's world error in metres and, when an
-   * approach is declared, the weighted difference between the endpoint's local
-   * direction carried to world and the approach direction.
+   * ({@link AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets})
+   * accepts only residual decreases. The residual is the goal point's world
+   * error in metres and, when an approach is declared, the weighted difference
+   * between the endpoint's local direction carried to world and the approach
+   * direction.
    */
   export interface IInput {
     /** Admitted fixed-pivot tree. */

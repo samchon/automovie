@@ -1,0 +1,521 @@
+import {
+  AutoMovieEngineSchedule,
+} from "@automovie/engine";
+import type {
+  IAutoMovieCheckLegality,
+  IAutoMovieComposition,
+  IAutoMovieInteractionEvent,
+  IAutoMovieMotionHumanBlast,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanObstacle,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceHold,
+  IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropFlight,
+  IAutoMovieMotionHumanSegment,
+  IAutoMovieRigidTransform,
+  IAutoMovieSchedule,
+  IAutoMovieScheduleContext,
+  IAutoMovieScheduleCue,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  type IHumanActionIndex,
+  type IHumanPerformanceIndex,
+  createHumanPerformanceIndex,
+  findHumanPerson,
+} from "../action-placement";
+import {
+  prepareHumanLayerWindow,
+} from "../performance-layers/prepareHumanLayerWindow";
+import {
+  collectHumanObjectWriters,
+} from "../object-articulation/collectHumanObjectWriters";
+import {
+  readProvisionalHumanObjectTravel,
+} from "../object-articulation/readProvisionalHumanObjectTravel";
+import {
+  prepareHumanObjectSettlement,
+} from "../object-articulation/prepareHumanObjectSettlement";
+import {
+  prepareHumanPerformancePropDisplay,
+} from "../human-performance-reading/prepareHumanPerformancePropDisplay";
+import {
+  readHumanPerformancePerson,
+} from "../human-performance-reading/readHumanPerformancePerson";
+import {
+  resolveHumanPerformanceSchedule,
+} from "../performance-schedule/resolveHumanPerformanceSchedule";
+import { HumanPerformanceSoftBudget } from "../human-performance-reading/HumanPerformanceSoftBudget";
+import { listHumanTethersForProp } from "../tethered-props/listHumanTethersForProp";
+import { admitHumanSharedCarry } from "../assisted-transitions/admitHumanSharedCarry";
+import {
+  anchorHumanPerformanceLayers,
+} from "../performance-layers/anchorHumanPerformanceLayers";
+import { arrestHumanStrikes } from "../human-hit-resolution/arrestHumanStrikes";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
+import { createHumanPerformancePerson } from "../human-performance-reading/createHumanPerformancePerson";
+import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
+import { prepareHumanDrivenProp } from "../object-articulation/prepareHumanDrivenProp";
+import { prepareHumanGroupContacts } from "../group-contact/prepareHumanGroupContacts";
+import { prepareHumanPerformance } from "../human-performance-reading/prepareHumanPerformance";
+import { sourceHumanLayers } from "../performance-layers/sourceHumanLayers";
+import { validateInitialPropMounts } from "../rider-placement/validateInitialPropMounts";
+import { prepareSweep as humanPropFlightPrepareSweep } from "../human-performance-reading/human-prop-flight/prepareSweep";
+import { indexSharedCarry } from "../human-contact-windows/human-performance-hold/indexSharedCarry";
+import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
+import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
+import { validate as humanPerformanceOverlaysValidate } from "../human-performance-reading/human-performance-overlays/validate";
+import { attach as humanPerformanceBondsAttach } from "../human-performance-reading/human-performance-bonds/attach";
+import { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+import type { IHumanPerformanceBuildOptions } from "./IHumanPerformanceBuildOptions";
+import type { IHumanPerformanceState } from "./IHumanPerformanceState";
+import type { IHumanPlacementSession } from "./IHumanPlacementSession";
+
+/**
+ * Everything a performance resolves and its readers share: the people with
+ * their placed actions, the props, the cue tracks and the schedule,
+ * built once by the constructor.
+ *
+ * `AutoMovieMotionHumanPerformance` is the public surface over it. The state's members are
+ * public so the `AutoMovieMotionHumanPerformance*` namespaces, which hold the performance's
+ * work by responsibility (placing, contacts, layers, the schedule, aiming and
+ * reading), can share them; nothing outside the performance reads it, and the
+ * package does not export it.
+ */
+export class HumanPerformanceState implements IHumanPerformanceState {
+  /**
+   * The resolved schedule.
+   */
+  public readonly schedule: IAutoMovieSchedule;
+
+  /**
+   * Where each performer, prop, anchor and action of this state sits, kept in
+   * step with its collections during placement.
+   */
+  public readonly index: IHumanPerformanceIndex = createHumanPerformanceIndex();
+
+  /**
+   * Seconds from 0 to the last action's end.
+   */
+  public readonly end: number;
+
+  /**
+   * The people, as the performance was given them.
+   */
+  public readonly performers: readonly IAutoMovieMotionHumanPerformer[];
+
+  /**
+   * The people with their placed actions, holds and layers, in the order the
+   * performance declares them.
+   */
+  public readonly people: readonly IAutoMovieMotionHumanSegment.IPerson[];
+
+  public groupContacts?: IHumanPerformanceState["groupContacts"];
+
+  /**
+   * The props, in the order the performance declares them.
+   */
+  public readonly props: readonly IAutoMovieMotionHumanPerformanceState.IPropState[];
+
+  /**
+   * The planned entities with their readers.
+   */
+  public readonly entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[];
+
+  /**
+   * The placed actions that carry an anchor, in placement order.
+   */
+  public readonly anchors: IAutoMovieMotionHumanPerformanceState.IPlacedSubject[] =
+    [];
+
+  /**
+   * The meetings of the mutual actions, the only owner of their records,
+   * indexed by act, cast and window so each role reads its meeting's latest
+   * record in one lookup.
+   */
+  public readonly meetingIndex: HumanMeetingIndex = new HumanMeetingIndex();
+
+  /**
+   * The meetings of the mutual actions, in the order they were computed: the
+   * index's own list, changed only through its `push` and `truncate`.
+   */
+  public readonly meetings: IAutoMovieMotionHumanPerformanceState.IMeetingRecord[] =
+    this.meetingIndex.records;
+
+  /**
+   * The phase timings of the mutual actions, in the order they were stated.
+   */
+  public readonly timings: IAutoMovieMotionHumanPerformanceState.IJointTimingRecord[] =
+    [];
+
+  /**
+   * By a schedule entry's walk-order index, whether it is an overlay: one rides
+   * a carrier and never follows or precedes one.
+   */
+  public readonly riding: boolean[] = [];
+
+  /**
+   * What stands in the performers' way.
+   */
+  public readonly obstacles: readonly IAutoMovieMotionHumanObstacle[];
+
+  /**
+   * The forces on the performers: the scene's
+   * (`AutoMovieMotionHumanPerformance.IInput.forces`), then the ones the
+   * people's actions put on one another.
+   */
+  public readonly forces: readonly IAutoMovieMotionHumanForce[];
+
+  /**
+   * The cue tracks, by name.
+   */
+  public readonly cues: Readonly<
+    Record<string, readonly IAutoMovieScheduleCue[]>
+  >;
+
+  /**
+   * By a schedule entry's walk-order index, where an action aligned into it
+   * ended it.
+   */
+  public readonly clipped: (number | undefined)[] = [];
+
+  /**
+   * By a schedule entry's walk-order index, the entry with the plan and clock
+   * of the segment it placed, for a person with layers.
+   */
+  public readonly placements: IHumanPerformanceState["placements"] = [];
+
+  /**
+   * Each declared performer's layers.
+   */
+  public readonly layered: readonly IAutoMovieMotionHumanPerformanceState.ILayersOf[];
+
+  /**
+   * The scene's blasts (`AutoMovieMotionHumanPerformance.IInput.blasts`).
+   */
+  public readonly blasts: readonly IAutoMovieMotionHumanBlast.IBlast[];
+
+  /**
+   * The resolved first contacts of every person's striking weapons, in time
+   * order, kept for the hit record (`HumanPerformanceHits`).
+   */
+  public readonly strikes: IAutoMovieMotionHumanPerformanceState.IStrike[];
+
+  /**
+   * Whether the schedule is still being resolved: until every action is placed,
+   * a pose may read people not placed yet.
+   */
+  public resolving: boolean = true;
+
+  /**
+   * The resolver's demand placement while an action is timed
+   * (`IAutoMovieMotionHumanPerformanceState.demand`).
+   */
+  public demand: IAutoMovieScheduleContext["demand"] = undefined;
+
+  /**
+   * The start up to which a subject holds their last placed pose while an
+   * action is timed (`IAutoMovieMotionHumanPerformanceState.horizon`).
+   */
+  public horizon: IAutoMovieScheduleContext["horizon"] = undefined;
+
+  /**
+   * The start of a parallel group a read subject shares with the action timed
+   * (`IAutoMovieMotionHumanPerformanceState.meeting`).
+   */
+  public meeting: IAutoMovieScheduleContext["meeting"] = undefined;
+
+  /**
+   * The placement of an anchor's waiting part while an action is timed
+   * (`IAutoMovieMotionHumanPerformanceState.demandAnchor`).
+   */
+  public demandAnchor: IAutoMovieScheduleContext["demandAnchor"] = undefined;
+
+  /**
+   * Every hit of the placed performance in time order
+   * (`HumanPerformanceHits.hits`), solved once when the performance is
+   * prepared.
+   */
+  public hits: readonly IAutoMovieInteractionEvent[] | undefined;
+
+  /**
+   * Scoped placement recording or reuse session active only while resolving.
+   */
+  public placement?: IHumanPlacementSession;
+
+  /**
+   * Deferred finalization (prop settlement, segment settlement, hits, soft
+   * props and group contacts) run once on the winning resolved state.
+   */
+  private settle?: () => void;
+
+  /**
+   * Resolve a performance.
+   * Parameter input: The chain seed, the performers, the props and the composition.
+   * Parameter entities: The planned entities' readers, by id; none when absent.
+   * Parameter exerted: The forces the people's actions put on one another, in
+   * film seconds (`HumanPerformanceForces`), after the scene's; none when
+   * absent.
+   * Parameter options: Internal provisional/reuse controls for joint cue and
+   * force reconciliation.
+   */
+  public constructor(
+    input: IAutoMovieMotionHumanPerformance.IInput,
+    entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[] = [],
+    exerted: readonly IAutoMovieMotionHumanForce[] = [],
+    options?: IHumanPerformanceBuildOptions,
+  ) {
+    this.entities = entities;
+    const indexed: IHumanPerformanceIndex = this.index;
+    const declared: Map<string, IAutoMovieMotionHumanProp> = new Map();
+    // The last declaration of a prop owns its first declaration's position.
+    for (const prop of input.props ?? []) declared.set(prop.subject, prop);
+    const props: readonly IAutoMovieMotionHumanProp[] = [...declared.values()];
+    validateInitialPropMounts(props);
+    const held: Map<string, IAutoMovieMotionHumanProp[]> = new Map();
+    this.props = props.map(
+      (
+        prop: IAutoMovieMotionHumanProp,
+        index: number,
+      ): IAutoMovieMotionHumanPerformanceState.IPropState => {
+        indexed.props.set(prop.subject, index);
+        if (prop.held !== undefined) {
+          const subject: string = prop.held.subject;
+          const owned: IAutoMovieMotionHumanProp[] | undefined = held.get(subject);
+          if (owned === undefined) held.set(subject, [prop]);
+          else owned.push(prop);
+        }
+        const state: IAutoMovieMotionHumanPerformanceState.IPropState = {
+          prop,
+          sharedCarry: [],
+          driven: prepareHumanDrivenProp(prop.subject),
+          tethered: listHumanTethersForProp(prop, props),
+          writers: (): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
+            collectHumanObjectWriters(this, prop),
+          travel: (t: number): Record<string, number> | undefined =>
+            readProvisionalHumanObjectTravel(state.writers(), t),
+          flights: (
+            through?: number,
+          ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] =>
+            sweep(through),
+          frame: (
+            t: number,
+            own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
+            path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [],
+          ): IAutoMovieRigidTransform =>
+            placed[index]!(t, own, path),
+        };
+        const sweep: ReturnType<typeof humanPropFlightPrepareSweep> =
+          humanPropFlightPrepareSweep(this, state);
+        return state;
+      },
+    );
+    for (const state of this.props)
+      state.display = prepareHumanPerformancePropDisplay(this, state);
+    indexSharedCarry(input, this);
+    this.performers = [...input.performers];
+    this.cues = input.cues ?? {};
+    this.obstacles = input.obstacles ?? [];
+    this.forces = [...(input.forces?.map(humanForcePrepare) ?? []), ...exerted];
+    this.blasts = input.blasts ?? [];
+    this.layered = sourceHumanLayers(input.layers);
+    const people: IAutoMovieMotionHumanSegment.IPerson[] = [];
+    this.people = people;
+    const bodyStand: Map<
+      IAutoMovieMotionHumanBody,
+      ReturnType<typeof prepareStandPosture>
+    > = new Map();
+    const bodyResolve: Map<
+      IAutoMovieMotionHumanBody,
+      ReturnType<typeof prepareResolveHumanPosture>
+    > = new Map();
+    for (const performer of input.performers) {
+      const subject: string = performer.subject;
+      if (indexed.people.has(subject))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "participant",
+          performer: subject,
+          axis: "performers",
+          value: subject,
+          reason: `two performers are named ${subject}`,
+          fix: "give every performer its own subject id",
+        });
+      const body: IAutoMovieMotionHumanBody = performer.body;
+      let stand: ReturnType<typeof prepareStandPosture> | undefined =
+        bodyStand.get(body);
+      if (stand === undefined) {
+        stand = prepareStandPosture(body);
+        bodyStand.set(body, stand);
+      }
+      let resolveStanding:
+        | ReturnType<typeof prepareResolveHumanPosture>
+        | undefined = bodyResolve.get(body);
+      if (resolveStanding === undefined) {
+        resolveStanding = prepareResolveHumanPosture(body);
+        bodyResolve.set(body, resolveStanding);
+      }
+      const person: IAutoMovieMotionHumanSegment.IPerson =
+        createHumanPerformancePerson(
+          this,
+          performer,
+          input.seed,
+          held.get(subject) ?? [],
+          stand,
+          resolveStanding,
+        );
+      indexed.people.set(subject, people.length);
+      people.push(person);
+    }
+    const placeGroupContacts = input.groupContacts?.length
+      ? prepareHumanGroupContacts(people, input.groupContacts)
+      : undefined;
+    // A prop held from the film's start names a performer the performance
+    // places.
+    for (const { prop } of this.props)
+      if (
+        prop.held !== undefined &&
+        findHumanPerson(this, prop.held.subject) === undefined
+      )
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "participant",
+          axis: `props.${prop.subject}.held.subject`,
+          value: prop.held.subject,
+          feasible: {
+            kind: "alternatives",
+            values: people.map(
+              ({ performer }: IAutoMovieMotionHumanSegment.IPerson): string =>
+                performer.subject,
+            ),
+          },
+          reason: `no performer named ${prop.held.subject} holds ${prop.subject}`,
+          fix: "name a performer of this performance as the prop's holder",
+        });
+    // Listed before anything is placed, so a law that reads another
+    // person's path can tell a finished chain from one still to be placed,
+    // and an action can read what its performer does next.
+    const composition: IAutoMovieComposition = input.composition;
+    const list = (node: IAutoMovieComposition): void => {
+      if (node.type === "at") list(node.part);
+      else if (node.type !== "intent") node.parts.forEach(list);
+      else if (node.intent.parameters?.over !== true)
+        findHumanPerson(this, node.intent.subject)?.intended.push(node.intent);
+    };
+    list(composition);
+
+    // Each prop's displayed frame, prepared once the props, their shared
+    // carries and the people stand, before anything reads a frame.
+    const placed: readonly ReturnType<
+      typeof humanPerformanceHoldPreparePlaced
+    >[] = this.props.map(
+      ({
+        prop,
+      }: IAutoMovieMotionHumanPerformanceState.IPropState): ReturnType<
+        typeof humanPerformanceHoldPreparePlaced
+      > => humanPerformanceHoldPreparePlaced(this, prop.subject),
+    );
+
+    // An anchored layer whose window waits for no action has its instants
+    // before anything is placed, so actions can be synced to them: they are
+    // given to the resolver as one more cue track.
+    this.layered = anchorHumanPerformanceLayers(this);
+    this.placement = options?.placement;
+    try {
+      this.schedule = resolveHumanPerformanceSchedule(
+        this,
+        input,
+        this.meetingIndex,
+        composition,
+      );
+    } finally {
+      this.placement = undefined;
+    }
+    for (const person of this.people) humanPerformanceOverlaysValidate(person);
+    // A production's rules (a sport's fouls, a scene's constraints) judge the
+    // placed schedule before any contact is resolved: an illegal performance is
+    // refused outright, the way an undeclared cut is, instead of being shown.
+    const violations: IAutoMovieCheckLegality.IViolation[] =
+      input.rules === undefined
+        ? []
+        : AutoMovieEngineSchedule.checkLegality(this.schedule, input.rules);
+    if (violations.length !== 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "rule",
+        axis: "rules",
+        value: violations.map(
+          (v: IAutoMovieCheckLegality.IViolation): string => v.rule,
+        ),
+        reason: `the performance breaks its rules: ${violations
+          .map(
+            (v: IAutoMovieCheckLegality.IViolation): string =>
+              `${v.rule} at entry ${v.entry}: ${v.detail}`,
+          )
+          .join("; ")}`,
+        fix: "change the entries named so that each rule holds, or leave the rule out of the performance",
+      });
+    // The schedule gives every instant, so each layer is prepared over its
+    // window, in the order given.
+    for (const { subject, layers } of this.layered) {
+      const person: IAutoMovieMotionHumanSegment.IPerson =
+        readHumanPerformancePerson(this, subject);
+      person.layers = layers.map(
+        ({
+          source,
+        }: IAutoMovieMotionHumanPerformanceState.ILayerState): IAutoMovieMotionHumanSegment.ILayered =>
+          prepareHumanLayerWindow(this, person, source),
+      );
+      composeHumanPerson(person);
+    }
+    // A linked wear binds its wearer's limbs from where the schedule puts it.
+    humanPerformanceBondsAttach(this);
+    this.strikes = arrestHumanStrikes(this);
+    this.resolving = false;
+    for (const entry of this.schedule.entries) {
+      const person: IAutoMovieMotionHumanSegment.IPerson =
+        readHumanPerformancePerson(this, entry.subject);
+      const placed: IHumanActionIndex | undefined =
+        indexed.actions.get(person);
+      const segment: IAutoMovieMotionHumanSegment | undefined = (
+        this.riding[entry.index] === true ? placed?.overlays : placed?.segments
+      )?.get(entry.index);
+      if (segment !== undefined)
+        segment.end = this.clipped[entry.index] ?? entry.end;
+    }
+    for (const person of this.people)
+      person.entered = prepareFindSettledHumanSegment(person.segments);
+    this.end = this.schedule.end;
+    this.settle = (): void => {
+      for (const state of this.props) state.driven?.admit();
+      // Every action ends where it is placed, so the props' drives are known.
+      const settleWriters: () => void = prepareHumanObjectSettlement(this);
+      admitHumanSharedCarry(this);
+      for (const { prop } of this.props)
+        if (prop.soft !== undefined)
+          HumanPerformanceSoftBudget(prop.subject, prop.soft, this.end);
+
+      // Everything is resolved: every record a read evaluates is solved once
+      // here, so every later read is a pure function of its film second.
+      settleWriters();
+      this.hits = prepareHumanPerformance(this);
+      this.groupContacts = placeGroupContacts?.();
+    };
+    if (options?.provisional !== true) this.finalize();
+  }
+
+  /**
+   * Run final prop, segment, hit, soft-body and group-contact settlement once
+   * on the winning state.
+   */
+  public finalize(): void {
+    const run: (() => void) | undefined = this.settle;
+    if (run === undefined) return;
+    this.settle = undefined;
+    run();
+  }
+}

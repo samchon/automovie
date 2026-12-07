@@ -1,10 +1,7 @@
-import { PlaygroundAddress } from "../playground/PlaygroundAddress";
-import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
-import { SCENES } from "../scenes/SCENES";
-import { SceneStatus } from "../scenes/package/SceneStatus";
-import type { IScene } from "../scenes/structures/IScene";
+import { PlaygroundAddress, SCENES } from "@automovie/gallery";
+import type { IPlaygroundComposition, IScene } from "@automovie/gallery";
+import { MotionInventory, SceneStatus } from "@automovie/gallery/compute";
 import { MOTION_SOLO_DEFAULTS, MOTION_SOLO_TRIALS } from "./MOTION_SOLO_TRIALS";
-import { MotionInventory } from "./package/MotionInventory";
 
 /**
  * Where the site's scenes use each action or row: the reverse index the

@@ -34,6 +34,7 @@ export interface IAutoMovieMotionHumanDrawFromCarrier {
    */
   pull?: IAutoMovieMotionHumanDrawFromCarrier.IPull;
 }
+/** The carrier and the pull of a draw. */
 export namespace IAutoMovieMotionHumanDrawFromCarrier {
   /** The carrier the object leaves and the line it leaves along. */
   export interface IFrom {

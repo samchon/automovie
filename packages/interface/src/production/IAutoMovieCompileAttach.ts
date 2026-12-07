@@ -36,13 +36,14 @@ export namespace IAutoMovieCompileAttach {
    * `cameraMotion`. N = max(1, round(duration × fps)) equal intervals give N +
    * 1 keys, including both ends of [start, start + duration]. Read alone
    * through `sampleClip`, it clamps to the child's first frame before `start`.
-   * Playback reads it through `sampleClipSequence`, where it writes nothing
-   * before `start` and holds its last frame after the coupling ends. The clip
-   * id is `attach:<child>`; a caller baking several couplings of one child
-   * suffixes repeats. Throws a `RangeError` for nonpositive duration or fps, or
-   * an unsafe rounded interval count that cannot support an advancing indexed
-   * loop. This representability gate is not a workload cap; callers still own
-   * feasible memory use and representable distinct key times.
+   * Playback reads it through
+   * `AutoMovieEngineSequence.prepareSampleClipSequence`, where it writes
+   * nothing before `start` and holds its last frame after the coupling ends.
+   * The clip id is `attach:<child>`; a caller baking several couplings of one
+   * child suffixes repeats. Throws a `RangeError` for nonpositive duration or
+   * fps, or an unsafe rounded interval count that cannot support an advancing
+   * indexed loop. This representability gate is not a workload cap; callers
+   * still own feasible memory use and representable distinct key times.
    */
   export interface IProps {
     /** The coupled child's scene node: the clip's target. */

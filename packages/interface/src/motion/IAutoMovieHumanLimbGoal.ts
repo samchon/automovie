@@ -11,10 +11,9 @@ import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColl
 import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
 
 /**
- * An arm or leg effector goal with its bend direction, optional contact
- * constraints and reference configuration. Coordinates are world metres unless
- * on names the posed bone frame; resolveHumanPosture admits attachment order
- * and fits the goal.
+ * Position an arm or leg effector.
+ *
+ * Coordinates are world metres unless `on` names a posed bone frame.
  */
 export interface IAutoMovieHumanLimbGoal {
   /** Where the end joint (wrist or ankle) goes, world metres. */
@@ -30,21 +29,11 @@ export interface IAutoMovieHumanLimbGoal {
   bendPlaced?: true;
 
   /**
-   * What the goal promises about `point` when the limb cannot reach it from
-   * where its root joint (shoulder or hip) stands.
+   * Choose whether to refuse an unreachable `point`.
    *
-   * - `"exact"`: the end joint is on `point`; a point farther from the root joint
-   *   than the limb's two segments reach, by more than 1 mm, is refused by the
-   *   fit as `reach` on `<limb>.point` (`rightArm.point`) with the shortfall in
-   *   millimetres, located to the action that asked it. A contact the law lays
-   *   the hand or foot on (a grip, a touch, a rest) is exact.
-   * - `"toward"`: the limb extends toward `point` and stops where its segments
-   *   end, short of it, with no refusal. For a direction rather than a place (a
-   *   point to reach out toward), a search that fits a candidate and reads how
-   *   far it falls short, a declared miss (a strike's miss-at-maximum-reach),
-   *   and a planted foot under a nearly straight knee.
-   *
-   * `"toward"` when absent.
+   * Use `exact` for a declared contact. A shortfall greater than 1 mm returns a
+   * `reach` refusal on `<limb>.point`, with the shortfall in millimetres. Use
+   * `toward` to stop at maximum reach without refusing. Defaults to `toward`.
    *
    * @example
    *   const grip: IAutoMovieHumanLimbGoal = {
@@ -56,15 +45,11 @@ export interface IAutoMovieHumanLimbGoal {
   reach?: "exact" | "toward";
 
   /**
-   * Where an arm's elbow goes when the law leaves it to the body: `"strain"`
-   * takes, among the places that leave the hand's rotation error least, the one
-   * where the arm strains least, read from the fit's own sweep
-   * (`AutoMovieMotionHumanBend.strainOf`), with `bend` serving only where no
-   * place is legal. `"placed"` says `bend` is itself the elbow's place, which
-   * the law's own elbow search chose (`AutoMovieMotionHumanBend.solve`): the
-   * fit takes the swivel that puts the elbow there, refined locally, and sweeps
-   * only where that is not legal, so the place is searched once. Absent, `bend`
-   * decides; a leg ignores it.
+   * Choose an elbow placement policy.
+   *
+   * `strain` minimizes hand rotation error first, then arm strain. `placed`
+   * keeps the chosen `bend` when admissible and searches if it cannot keep it.
+   * If omitted, `bend` guides the fit. This setting applies only to arms.
    */
   elbow?: IAutoMovieHumanLimbGoal.Elbow;
 
@@ -92,23 +77,18 @@ export interface IAutoMovieHumanLimbGoal {
   limits?: readonly IAutoMovieHumanEffectorPointLimit[];
 
   /**
-   * The bone the goal is attached to, when it moves with the body rather than
-   * staying in the world: `point` and `bend` are then in the bone's posed frame
-   * (relative to its posed world position and rotation) and `rotation` composes
-   * after the bone's. The resolver carries them into the world from the pose
-   * being fitted, after the trunk, the head, any layer and any transition
-   * offset have placed the bone, so a palm on the chin or in a pocket stays
-   * there when breathing or a glance moves the body. A limb attached to another
-   * limb's bone is fitted after it; a bone of the limb's own chain, or two
-   * limbs attached to each other, is refused (`resolveHumanPosture.order`,
-   * `resolveHumanPosture.world`).
+   * Attach the goal to a bone's final posed frame.
+   *
+   * `point` and `bend` are local to that frame. `rotation` composes after the
+   * bone rotation. A limb attached to another limb is fitted after it.
+   * Attachment to the limb's own chain or a cycle is refused.
    */
   on?: AutoMovieHumanoidBone;
 
   /**
    * The limb's own solution at one instant of the action the law names (the
    * grasp, the clasp, the placement): the clinical angles of its upper and
-   * lower bones there, as `resolveHumanPosture.reference` reads them. Where the
+   * lower bones there, as the posture reference reads them. Where the
    * goal can be met by more than one arm or leg configuration, the fit keeps
    * the one nearest this reference, so the limb stays on one side of the choice
    * for the whole stroke. It is a constant of the plan, never a previous frame,
@@ -125,8 +105,8 @@ export interface IAutoMovieHumanLimbGoal {
 
   /**
    * The swivel and bend branch the law's own plan places this limb at, at this
-   * second: a trajectory of the limb planned once over the action, a fit at each of
-   * its knots continuing the one before from the limb as the action was
+   * second: a trajectory of the limb planned once over the action, a fit at
+   * each of its knots continuing the one before from the limb as the action was
    * entered, and the trajectory's continuous interpolation between them. Every
    * reader of the goal (the display, the arm planner's base, a law reading its
    * own posture's bones) places the limb there in closed form with no search,
@@ -263,8 +243,8 @@ export namespace IAutoMovieHumanLimbGoal {
    * each from its preferred end toward its other, and the goal each choice of
    * values gives at the same instant. The planner picks one value per axis for
    * the whole hold: every axis at its preferred value where the planner admits
-   * the trajectory there; otherwise, axis by axis in order, the earlier axes kept
-   * and the later at their preferred values, the first admitted value the
+   * the trajectory there; otherwise, axis by axis in order, the earlier axes
+   * kept and the later at their preferred values, the first admitted value the
    * planner reads coarse to fine (a discrete axis's values in their order; a
    * range's far end, then the points halving it, quartering it and so on, each
    * level nearest the preferred value first), refined toward the preferred
@@ -276,6 +256,7 @@ export namespace IAutoMovieHumanLimbGoal {
    */
   export type IFamily = IValueFamily | IReadFamily | IPreparedFamily;
 
+  /** A family that is told the planner's choice and reads goals by value. */
   export interface IValueFamily extends IFamilyAxes {
     /**
      * Told the values the planner took, once it has chosen, so that the law's
@@ -322,12 +303,16 @@ export namespace IAutoMovieHumanLimbGoal {
 
   /** The selected candidate for an identified arm or authored writer. */
   export interface IGoalChoice {
+    /** The family's `owner` the choice was made for. */
     readonly owner: object;
+
+    /** The chosen value per axis, in the axes' order. */
     readonly values: readonly number[];
   }
 
   /** The selected candidate when it also carries a prepared channel writer. */
   export interface IPreparedChoice extends IGoalChoice {
+    /** The writer the family prepared at `values`. */
     readonly write: IAutoMovieMotionHumanPrimitive["write"];
   }
 

@@ -1,0 +1,180 @@
+import { AutoMovieEngineSchedule } from "@automovie/engine";
+import type { IAutoMovieComposition, IAutoMovieIntent, IAutoMovieIntentTiming, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanRefusal, IAutoMovieMotionHumanSegment, IAutoMovieSchedule, IAutoMovieScheduleAlignment, IAutoMovieScheduleContext, IAutoMovieScheduleCue, IAutoMovieScheduleEntry } from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { recordPlacedHumanActionEvents } from "../performance-cues/recordPlacedHumanActionEvents";
+import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
+import { describeUnplayedHumanActionEvent } from "../performance-cues/describeUnplayedHumanActionEvent";
+import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
+import { findHumanAnchor, readHumanPerformanceWhere } from "../action-placement";
+import { createHumanScheduleRefusal } from "./createHumanScheduleRefusal";
+import { preparePlaceHumanIntent } from "../action-placement/preparePlaceHumanIntent";
+import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
+import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
+import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+import { prepareHumanScheduleAlignment } from "./prepareHumanScheduleAlignment";
+import { readHumanScheduleLatency } from "./readHumanScheduleLatency";
+import { readHumanScheduleProximity } from "./readHumanScheduleProximity";
+import { finish as humanPerformanceOverlaysFinish } from "../human-performance-reading/human-performance-overlays/finish";
+import { cutHolds as humanPerformanceContactsCutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
+import { instants as humanHitTrackInstants } from "../human-hit-resolution/human-hit-track/instants";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+
+import { cuedLayers } from "./resolve-human-performance-schedule/cuedLayers";
+import { prepareAdditionalDisplay } from "./resolve-human-performance-schedule/prepareAdditionalDisplay";
+
+/**
+ * Place a performance on the film clock with scoped timing demand. Report
+ * scheduler refusals with occurrence context and preserve callback errors.
+ * Parameter self: The performance's state.
+ * Parameter input: The performance's input.
+ * Parameter meetings: The state's meeting records and their index.
+ * Returns: The resolved schedule.
+ */
+export function resolveHumanPerformanceSchedule(
+  self: IHumanPerformanceState,
+  input: IAutoMovieMotionHumanPerformance.IInput,
+  meetings: HumanMeetingIndex,
+  composition: IAutoMovieComposition = input.composition,
+): IAutoMovieSchedule {
+  const certifiedStops: Map<IAutoMovieIntent, IAutoMovieMotionHumanSegment> =
+    new Map();
+  // Each performer's composed prefix, as this resolution's last append left it.
+  const prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix> =
+    new Map();
+  const additionalDisplay: (subject: string) => boolean =
+    prepareAdditionalDisplay(composition, input.layers);
+  const result = AutoMovieEngineSchedule.resolveResult(composition, {
+    timing: (
+      intent: IAutoMovieIntent,
+      context: IAutoMovieScheduleContext,
+    ): IAutoMovieIntentTiming => {
+      const where: IAutoMovieMotionHumanRefusal.IWhere =
+        readHumanPerformanceWhere(self, intent);
+      // A read of a person whose actions a later part of an open group
+      // holds places that part first, through the resolver's demand;
+      // the previous timing's demand comes back after a nested one.
+      const outer: IHumanPerformanceState["demand"] =
+        self.demand;
+      const outerHorizon: IHumanPerformanceState["horizon"] =
+        self.horizon;
+      const outerAnchored: IHumanPerformanceState["demandAnchor"] =
+        self.demandAnchor;
+      const outerMeeting: IHumanPerformanceState["meeting"] =
+        self.meeting;
+      self.demand = context.demand;
+      self.horizon = context.horizon;
+      self.demandAnchor = context.demandAnchor;
+      self.meeting = context.meeting;
+      try {
+        return AutoMovieMotionHumanRefusal.located(
+          where,
+          (): IAutoMovieIntentTiming =>
+            preparePlaceHumanIntent(
+              self,
+              intent,
+              context.entries,
+              false,
+              meetings,
+              prefixes,
+            )(context.start),
+        );
+      } finally {
+        self.demand = outer;
+        self.horizon = outerHorizon;
+        self.demandAnchor = outerAnchored;
+        self.meeting = outerMeeting;
+      }
+    },
+    until: (
+      intent: IAutoMovieIntent,
+      placed: IHumanScheduleActiveSpan,
+    ): number | undefined => {
+      if (self.placement?.recorded !== undefined)
+        self.placement.unrecordedSubjects?.add(intent.subject);
+      return readHumanScheduleProximity(
+        self,
+        intent,
+        placed,
+        additionalDisplay,
+        certifiedStops,
+      );
+    },
+    state: (entry: IAutoMovieScheduleEntry): void => {
+      const stopped: IAutoMovieMotionHumanSegment | undefined =
+        certifiedStops.get(entry.intent);
+      if (stopped !== undefined) {
+        certifiedStops.delete(entry.intent);
+        // Later candidates read the cut display, including the hold after
+        // its closing second, while the rest of the schedule is placed.
+        stopped.end = entry.end;
+      }
+      const overlay: boolean = self.riding[entry.index] === true;
+      const recordsLayerEvents: boolean =
+        !overlay && (input.layers?.[entry.subject]?.length ?? 0) > 0;
+      if (!overlay && !recordsLayerEvents && entry.cut === undefined) return;
+      const person: IAutoMovieMotionHumanSegment.IPerson =
+        readHumanPerformancePerson(self, entry.subject);
+      if (recordsLayerEvents)
+        recordPlacedHumanActionEvents(self, person, entry);
+      if (!overlay && entry.cut === undefined) return;
+      if (overlay) humanPerformanceOverlaysFinish(person, entry);
+      if (entry.cut !== undefined)
+        humanPerformanceContactsCutHolds(person, entry.index, entry.end);
+    },
+    realizedEnd: (entry: IAutoMovieScheduleEntry): number | undefined =>
+      self.clipped[entry.index],
+    // A struck subject's hits are a track computed from what is placed.
+    instants: (of: string): readonly IAutoMovieScheduleCue[] | undefined =>
+      humanHitTrackInstants(self, of),
+    cues: {
+      ...self.cues,
+      ...cuedLayers(self),
+    },
+    align: (
+      intent: IAutoMovieIntent,
+      instant: string,
+      target: number,
+      context: IAutoMovieScheduleAlignment,
+    ): number => {
+      const where: IAutoMovieMotionHumanRefusal.IWhere =
+        readHumanPerformanceWhere(self, intent);
+      return AutoMovieMotionHumanRefusal.located(where, (): number =>
+        prepareHumanScheduleAlignment(
+          self,
+          intent,
+          instant,
+          context,
+          meetings,
+          prefixes,
+        )(
+          target +
+            readHumanScheduleLatency(self, intent, context, where),
+        ),
+      );
+    },
+  });
+  if (result.success) return result.value;
+  if (result.type === "callback") throw result.error;
+  throw createHumanScheduleRefusal(
+    result.error,
+    (subject: string, capability: string): number =>
+      readHumanPerformanceWhere(self, { subject, capability })
+        .instance,
+    (of: string, event: string): string | undefined => {
+      const placed:
+        | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
+        | undefined = findHumanAnchor(self, of);
+      if (placed === undefined) return undefined;
+      const lost: IAutoMovieScheduleCue | undefined =
+        findAbandonedHumanActionEvent(
+          placed,
+          placed.end,
+          event,
+          result.site.ordinal ?? 0,
+        );
+      return lost === undefined
+        ? undefined
+        : describeUnplayedHumanActionEvent(of, lost, placed.end);
+    },
+  );
+}

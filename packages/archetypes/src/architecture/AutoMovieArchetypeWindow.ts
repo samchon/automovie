@@ -1,19 +1,13 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
+import { AutoMovieEngineGravity } from "@automovie/engine";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import "./constants/ADA_RANGES";
-import { AutoMovieArchetypeWindowData } from "./internal/AutoMovieArchetypeWindowData";
+import "../internal/building-access/ADA_RANGES";
+import { WINDOW_BANDS } from "../internal/building-openings/WINDOW_BANDS";
+import { WINDOW_UNITS } from "../internal/building-openings/WINDOW_UNITS";
+
+import { createWindowArchetype } from "../internal/building-openings/createWindowArchetype";
 
 /** Constructs a composite window with a movable glazed sash and fixed sill. */
 export namespace AutoMovieArchetypeWindow {
@@ -85,200 +79,7 @@ export namespace AutoMovieArchetypeWindow {
     AutoMovieArchetypeWindow.Affordance,
     AutoMovieArchetypeWindow.Dimension
   > {
-    if (params.fractureEnergy !== undefined && params.fractureEnergy <= 0)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "window",
-        axis: "fractureEnergy",
-        value: params.fractureEnergy,
-        feasible: null,
-        reason: "a pane's authored fracture calibration must be positive",
-        fix: "supply a measured or explicitly authored positive energy in joules, or leave it unknown",
-      });
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWindow.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWindow.Dimension>(
-        "window",
-        AutoMovieArchetypeWindow.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeWindow.Kind = params.kind;
-    const d: Partial<Record<AutoMovieArchetypeWindow.Dimension, number>> =
-      draw.dimensions(
-        AutoMovieArchetypeWindow.BANDS[kind],
-        AutoMovieArchetypeWindow.BANDS,
-      );
-    const width: number = d.width!;
-    const height: number = d.height!;
-    const sill: number = d.sillHeight!;
-    const wall: number = 0.12;
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeWindow.Affordance,
-      AutoMovieArchetypeWindow.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: `${kind} window`,
-      material: "composite",
-      acoustic: "glass",
-      draw,
-    });
-    builder.box(
-      "wall",
-      AutoMovieEngineVector3.create(width + 0.2, sill, wall),
-      AutoMovieEngineVector3.create(0, sill / 2, 0),
-      { color: "#d8d2c4" },
-    );
-    for (const side of [1, -1] as const)
-      builder.box(
-        side === 1 ? "jamb-left" : "jamb-right",
-        AutoMovieEngineVector3.create(0.1, height + 0.1, wall),
-        AutoMovieEngineVector3.create(
-          side * (width / 2 + 0.05),
-          sill + (height + 0.1) / 2,
-          0,
-        ),
-        { color: "#d8d2c4" },
-      );
-    builder.box(
-      "head",
-      AutoMovieEngineVector3.create(width, 0.1, wall),
-      AutoMovieEngineVector3.create(0, sill + height + 0.05, 0),
-      { color: "#d8d2c4" },
-    );
-    for (const side of [-1, 1] as const) {
-      builder.box(
-        side < 0 ? "sash-left" : "sash-right",
-        AutoMovieEngineVector3.create(SASH.rail, height, SASH.depth),
-        AutoMovieEngineVector3.create(
-          (side * (width - SASH.rail)) / 2,
-          sill + height / 2,
-          0,
-        ),
-        { color: "#d8d2c4" },
-      );
-      builder.box(
-        side < 0 ? "sash-bottom" : "sash-top",
-        AutoMovieEngineVector3.create(
-          width - 2 * SASH.rail,
-          SASH.rail,
-          SASH.depth,
-        ),
-        AutoMovieEngineVector3.create(
-          0,
-          sill + height / 2 + (side * (height - SASH.rail)) / 2,
-          0,
-        ),
-        { color: "#d8d2c4" },
-      );
-    }
-    builder.box(
-      "pane",
-      AutoMovieEngineVector3.create(
-        width - 2 * SASH.rail,
-        height - 2 * SASH.rail,
-        SASH.pane,
-      ),
-      AutoMovieEngineVector3.create(0, sill + height / 2, 0),
-      { color: "#a9c8d8" },
-    );
-
-    // Where a hand finds the handle: on a hung sash's bottom rail, or at the drawn height on the stile that leaves the frame, a casement's `-X` and a sliding sash's `+X`. The insets from the sash's edges are picture only.
-    const grasp: IAutoMovieVector3 =
-      kind === "hung"
-        ? AutoMovieEngineVector3.create(0, sill + 0.04, 0.035)
-        : AutoMovieEngineVector3.create(
-            (kind === "casement" ? -1 : 1) * (width / 2 - 0.07),
-            d.handleHeight!,
-            0.035,
-          );
-    builder.rod(
-      "handle",
-      0.008,
-      AutoMovieEngineVector3.create(grasp.x - 0.05, grasp.y, grasp.z),
-      AutoMovieEngineVector3.create(grasp.x + 0.05, grasp.y, grasp.z),
-      { color: "#55595f" },
-    );
-
-    builder.affordance({
-      id: "sash",
-      extent: null,
-      parts: [
-        "sash-left",
-        "sash-right",
-        "sash-bottom",
-        "sash-top",
-        "pane",
-        "handle",
-      ],
-      ...(kind === "casement"
-        ? {
-            kind: "hinge",
-            frame: AutoMovieArchetypeFrame.facing(
-              AutoMovieEngineVector3.create(width / 2, sill + height / 2, 0),
-              AutoMovieEngineVector3.create(0, -1, 0),
-              AutoMovieEngineVector3.create(-1, 0, 0),
-            ),
-            travel: d.swing!,
-          }
-        : {
-            kind: "slider",
-            frame: AutoMovieArchetypeFrame.facing(
-              grasp,
-              AutoMovieEngineVector3.create(0, 0, 1),
-              kind === "hung"
-                ? AutoMovieEngineVector3.create(0, 1, 0)
-                : AutoMovieEngineVector3.create(-1, 0, 0),
-            ),
-            travel: d.travel!,
-          }),
-    });
-    builder.affordance({
-      id: "handle",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        grasp,
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "precision",
-      aperture: 0.016,
-      length: 0.1,
-      rides: "sash",
-    });
-    builder.affordance({
-      id: "sill",
-      kind: "ledge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, sill, wall / 2),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      length: width,
-    });
-    builder.affordance({
-      id: "aperture",
-      kind: "aperture",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, sill, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(-1, 0, 0),
-      ),
-      extent: null,
-      width,
-      height,
-    });
-
-    builder.fracture([{ id: "shards", parts: ["pane"] }]);
-    return builder.build(d.mass!, {
-      ...(params.fractureEnergy === undefined
-        ? {}
-        : {
-            outcome: { fracture: params.fractureEnergy },
-          }),
-    });
+    return createWindowArchetype(params, seed);
   }
 
   /**
@@ -299,15 +100,7 @@ export namespace AutoMovieArchetypeWindow {
   /** Units used for window sizes, sash motion and assembled mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    sillHeight: "m",
-    handleHeight: "m",
-    swing: "degrees",
-    travel: "m",
-    mass: "kg",
-  };
+  > = WINDOW_UNITS;
 
   /**
    * Applicable dimensions by sash kind. Casements draw a swing angle and
@@ -315,52 +108,5 @@ export namespace AutoMovieArchetypeWindow {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    casement: {
-      ...AutoMovieArchetypeWindowData.SHARED,
-      handleHeight: AutoMovieArchetypeWindowData.HANDLE,
-      swing: AutoMovieArchetypeBand.of(
-        "degrees",
-        90,
-        90,
-        "Truth Hardware Entrygard operator, sash opening out to 90 degrees, specification seen only in search results",
-        true,
-      ),
-    },
-    hung: {
-      ...AutoMovieArchetypeWindowData.SHARED,
-      travel: AutoMovieArchetypeBand.metres(
-        0.4,
-        0.45,
-        "half the opening's height, the run of a single-hung sash, not read at a source",
-        true,
-      ),
-    },
-    sliding: {
-      ...AutoMovieArchetypeWindowData.SHARED,
-      handleHeight: AutoMovieArchetypeWindowData.HANDLE,
-      travel: AutoMovieArchetypeBand.metres(
-        0.28,
-        0.3,
-        "half the opening's width, the run of a sliding sash, not read at a source",
-        true,
-      ),
-    },
-  };
-}
-
-/*
- * Authored sash construction, metres; these are geometry conventions, not
- * measured window specifications.
- */
-const SASH: Readonly<ISash> = {
-  rail: 0.08,
-  depth: 0.03,
-  pane: 0.003175,
-};
-
-interface ISash {
-  rail: number;
-  depth: number;
-  pane: number;
+  > = WINDOW_BANDS;
 }

@@ -1,0 +1,15 @@
+import type { IAutoMovieLoftChain } from "@automovie/interface";
+
+import { hermite } from "./hermite";
+import { liftArrays } from "./liftArrays";
+
+/** Interpolate a chain's lift at a station, or `null` without lift. */
+export function readLoftChainLift(chain: IAutoMovieLoftChain, s: number): number[] | null {
+  if (
+    !chain.layers.some(
+      (l: IAutoMovieLoftChain.ILayer): boolean => l.lift !== undefined,
+    )
+  )
+    return null;
+  return hermite(chain, s, false, liftArrays);
+}

@@ -16,6 +16,7 @@ export interface IAutoMovieMotionHumanTrick {
   /** The figures in order. */
   figures: IAutoMovieMotionHumanTrick.IFigure[];
 }
+/** The kinds and figures of a riding trick. */
 export namespace IAutoMovieMotionHumanTrick {
   /**
    * A trick-riding figure:

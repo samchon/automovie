@@ -71,14 +71,16 @@ export namespace AutoMovieEnginePhysicsTrackingTypes {
     planted: readonly string[];
 
     /**
-     * The causal recovery trajectory and accepted placements; a revision
-     * invalidates an in-interval plan.
+     * The causal recovery trajectory and accepted placements.
+     *
+     * A revision invalidates an in-interval plan.
      */
     state: IAutoMoviePhysicalRecoveryState;
 
     /**
-     * A lifted swing's path as its drive takes it, and a diagonal pair's
-     * partner's; absent, the policy's clearance.
+     * A lifted swing's driven path, and a diagonal partner's.
+     *
+     * Absent, the policy's clearance.
      */
     path?: IAutoMovieAdvancePhysicalBalance.IResultSwing;
   }
